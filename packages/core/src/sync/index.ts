@@ -10,4 +10,5 @@ export {
   type SyncOptions,
   type SyncReport,
   syncCompetitionList,
+  syncProgramme,
 } from "./sync";
