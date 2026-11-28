@@ -2,7 +2,7 @@
  * Lecture des nageurs : recherche, fiche, compétitions et résultats.
  * Consultation ouverte (niveau d'accès public).
  */
-import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { Database } from "./db/client";
 import {
   competitionSwimmers,
@@ -52,7 +52,12 @@ export async function searchSwimmers(
     })
     .from(swimmers)
     .leftJoin(structures, eq(structures.id, swimmers.structureId))
-    .where(sql`${swimmers.searchName} like ${contains} or ${swimmers.searchName} % ${q}`)
+    .where(
+      and(
+        sql`(${swimmers.searchName} like ${contains} or ${swimmers.searchName} % ${q})`,
+        isNull(swimmers.hiddenAt),
+      ),
+    )
     .orderBy(
       sql`case when ${swimmers.searchName} like ${`${q}%`} then 0
                when ${swimmers.searchName} like ${`% ${q}%`} then 1 else 2 end`,
@@ -75,7 +80,7 @@ export async function getSwimmer(db: Database, iuf: string) {
     })
     .from(swimmers)
     .leftJoin(structures, eq(structures.id, swimmers.structureId))
-    .where(eq(swimmers.iuf, iuf));
+    .where(and(eq(swimmers.iuf, iuf), isNull(swimmers.hiddenAt)));
   return row ?? null;
 }
 

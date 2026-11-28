@@ -46,6 +46,7 @@ export {
   visitorFingerprint,
   windowStart,
 } from "./rate-limit";
+export { hideSwimmer, unhideSwimmer } from "./removal";
 export {
   buildSwimmerSearchName,
   normalizeSearchText,

@@ -50,6 +50,13 @@
       "when": 1795900896910,
       "tag": "0006_sync_runs",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1795904159497,
+      "tag": "0007_swimmer_hidden",
+      "breakpoints": true
     }
   ]
 }

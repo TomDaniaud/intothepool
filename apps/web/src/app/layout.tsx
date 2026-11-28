@@ -33,7 +33,11 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           >
             LiveFFN
           </a>
-          . Intothepool n'est pas affilié à la Fédération Française de Natation.
+          . Intothepool n'est pas affilié à la Fédération Française de Natation.{" "}
+          <Link className="underline" href="/confidentialite">
+            Mentions légales et confidentialité
+          </Link>
+          .
         </footer>
       </body>
     </html>
