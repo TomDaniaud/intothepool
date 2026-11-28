@@ -15,9 +15,13 @@ import { createFfnClient } from "@intothepool/ffn";
 import { createDb } from "../src/db/client";
 import {
   archiveCompetition,
+  finishRun,
   freezeCompetition,
   indexCompetition,
+  MIN_INTERVAL_BETWEEN_RUNS_MS,
+  recentRun,
   runSync,
+  startRun,
   syncCompetitionList,
   syncProgramme,
 } from "../src/sync";
@@ -33,6 +37,8 @@ const { values } = parseArgs({
     "max-index": { type: "string" },
     "max-archive": { type: "string" },
     "max-history": { type: "string" },
+    force: { type: "boolean" },
+    trigger: { type: "string" },
   },
 });
 
@@ -55,12 +61,22 @@ if (values.list) {
   await freezeCompetition(db, values.archive);
   console.log(report);
 } else {
+  // Un passage a démarré il y a moins de 45 min (autre déclencheur) : on ne double pas la charge
+  const recent = await recentRun(db, new Date(Date.now() - MIN_INTERVAL_BETWEEN_RUNS_MS));
+  if (recent && !values.force) {
+    log(
+      `passage ignoré : un autre a démarré à ${recent.startedAt.toISOString()} (--force pour passer outre)`,
+    );
+    process.exit(0);
+  }
+  const runId = await startRun(db, values.trigger ?? "manuel");
   const report = await runSync(deps, {
     ...(values["max-index"] ? { maxIndex: Number(values["max-index"]) } : {}),
     ...(values["max-archive"] ? { maxArchive: Number(values["max-archive"]) } : {}),
     ...(values["max-history"] ? { maxHistory: Number(values["max-history"]) } : {}),
   });
   for (const e of report.errors) log(`ERREUR ${e.step} ${e.id} : ${e.message}`);
+  await finishRun(db, runId, report.errors.length === 0, report);
   if (report.errors.length > 0) process.exitCode = 1;
 }
 log(`terminé en ${((Date.now() - started) / 1000).toFixed(1)} s`);

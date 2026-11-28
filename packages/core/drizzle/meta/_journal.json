@@ -43,6 +43,13 @@
       "when": 1795899617117,
       "tag": "0005_follows",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1795900896910,
+      "tag": "0006_sync_runs",
+      "breakpoints": true
     }
   ]
 }
