@@ -361,3 +361,26 @@ export const swimmerHistorySync = pgTable("swimmer_history_sync", {
   syncedAt: timestamp("synced_at", { withTimezone: true }).notNull(),
   performanceCount: integer("performance_count").notNull(),
 });
+
+// ---------------------------------------------------------------------------
+// Suivi de nageurs (comptes)
+// ---------------------------------------------------------------------------
+
+/**
+ * Nageurs suivis par un compte. `user_id` est l'identifiant Neon Auth (schéma neon_auth) :
+ * pas de clé étrangère vers un schéma géré par Neon, on n'en dépend que par la valeur.
+ */
+export const follows = pgTable(
+  "follows",
+  {
+    userId: text("user_id").notNull(),
+    swimmerIuf: text("swimmer_iuf")
+      .notNull()
+      .references(() => swimmers.iuf, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.userId, t.swimmerIuf] }),
+    index("follows_swimmer").on(t.swimmerIuf),
+  ],
+);

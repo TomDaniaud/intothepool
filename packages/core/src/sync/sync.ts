@@ -6,7 +6,7 @@
  * - archivage : programme et résultats complets d'une compétition terminée, puis gel définitif.
  */
 import { randomUUID } from "node:crypto";
-import { isFfnError, type LiveFfnClient, type Result } from "@intothepool/ffn";
+import { type ExtranatClient, isFfnError, type LiveFfnClient, type Result } from "@intothepool/ffn";
 import { and, eq, inArray, isNull, lt, notInArray, or, sql } from "drizzle-orm";
 import type { Database } from "../db/client";
 import {
@@ -19,6 +19,8 @@ import {
   splits,
   swimmers,
 } from "../db/schema";
+import { listFollowedNeedingHistory } from "../follows";
+import { getSwimmerHistory, HISTORY_MAX_AGE_MS } from "../history";
 import { purgeRateLimits } from "../rate-limit";
 import { parisDateTime, todayInParis } from "./dates";
 import { createSwimmerMatcher } from "./match";
@@ -36,6 +38,8 @@ import {
 export interface SyncDeps {
   db: Database;
   liveffn: LiveFfnClient;
+  /** Si fourni, l'historique Extranat des nageurs suivis est rafraîchi */
+  extranat?: ExtranatClient;
   log?: (message: string) => void;
 }
 
@@ -431,12 +435,15 @@ export interface SyncOptions {
   maxArchive?: number;
   /** Une compétition active est réindexée si son dernier passage date de plus que ce délai */
   reindexAfterMs?: number;
+  /** Nageurs suivis dont l'historique Extranat est rafraîchi par passage (2 requêtes chacun) */
+  maxHistory?: number;
 }
 
 export interface SyncReport {
   list: CompetitionListReport;
   indexed: Array<{ id: string; swimmers: number }>;
   archived: Array<{ id: string } & ArchiveReport>;
+  histories: number;
   errors: Array<{ id: string; step: string; message: string }>;
   /** La source a refusé l'accès : le passage s'est arrêté pour ne pas aggraver le blocage */
   blocked: boolean;
@@ -445,12 +452,18 @@ export interface SyncReport {
 const isBlocked = (error: unknown) => isFfnError(error) && error.code === "BLOCKED";
 
 export async function runSync(deps: SyncDeps, options: SyncOptions = {}): Promise<SyncReport> {
-  const { maxIndex = 15, maxArchive = 3, reindexAfterMs = 2 * 60 * 60 * 1000 } = options;
+  const {
+    maxIndex = 15,
+    maxArchive = 3,
+    reindexAfterMs = 2 * 60 * 60 * 1000,
+    maxHistory = 10,
+  } = options;
   const log = deps.log ?? (() => {});
   const report: SyncReport = {
     list: await syncCompetitionList(deps),
     indexed: [],
     archived: [],
+    histories: 0,
     errors: [],
     blocked: false,
   };
@@ -513,6 +526,29 @@ export async function runSync(deps: SyncDeps, options: SyncOptions = {}): Promis
     }
   }
   log(`indexées : ${report.indexed.length}, erreurs : ${report.errors.length}`);
+  // Historique Extranat des nageurs suivis, au plus une fois par semaine chacun
+  if (deps.extranat) {
+    const stale = await listFollowedNeedingHistory(
+      deps.db,
+      new Date(Date.now() - HISTORY_MAX_AGE_MS),
+      maxHistory,
+    );
+    for (const iuf of stale) {
+      try {
+        await getSwimmerHistory({ db: deps.db, extranat: deps.extranat }, iuf, { force: true });
+        report.histories++;
+      } catch (error) {
+        report.errors.push({ id: iuf, step: "history", message: errorMessage(error) });
+        if (isBlocked(error)) {
+          report.blocked = true;
+          log("Extranat bloqué : arrêt des historiques");
+          break;
+        }
+      }
+    }
+    log(`historiques Extranat rafraîchis : ${report.histories}`);
+  }
+
   // Ménage : compteurs de limitation de débit de plus d'un jour
   await purgeRateLimits(deps.db).catch(() => undefined);
   return report;

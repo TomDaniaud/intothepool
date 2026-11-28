@@ -2,6 +2,7 @@ import { getSwimmer, getSwimmerCompetitions, todayInParis } from "@intothepool/c
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { FollowButton } from "@/components/follow-button";
 import { displayName, formatDateRange, levelLabel } from "@/lib/format";
 import { getDb } from "@/lib/server";
 
@@ -38,6 +39,12 @@ export default async function SwimmerPage({ params }: { params: Promise<{ iuf: s
         <p className="text-neutral-600">
           {[swimmer.birthYear, swimmer.club?.name].filter(Boolean).join(" · ")}
         </p>
+        {/* IUF négatif = nageur étranger sans historique FFN : pas de suivi */}
+        {!iuf.startsWith("-") && (
+          <div className="mt-3">
+            <FollowButton iuf={iuf} />
+          </div>
+        )}
       </section>
       <Link
         href={`/nageur/${iuf}/progression`}
