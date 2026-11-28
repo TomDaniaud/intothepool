@@ -11,8 +11,7 @@ import { isFfnError, liveffnUrls, type SwimmerEntry } from "@intothepool/ffn";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { HeatView } from "@/components/heat-view";
-import { LiveResultLine } from "@/components/live-result";
+import { RaceRound, type RoundLink } from "@/components/race-round";
 import {
   displayName,
   formatClock,
@@ -116,6 +115,26 @@ function groupByDay<T>(items: T[], date: (item: T) => Date | null) {
 }
 
 function Results({ results }: { results: SwimmerResult[] }) {
+  // Tours successifs d'une même épreuve, le même jour (séries → finale) : liens entre les cartes
+  const anchor = (r: SwimmerResult) => `res-${results.indexOf(r)}`;
+  const sameRace = (a: SwimmerResult, b: SwimmerResult) =>
+    a.distance === b.distance &&
+    a.stroke === b.stroke &&
+    a.isRelay === b.isRelay &&
+    a.startsAt?.toISOString().slice(0, 10) === b.startsAt?.toISOString().slice(0, 10);
+  const nextRound = (r: SwimmerResult) =>
+    results.find(
+      (o) =>
+        o !== r && sameRace(o, r) && (o.startsAt?.getTime() ?? 0) > (r.startsAt?.getTime() ?? 0),
+    );
+  const previousRound = (r: SwimmerResult) =>
+    [...results]
+      .reverse()
+      .find(
+        (o) =>
+          o !== r && sameRace(o, r) && (o.startsAt?.getTime() ?? 0) < (r.startsAt?.getTime() ?? 0),
+      );
+
   return (
     <section className="flex flex-col gap-6">
       {groupByDay(results, (r) => r.startsAt).map(([day, items]) => (
@@ -127,7 +146,8 @@ function Results({ results }: { results: SwimmerResult[] }) {
             {items.map((r) => (
               <li
                 key={`${r.eventLabel}-${r.relayLeg ?? 0}`}
-                className="rounded-xl border border-neutral-200 bg-white p-3"
+                id={anchor(r)}
+                className="scroll-mt-6 rounded-xl border border-neutral-200 bg-white p-3 target:border-sky-500 target:ring-2 target:ring-sky-200"
               >
                 <div className="flex items-baseline justify-between gap-3">
                   <p className="font-medium">
@@ -160,6 +180,7 @@ function Results({ results }: { results: SwimmerResult[] }) {
                     .filter(Boolean)
                     .join(" · ")}
                 </p>
+                <RoundLinks next={nextRound(r)} previous={previousRound(r)} anchor={anchor} />
                 {r.splits.length > 1 && (
                   <p className="mt-1 text-xs tabular-nums text-neutral-500">
                     Passages :{" "}
@@ -177,6 +198,36 @@ function Results({ results }: { results: SwimmerResult[] }) {
   );
 }
 
+function RoundLinks({
+  next,
+  previous,
+  anchor,
+}: {
+  next: SwimmerResult | undefined;
+  previous: SwimmerResult | undefined;
+  anchor: (r: SwimmerResult) => string;
+}) {
+  if (!next && !previous) return null;
+  return (
+    <p className="mt-2 flex flex-wrap gap-2 text-xs">
+      {previous && (
+        <a href={`#${anchor(previous)}`} className="text-sky-700 hover:underline">
+          ← depuis les {previous.round?.toLowerCase() ?? "tours précédents"}
+        </a>
+      )}
+      {next && (
+        <a
+          href={`#${anchor(next)}`}
+          className="rounded-full bg-sky-700 px-3 py-1 font-medium text-white hover:bg-sky-800"
+        >
+          Qualifié·e → {next.round}
+          {next.category ? ` ${next.category}` : ""}
+        </a>
+      )}
+    </p>
+  );
+}
+
 // ---------------------------------------------------------------------------
 // Engagements (compétition en cours ou à venir), lus en direct sur LiveFFN
 // ---------------------------------------------------------------------------
@@ -187,6 +238,13 @@ interface SwimmerIdentity {
   firstName: string;
   birthYear: number | null;
 }
+
+type CompetitionEvent = Awaited<ReturnType<typeof getCompetitionEvents>>[number];
+
+const raceKey = (r: { distance: number; stroke: string; isRelay: boolean }) =>
+  `${r.isRelay ? "R" : "I"}-${r.distance}-${r.stroke}`;
+const anchorFor = (eventId: string) => `tour-${eventId}`;
+const clock = (d: Date | null) => (d ? formatClock(d) : null);
 
 async function LiveEntries({
   competitionId,
@@ -216,76 +274,124 @@ async function LiveEntries({
   if (entries.length === 0)
     return <p className="text-neutral-600">Aucun engagement publié pour l'instant.</p>;
 
-  // Tours enregistrés par la synchro : permettent d'ouvrir la série sans relire le programme
-  const events = await getCompetitionEvents(getDb(), competitionId).catch(() => []);
-  const eventFor = (e: SwimmerEntry) =>
-    matchEntryToEvent({ race: e.race, at: parisDateTime(e.date, e.time) }, events);
+  // Tours enregistrés par la synchro : séries, finales… avec leurs paramètres de séries
+  const events = await getCompetitionEvents(getDb(), competitionId).catch(
+    () => [] as CompetitionEvent[],
+  );
+  const rows = entries.map((entry) => ({
+    entry,
+    event: matchEntryToEvent(
+      { race: entry.race, at: parisDateTime(entry.date, entry.time) },
+      events,
+    ),
+  }));
+
+  // Enchaînement des tours d'une même épreuve dans les engagements du nageur (séries → finale)
+  const chain = new Map<string, typeof rows>();
+  for (const row of rows) {
+    if (!row.event) continue;
+    const key = raceKey(row.event);
+    chain.set(
+      key,
+      [...(chain.get(key) ?? []), row].sort(
+        (a, b) => (a.event?.startsAt?.getTime() ?? 0) - (b.event?.startsAt?.getTime() ?? 0),
+      ),
+    );
+  }
+  const link = (event: CompetitionEvent, anchor: string | null): RoundLink => ({
+    anchor,
+    round: event.round,
+    category: event.category,
+    time: clock(event.startsAt),
+    eventId: event.id,
+    heatsPublished: event.heatsPublished,
+    swum: event.startsAt !== null && event.startsAt.getTime() <= Date.now(),
+  });
+  const age = swimmer.birthYear ? year - swimmer.birthYear : null;
 
   const toDate = (e: SwimmerEntry) => (e.date ? new Date(`${e.date}T12:00:00Z`) : null);
   return (
     <section className="flex flex-col gap-6">
-      {groupByDay(entries, toDate).map(([day, items]) => (
+      {groupByDay(rows, (row) => toDate(row.entry)).map(([day, items]) => (
         <div key={day}>
           <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-neutral-500">
             {day}
           </h2>
           <ul className="flex flex-col gap-2">
-            {items.map((e) => (
-              <li
-                key={`${e.label}-${e.time}`}
-                className="rounded-xl border border-neutral-200 bg-white p-3"
-              >
-                <div className="flex items-baseline justify-between gap-3">
-                  <p className="font-medium">
-                    {e.label}
-                    {e.relayLeg ? (
-                      <span className="text-sm font-normal text-neutral-500">
-                        {" "}
-                        · relayeur {e.relayLeg}
-                      </span>
-                    ) : null}
+            {items.map(({ entry: e, event }) => {
+              const siblings = event ? (chain.get(raceKey(event)) ?? []) : [];
+              const index = siblings.findIndex((row) => row.event?.id === event?.id);
+              const previous = index > 0 ? siblings[index - 1]?.event : null;
+              const next = index >= 0 ? siblings[index + 1]?.event : null;
+              // Finales programmées après ce tour, le même jour : pour annoncer une qualification
+              const finals = event
+                ? events
+                    .filter(
+                      (f) =>
+                        raceKey(f) === raceKey(event) &&
+                        /finale/i.test(f.round ?? "") &&
+                        f.startsAt !== null &&
+                        event.startsAt !== null &&
+                        f.startsAt > event.startsAt &&
+                        f.startsAt.toISOString().slice(0, 10) ===
+                          event.startsAt.toISOString().slice(0, 10),
+                    )
+                    .map((f) => link(f, null))
+                : [];
+              return (
+                <li
+                  key={`${e.label}-${e.time}`}
+                  id={event ? anchorFor(event.id) : undefined}
+                  className="scroll-mt-6 rounded-xl border border-neutral-200 bg-white p-3 target:border-sky-500 target:ring-2 target:ring-sky-200"
+                >
+                  <div className="flex items-baseline justify-between gap-3">
+                    <p className="font-medium">
+                      {e.label}
+                      {event?.round ? (
+                        <span className="font-normal text-neutral-600"> · {event.round}</span>
+                      ) : null}
+                      {e.relayLeg ? (
+                        <span className="text-sm font-normal text-neutral-500">
+                          {" "}
+                          · relayeur {e.relayLeg}
+                        </span>
+                      ) : null}
+                    </p>
+                    <p className="shrink-0 tabular-nums text-neutral-700">
+                      {e.time?.replace(":", "h") ?? ""}
+                    </p>
+                  </div>
+                  <p className="mt-1 text-sm text-neutral-600">
+                    {[
+                      e.heat ? `série ${e.heat}` : null,
+                      e.lane ? `couloir ${e.lane}` : null,
+                      e.entryTimeCs ? `engagé·e en ${formatTime(e.entryTimeCs)}` : null,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
                   </p>
-                  <p className="shrink-0 tabular-nums text-neutral-700">
-                    {e.time?.replace(":", "h") ?? ""}
-                  </p>
-                </div>
-                <p className="mt-1 text-sm text-neutral-600">
-                  {[
-                    e.heat ? `série ${e.heat}` : null,
-                    e.lane ? `couloir ${e.lane}` : null,
-                    e.entryTimeCs ? `engagé·e en ${formatTime(e.entryTimeCs)}` : null,
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")}
-                </p>
-                <EntryLive entry={e} event={eventFor(e)} swimmer={swimmer} />
-              </li>
-            ))}
+                  {event && (
+                    <RaceRound
+                      eventId={event.id}
+                      swum={event.startsAt !== null && event.startsAt.getTime() <= Date.now()}
+                      heatsPublished={event.heatsPublished}
+                      heat={e.heat}
+                      lane={e.lane}
+                      isRelay={event.isRelay}
+                      swimmer={swimmer}
+                      age={age}
+                      previous={previous ? link(previous, anchorFor(previous.id)) : null}
+                      next={next ? link(next, anchorFor(next.id)) : null}
+                      finals={finals}
+                      self={link(event, anchorFor(event.id))}
+                    />
+                  )}
+                </li>
+              );
+            })}
           </ul>
         </div>
       ))}
     </section>
-  );
-}
-
-/** Sous un engagement : son résultat s'il est déjà nagé, sinon la composition de sa série */
-function EntryLive({
-  entry,
-  event,
-  swimmer,
-}: {
-  entry: SwimmerEntry;
-  event: { id: string; heatsPublished: boolean; startsAt: Date | null } | null;
-  swimmer: SwimmerIdentity;
-}) {
-  if (!event) return null;
-  const swum = event.startsAt !== null && event.startsAt.getTime() <= Date.now();
-  return (
-    <>
-      {swum && <LiveResultLine eventId={event.id} {...swimmer} />}
-      {entry.heat && event.heatsPublished ? (
-        <HeatView eventId={event.id} heat={entry.heat} lane={entry.lane} />
-      ) : null}
-    </>
   );
 }

@@ -13,6 +13,8 @@ export interface EventSummary {
   gender: string;
   isRelay: boolean;
   round: string | null;
+  /** Catégorie d'âge du tour, ex. "U15" */
+  category: string | null;
   startsAt: Date | null;
   /** true quand LiveFFN a publié la composition des séries */
   heatsPublished: boolean;
@@ -35,6 +37,7 @@ export async function getCompetitionEvents(
     gender: e.gender,
     isRelay: e.isRelay,
     round: e.round,
+    category: e.category,
     startsAt: e.startsAt,
     heatsPublished: e.heatsRef !== null,
   }));

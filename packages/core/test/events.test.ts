@@ -14,6 +14,7 @@ const ev = (
   gender: "M",
   isRelay: false,
   round: "Séries",
+  category: null,
   startsAt: new Date(startsAt),
   heatsPublished: true,
   ...extra,
