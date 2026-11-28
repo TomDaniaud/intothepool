@@ -81,3 +81,33 @@ export async function getEventHeatsRef(db: Database, eventId: string) {
     .where(eq(events.id, eventId));
   return row ?? null;
 }
+
+/** Ce qu'il faut pour lire les résultats d'un tour sur LiveFFN et retrouver son groupe */
+export async function getEventResultsRef(db: Database, eventId: string) {
+  const [row] = await db
+    .select({
+      competitionId: events.competitionId,
+      ffnEventId: events.ffnEventId,
+      label: events.label,
+      round: events.round,
+      category: events.category,
+      distance: events.distance,
+      stroke: events.stroke,
+      gender: events.gender,
+      isRelay: events.isRelay,
+      startsAt: events.startsAt,
+    })
+    .from(events)
+    .where(eq(events.id, eventId));
+  if (!row) return null;
+  const legs = row.isRelay ? row.label.match(/^(\d+)\s*x/i)?.[1] : undefined;
+  return {
+    ...row,
+    race: {
+      distance: row.distance,
+      stroke: row.stroke,
+      gender: row.gender,
+      relayLegs: legs ? Number(legs) : null,
+    },
+  };
+}
