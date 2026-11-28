@@ -78,6 +78,11 @@ export const swimmers = pgTable(
     structureId: text("structure_id").references(() => structures.id, { onDelete: "set null" }),
     /** "nom prénom" normalisé (minuscules, sans accents) pour l'autocomplétion */
     searchName: text("search_name").notNull(),
+    /**
+     * Retrait à la demande du nageur (ou de son représentant) : plus de fiche ni de recherche.
+     * La ligne reste, car les résultats archivés y font référence.
+     */
+    hiddenAt: timestamp("hidden_at", { withTimezone: true }),
     ...timestamps,
   },
   (t) => [index("swimmers_search_name_trgm").using("gin", sql`${t.searchName} gin_trgm_ops`)],

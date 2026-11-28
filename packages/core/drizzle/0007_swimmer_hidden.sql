@@ -1,0 +1,1 @@
+ALTER TABLE "swimmers" ADD COLUMN "hidden_at" timestamp with time zone;
