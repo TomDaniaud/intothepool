@@ -38,7 +38,8 @@ export class FfnError extends Error {
   /** Une nouvelle tentative a-t-elle une chance de réussir ? */
   get retryable(): boolean {
     if (this.code === "NETWORK" || this.code === "TIMEOUT") return true;
-    if (this.code === "BLOCKED") return this.status === 429;
+    // Un blocage ne se retente jamais : insister aggraverait la situation
+    if (this.code === "BLOCKED") return false;
     if (this.code === "HTTP") return this.status !== undefined && this.status >= 500;
     return false;
   }

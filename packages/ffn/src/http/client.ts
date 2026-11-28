@@ -8,9 +8,9 @@ export interface HttpClientOptions {
    * et un moyen de contact : c'est la façon polie de scraper.
    */
   userAgent?: string;
-  /** Requêtes simultanées maximum vers les sources (défaut : 2) */
+  /** Requêtes simultanées maximum vers les sources (défaut : 1) */
   concurrency?: number;
-  /** Délai minimal entre deux requêtes, en ms (défaut : 250) */
+  /** Délai minimal entre deux requêtes, en ms (défaut : 2 000) */
   minIntervalMs?: number;
   /** Délai maximal d'une requête, en ms (défaut : 15 000) */
   timeoutMs?: number;
@@ -18,6 +18,11 @@ export interface HttpClientOptions {
   retries?: number;
   /** Base du backoff exponentiel, en ms (défaut : 500) */
   retryBaseDelayMs?: number;
+  /**
+   * Après un refus de la source (403/429), toutes les requêtes échouent immédiatement
+   * pendant cette durée, sans toucher au réseau (défaut : 30 min).
+   */
+  blockedCooldownMs?: number;
   /** Implémentation de fetch (injectable pour les tests) */
   fetch?: typeof globalThis.fetch;
 }
@@ -32,18 +37,30 @@ export const DEFAULT_USER_AGENT = "ffn-client/0.1.0";
 export function createHttpClient(options: HttpClientOptions = {}): HttpClient {
   const {
     userAgent = DEFAULT_USER_AGENT,
-    concurrency = 2,
-    minIntervalMs = 250,
+    concurrency = 1,
+    minIntervalMs = 2_000,
     timeoutMs = 15_000,
     retries = 2,
     retryBaseDelayMs = 500,
+    blockedCooldownMs = 30 * 60 * 1000,
     fetch: fetchImpl = globalThis.fetch,
   } = options;
+
+  // Disjoncteur : après un blocage, on ne sollicite plus la source pendant un moment
+  let blockedUntil = 0;
 
   const deduper = createDeduper();
   const queue = createQueue({ concurrency, minIntervalMs });
 
   async function attempt(url: string): Promise<string> {
+    if (Date.now() < blockedUntil) {
+      const minutes = Math.ceil((blockedUntil - Date.now()) / 60_000);
+      throw new FfnError(
+        "BLOCKED",
+        `Source en pause après un refus d'accès (encore ~${minutes} min)`,
+        { url },
+      );
+    }
     let response: Response;
     try {
       response = await fetchImpl(url, {
@@ -63,6 +80,7 @@ export function createHttpClient(options: HttpClientOptions = {}): HttpClient {
       const status = response.status;
       if (status === 404) throw new FfnError("NOT_FOUND", "Ressource introuvable", { url, status });
       if (status === 403 || status === 429) {
+        blockedUntil = Date.now() + blockedCooldownMs;
         throw new FfnError("BLOCKED", `Accès refusé par la source (${status})`, { url, status });
       }
       throw new FfnError("HTTP", `Réponse HTTP ${status}`, { url, status });

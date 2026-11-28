@@ -76,3 +76,32 @@ describe("createHttpClient", () => {
     await expect(http.getText("https://x/a")).rejects.toMatchObject({ code: "NETWORK" });
   });
 });
+
+describe("disjoncteur après un refus d'accès", () => {
+  it("ne retente pas un 429", async () => {
+    const fetchImpl = vi.fn(async () => status(429));
+    const http = client(fetchImpl as unknown as typeof fetch);
+    await expect(http.getText("https://x/a")).rejects.toMatchObject({ code: "BLOCKED" });
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
+  it("après un 403, n'envoie plus aucune requête pendant la pause", async () => {
+    const fetchImpl = vi.fn(async () => status(403));
+    const http = client(fetchImpl as unknown as typeof fetch, { blockedCooldownMs: 60_000 });
+    await expect(http.getText("https://x/a")).rejects.toMatchObject({ code: "BLOCKED" });
+    await expect(http.getText("https://x/b")).rejects.toMatchObject({ code: "BLOCKED" });
+    await expect(http.getText("https://x/c")).rejects.toMatchObject({ code: "BLOCKED" });
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
+  it("reprend une fois la pause écoulée", async () => {
+    const fetchImpl = vi
+      .fn()
+      .mockResolvedValueOnce(status(403))
+      .mockResolvedValueOnce(ok("de retour"));
+    const http = client(fetchImpl, { blockedCooldownMs: 20 });
+    await expect(http.getText("https://x/a")).rejects.toMatchObject({ code: "BLOCKED" });
+    await new Promise((r) => setTimeout(r, 30));
+    await expect(http.getText("https://x/b")).resolves.toBe("de retour");
+  });
+});
