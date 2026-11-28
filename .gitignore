@@ -39,3 +39,14 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# monorepo
+**/node_modules
+**/.next
+**/dist
+**/coverage
+
+!.env.example
+
+# fixtures brutes (données personnelles réelles, jamais commitées)
+**/test/fixtures/.raw/

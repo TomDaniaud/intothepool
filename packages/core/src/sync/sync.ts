@@ -1,0 +1,500 @@
+/**
+ * Synchronisation LiveFFN → base.
+ *
+ * - liste : compétitions en cours / à venir / récemment terminées ;
+ * - index : participants et clubs d'une compétition (alimente la recherche de nageurs) ;
+ * - archivage : programme et résultats complets d'une compétition terminée, puis gel définitif.
+ */
+import { randomUUID } from "node:crypto";
+import { isFfnError, type LiveFfnClient, type Result } from "@intothepool/ffn";
+import { and, eq, inArray, isNull, lt, notInArray, or, sql } from "drizzle-orm";
+import type { Database } from "../db/client";
+import {
+  competitionSwimmers,
+  competitions,
+  events,
+  relayLegs,
+  relayTeams,
+  results,
+  splits,
+  swimmers,
+} from "../db/schema";
+import { parisDateTime, todayInParis } from "./dates";
+import { createSwimmerMatcher } from "./match";
+import { type RaceFields, roundKey } from "./rounds";
+import {
+  inChunks,
+  type StructureRow,
+  type SwimmerRow,
+  structureRow,
+  upsertCompetitions,
+  upsertStructures,
+  upsertSwimmers,
+} from "./store";
+
+export interface SyncDeps {
+  db: Database;
+  liveffn: LiveFfnClient;
+  log?: (message: string) => void;
+}
+
+// ---------------------------------------------------------------------------
+// Liste des compétitions
+// ---------------------------------------------------------------------------
+
+export interface CompetitionListReport {
+  live: number;
+  finished: number;
+  removed: number;
+  /** Compétitions terminées (fin passée) et pas encore figées : à archiver */
+  toArchive: string[];
+}
+
+export async function syncCompetitionList({
+  db,
+  liveffn,
+}: SyncDeps): Promise<CompetitionListReport> {
+  const [live, finished] = await Promise.all([
+    liveffn.listCompetitions(),
+    liveffn.listFinishedCompetitions(),
+  ]);
+  await upsertCompetitions(db, [...finished, ...live]);
+
+  // Disparue de LiveFFN sans avoir été figée : marquée retirée (ses données restent)
+  const seen = [...new Set([...live, ...finished].map((c) => c.id))];
+  const removed = await db
+    .update(competitions)
+    .set({ status: "removed", updatedAt: sql`now()` })
+    .where(and(eq(competitions.status, "active"), notInArray(competitions.id, seen)))
+    .returning({ id: competitions.id });
+
+  const today = todayInParis();
+  const finishedIds = finished.filter((c) => c.endDate < today).map((c) => c.id);
+  const notFrozen =
+    finishedIds.length === 0
+      ? []
+      : await db
+          .select({ id: competitions.id })
+          .from(competitions)
+          .where(and(inArray(competitions.id, finishedIds), eq(competitions.status, "active")));
+
+  return {
+    live: live.length,
+    finished: finished.length,
+    removed: removed.length,
+    toArchive: notFrozen.map((c) => c.id),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Index d'une compétition : participants et clubs
+// ---------------------------------------------------------------------------
+
+export async function indexCompetition(
+  { db, liveffn }: SyncDeps,
+  competitionId: string,
+): Promise<number> {
+  const [participants, clubs] = await Promise.all([
+    liveffn.getParticipants(competitionId),
+    liveffn.getStructures(competitionId),
+  ]);
+
+  await upsertStructures(db, [
+    ...clubs,
+    ...participants.flatMap((p) => (p.structure ? [structureRow(p.structure)] : [])),
+  ]);
+  await upsertSwimmers(
+    db,
+    participants.map((p) => ({
+      iuf: p.iuf,
+      lastName: p.lastName,
+      firstName: p.firstName,
+      birthYear: p.birthYear,
+      structureId: p.structure?.id ?? null,
+    })),
+  );
+
+  // Liste des inscrits remplacée : les forfaits retirés de LiveFFN disparaissent de l'index
+  const iufs = [...new Set(participants.map((p) => p.iuf))];
+  if (iufs.length > 0) {
+    await db
+      .delete(competitionSwimmers)
+      .where(
+        and(
+          eq(competitionSwimmers.competitionId, competitionId),
+          notInArray(competitionSwimmers.swimmerIuf, iufs),
+        ),
+      );
+    await inChunks(iufs, 1000, (chunk) =>
+      db
+        .insert(competitionSwimmers)
+        .values(chunk.map((swimmerIuf) => ({ competitionId, swimmerIuf })))
+        .onConflictDoNothing(),
+    );
+  }
+
+  await db
+    .update(competitions)
+    .set({ lastSyncedAt: new Date() })
+    .where(eq(competitions.id, competitionId));
+  return iufs.length;
+}
+
+// ---------------------------------------------------------------------------
+// Archivage d'une compétition terminée
+// ---------------------------------------------------------------------------
+
+export interface ArchiveReport {
+  events: number;
+  results: number;
+  relayTeams: number;
+  /** Résultats ignorés faute d'IUF et de correspondance fiable */
+  unmatched: number;
+}
+
+export async function archiveCompetition(
+  deps: SyncDeps,
+  competitionId: string,
+): Promise<ArchiveReport> {
+  const { db, liveffn } = deps;
+  const [competition] = await db
+    .select()
+    .from(competitions)
+    .where(eq(competitions.id, competitionId));
+  if (!competition) throw new Error(`Compétition ${competitionId} inconnue en base`);
+
+  // 1. Tours du programme
+  const programme = await liveffn.getProgramme(competitionId);
+  const programmeRows = programme.flatMap((session) =>
+    session.events.flatMap((e) =>
+      e.race
+        ? [
+            {
+              competitionId,
+              ffnEventId: e.eventId,
+              label: e.label,
+              distance: e.race.distance,
+              stroke: e.race.stroke,
+              gender: e.race.gender,
+              isRelay: e.race.relayLegs !== null,
+              round: e.round,
+              category: e.category,
+              startsAt: parisDateTime(session.date, e.time),
+              heatsRef: e.heatsRef,
+            },
+          ]
+        : [],
+    ),
+  );
+  if (programmeRows.length > 0) {
+    await db
+      .insert(events)
+      .values(programmeRows)
+      .onConflictDoUpdate({
+        target: [events.competitionId, events.label],
+        set: {
+          ffnEventId: sql`coalesce(excluded.ffn_event_id, ${events.ffnEventId})`,
+          round: sql`excluded.round`,
+          category: sql`excluded.category`,
+          startsAt: sql`excluded.starts_at`,
+          heatsRef: sql`coalesce(excluded.heats_ref, ${events.heatsRef})`,
+          updatedAt: sql`now()`,
+        },
+      });
+  }
+
+  // 2. Résultats de toutes les épreuves
+  const index = await liveffn.getResultsIndex(competitionId);
+  const pages = [];
+  for (const entry of index) pages.push(await liveffn.getResults(competitionId, entry.eventId));
+  const groups = pages.flatMap((page) =>
+    page.groups.map((group) => ({ eventId: page.eventId, group })),
+  );
+
+  // 3. Tours absents du programme (hors-concours…) créés à partir des résultats
+  const existing = await db.select().from(events).where(eq(events.competitionId, competitionId));
+  const eventIdByKey = new Map(
+    existing.map((e) => [roundKey(raceOf(e), e.round, e.category, e.label), e.id]),
+  );
+  const missing = groups.filter(
+    ({ group }) =>
+      group.race &&
+      !eventIdByKey.has(roundKey(group.race, group.round, group.category, group.label)),
+  );
+  if (missing.length > 0) {
+    const created = await db
+      .insert(events)
+      .values(
+        dedupeBy(missing, ({ group }) => group.label).map(({ eventId, group }) => ({
+          competitionId,
+          ffnEventId: eventId,
+          label: group.label,
+          distance: group.race?.distance ?? 0,
+          stroke: group.race?.stroke ?? "NL",
+          gender: group.race?.gender ?? "X",
+          isRelay: group.race?.relayLegs != null,
+          round: group.round,
+          category: group.category,
+          startsAt: parisDateTime(group.date, group.time),
+        })),
+      )
+      .onConflictDoNothing()
+      .returning();
+    for (const e of created)
+      eventIdByKey.set(roundKey(raceOf(e), e.round, e.category, e.label), e.id);
+  }
+
+  // 4. Nageurs et clubs vus dans les résultats (clés étrangères), rapprochement des résultats sans IUF
+  const participants = await db
+    .select({
+      iuf: swimmers.iuf,
+      lastName: swimmers.lastName,
+      firstName: swimmers.firstName,
+      birthYear: swimmers.birthYear,
+      structureId: swimmers.structureId,
+    })
+    .from(competitionSwimmers)
+    .innerJoin(swimmers, eq(swimmers.iuf, competitionSwimmers.swimmerIuf))
+    .where(eq(competitionSwimmers.competitionId, competitionId));
+  const match = createSwimmerMatcher(participants);
+  const resolveIuf = (s: Result["swimmer"], structureId: string | null) =>
+    s.iuf ??
+    match({ lastName: s.lastName, firstName: s.firstName, birthYear: s.birthYear, structureId });
+
+  const structureRows: StructureRow[] = [];
+  const swimmerRows: SwimmerRow[] = [];
+  for (const { group } of groups) {
+    for (const r of group.results) {
+      if (r.structure) structureRows.push(structureRow(r.structure));
+      const people = r.relayLegs.length > 0 ? r.relayLegs.map((l) => l.swimmer) : [r.swimmer];
+      for (const s of people) {
+        if (!s.iuf) continue;
+        swimmerRows.push({
+          iuf: s.iuf,
+          lastName: s.lastName,
+          firstName: s.firstName,
+          birthYear: s.birthYear,
+          gender: group.race && group.race.gender !== "X" ? group.race.gender : null,
+          structureId: r.structure?.id ?? null,
+        });
+      }
+    }
+  }
+  await upsertStructures(db, structureRows);
+  await upsertSwimmers(db, swimmerRows);
+
+  // 5. Remplacement des résultats de la compétition (idempotent)
+  const eventIds = [...new Set(eventIdByKey.values())];
+  if (eventIds.length > 0) {
+    await db.delete(results).where(inArray(results.eventId, eventIds));
+    await db.delete(relayTeams).where(inArray(relayTeams.eventId, eventIds));
+  }
+
+  const resultRows: (typeof results.$inferInsert)[] = [];
+  const splitRows: (typeof splits.$inferInsert)[] = [];
+  const teamRows: (typeof relayTeams.$inferInsert)[] = [];
+  const legRows: (typeof relayLegs.$inferInsert)[] = [];
+  let unmatched = 0;
+
+  for (const { group } of groups) {
+    const eventId = eventIdByKey.get(
+      roundKey(group.race, group.round, group.category, group.label),
+    );
+    if (!eventId) continue;
+    for (const r of group.results) {
+      const id = randomUUID();
+      const base = baseResult(id, eventId, r);
+      if (group.race?.relayLegs != null) {
+        const teamId = randomUUID();
+        teamRows.push({
+          id: teamId,
+          eventId,
+          structureId: r.structure?.id ?? null,
+          name: r.structure?.name ?? "Relais",
+        });
+        for (const leg of r.relayLegs) {
+          legRows.push({
+            relayTeamId: teamId,
+            legOrder: leg.order,
+            swimmerIuf: resolveIuf(leg.swimmer, r.structure?.id ?? null),
+            swimmerName: `${leg.swimmer.lastName} ${leg.swimmer.firstName}`.trim(),
+            legTimeCs: leg.legTimeCs,
+          });
+        }
+        resultRows.push({ ...base, relayTeamId: teamId });
+      } else {
+        const iuf = resolveIuf(r.swimmer, r.structure?.id ?? null);
+        if (!iuf) {
+          unmatched++;
+          continue;
+        }
+        resultRows.push({ ...base, swimmerIuf: iuf });
+      }
+      for (const s of r.splits)
+        splitRows.push({ resultId: id, distance: s.distance, cumulativeCs: s.cumulativeCs });
+    }
+  }
+
+  // Un même nageur ne peut avoir qu'un résultat par tour (doublons éventuels de la source ignorés)
+  const uniqueResults = dedupeBy(
+    resultRows,
+    (r) => `${r.eventId}|${r.swimmerIuf ?? r.relayTeamId}`,
+  );
+  const keptIds = new Set(uniqueResults.map((r) => r.id));
+  await inChunks(teamRows, 500, (chunk) => db.insert(relayTeams).values(chunk));
+  await inChunks(
+    dedupeBy(legRows, (l) => `${l.relayTeamId}|${l.legOrder}`),
+    500,
+    (chunk) => db.insert(relayLegs).values(chunk),
+  );
+  await inChunks(uniqueResults, 400, (chunk) => db.insert(results).values(chunk));
+  await inChunks(
+    dedupeBy(
+      splitRows.filter((s) => keptIds.has(s.resultId)),
+      (s) => `${s.resultId}|${s.distance}`,
+    ),
+    1000,
+    (chunk) => db.insert(splits).values(chunk),
+  );
+
+  return {
+    events: eventIds.length,
+    results: uniqueResults.length,
+    relayTeams: teamRows.length,
+    unmatched,
+  };
+}
+
+/** Gèle une compétition : elle ne sera plus jamais redemandée à LiveFFN */
+export async function freezeCompetition(db: Database, competitionId: string) {
+  await db
+    .update(competitions)
+    .set({ status: "frozen", frozenAt: new Date(), updatedAt: sql`now()` })
+    .where(eq(competitions.id, competitionId));
+}
+
+function raceOf(e: typeof events.$inferSelect): RaceFields {
+  const legs = e.isRelay ? e.label.match(/^(\d+)\s*x/i)?.[1] : undefined;
+  return {
+    distance: e.distance,
+    stroke: e.stroke,
+    gender: e.gender,
+    relayLegs: legs ? Number(legs) : null,
+  };
+}
+
+function baseResult(id: string, eventId: string, r: Result): typeof results.$inferInsert {
+  return {
+    id,
+    eventId,
+    status: r.status,
+    statusDetail: r.statusDetail,
+    horsConcours: r.horsConcours,
+    rank: r.rank,
+    timeCs: r.timeCs,
+    points: r.points,
+    qualification: r.qualification,
+    remark: r.remark,
+  };
+}
+
+function dedupeBy<T>(rows: T[], key: (row: T) => string): T[] {
+  return [...new Map(rows.map((r) => [key(r), r])).values()];
+}
+
+// ---------------------------------------------------------------------------
+// Orchestration
+// ---------------------------------------------------------------------------
+
+export interface SyncOptions {
+  /** Nombre maximal de compétitions indexées par passage (budget de requêtes) */
+  maxIndex?: number;
+  /** Nombre maximal de compétitions archivées par passage */
+  maxArchive?: number;
+  /** Une compétition active est réindexée si son dernier passage date de plus que ce délai */
+  reindexAfterMs?: number;
+}
+
+export interface SyncReport {
+  list: CompetitionListReport;
+  indexed: Array<{ id: string; swimmers: number }>;
+  archived: Array<{ id: string } & ArchiveReport>;
+  errors: Array<{ id: string; step: string; message: string }>;
+  /** La source a refusé l'accès : le passage s'est arrêté pour ne pas aggraver le blocage */
+  blocked: boolean;
+}
+
+const isBlocked = (error: unknown) => isFfnError(error) && error.code === "BLOCKED";
+
+export async function runSync(deps: SyncDeps, options: SyncOptions = {}): Promise<SyncReport> {
+  const { maxIndex = 15, maxArchive = 3, reindexAfterMs = 2 * 60 * 60 * 1000 } = options;
+  const log = deps.log ?? (() => {});
+  const report: SyncReport = {
+    list: await syncCompetitionList(deps),
+    indexed: [],
+    archived: [],
+    errors: [],
+    blocked: false,
+  };
+  log(
+    `liste : ${report.list.live} en cours/à venir, ${report.list.finished} terminées, ${report.list.removed} retirées`,
+  );
+
+  // Archivage d'abord : les compétitions terminées ne bougeront plus
+  for (const id of report.list.toArchive.slice(0, maxArchive)) {
+    try {
+      await indexCompetition(deps, id);
+      const archived = await archiveCompetition(deps, id);
+      await freezeCompetition(deps.db, id);
+      report.archived.push({ id, ...archived });
+      log(
+        `archivée ${id} : ${archived.results} résultats, ${archived.unmatched} sans correspondance`,
+      );
+    } catch (error) {
+      report.errors.push({ id, step: "archive", message: errorMessage(error) });
+      if (isBlocked(error)) {
+        report.blocked = true;
+        log("source bloquée : arrêt du passage");
+        return report;
+      }
+    }
+  }
+
+  // Index des compétitions actives : jamais indexées d'abord, puis les plus anciennes
+  const staleBefore = new Date(Date.now() - reindexAfterMs);
+  const toIndex = await deps.db
+    .select({ id: competitions.id })
+    .from(competitions)
+    .where(
+      and(
+        eq(competitions.status, "active"),
+        or(isNull(competitions.lastSyncedAt), lt(competitions.lastSyncedAt, staleBefore)),
+      ),
+    )
+    .orderBy(sql`${competitions.lastSyncedAt} asc nulls first`, competitions.startDate)
+    .limit(maxIndex);
+
+  for (const { id } of toIndex) {
+    try {
+      report.indexed.push({ id, swimmers: await indexCompetition(deps, id) });
+    } catch (error) {
+      report.errors.push({ id, step: "index", message: errorMessage(error) });
+      if (isBlocked(error)) {
+        report.blocked = true;
+        log("source bloquée : arrêt du passage");
+        return report;
+      }
+      // Une compétition fermée ou en erreur n'est pas retentée immédiatement
+      await deps.db
+        .update(competitions)
+        .set({ lastSyncedAt: new Date() })
+        .where(eq(competitions.id, id));
+    }
+  }
+  log(`indexées : ${report.indexed.length}, erreurs : ${report.errors.length}`);
+  return report;
+}
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? `${error.name}: ${error.message}` : String(error);
+}

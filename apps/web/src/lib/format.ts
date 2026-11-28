@@ -1,0 +1,60 @@
+/** 12531 → "2:05.31" ; 2904 → "29.04" */
+export function formatTime(cs: number | null | undefined): string {
+  if (cs == null) return "—";
+  const minutes = Math.floor(cs / 6000);
+  const seconds = Math.floor((cs % 6000) / 100);
+  const hundredths = cs % 100;
+  const tail = `${String(seconds).padStart(minutes > 0 ? 2 : 1, "0")}.${String(hundredths).padStart(2, "0")}`;
+  return minutes > 0 ? `${minutes}:${tail}` : tail;
+}
+
+const dayFormat = new Intl.DateTimeFormat("fr-FR", {
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+  timeZone: "Europe/Paris",
+});
+const shortDate = new Intl.DateTimeFormat("fr-FR", {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  timeZone: "UTC",
+});
+const timeFormat = new Intl.DateTimeFormat("fr-FR", {
+  hour: "2-digit",
+  minute: "2-digit",
+  timeZone: "Europe/Paris",
+});
+
+export const formatDay = (d: Date) => dayFormat.format(d);
+export const formatClock = (d: Date) => timeFormat.format(d);
+
+/** "2026-11-27" → "27 nov. 2026" */
+export function formatIsoDate(iso: string): string {
+  return shortDate.format(new Date(`${iso}T00:00:00Z`));
+}
+
+export function formatDateRange(start: string, end: string | null): string {
+  return !end || end === start
+    ? formatIsoDate(start)
+    : `${formatIsoDate(start)} → ${formatIsoDate(end)}`;
+}
+
+export const levelLabel: Record<string, string> = {
+  INTERNATIONAL: "International",
+  NATIONAL: "National",
+  REGIONAL: "Régional",
+  DEPARTEMENTAL: "Départemental",
+};
+
+export const statusLabel: Record<string, string> = {
+  DSQ: "Disqualifié·e",
+  DNS: "Forfait",
+  DNF: "Abandon",
+};
+
+/** "NAGEUR Alix" → "Alix Nageur" */
+export function displayName(lastName: string, firstName: string): string {
+  const last = lastName.toLowerCase().replace(/(^|[\s'-])\p{L}/gu, (m) => m.toUpperCase());
+  return [firstName, last].filter(Boolean).join(" ");
+}

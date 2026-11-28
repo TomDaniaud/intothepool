@@ -1,36 +1,38 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
+# Intothepool
 
-## Getting Started
+Engagements, séries, résultats et analyses de natation à partir des données publiques FFN
+(LiveFFN, Extranat).
 
-First, run the development server:
+- **Consultation ouverte**, sans compte.
+- **Analyses premium**, derrière authentification.
+
+## Structure
+
+| Dossier         | Rôle                                                                                                                                                                          |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `packages/ffn`  | Librairie indépendante : récupération et parsing LiveFFN / Extranat, modèles typés. Sans état, sans base, sans notion de premium. Destinée à être publiée pour la communauté. |
+| `packages/core` | Couche métier : synchro FFN → base (Postgres/Drizzle), fusion des sources, règles d'accès public/premium.                                                                     |
+| `apps/web`      | Application Next.js : UI et routes API. N'appelle que `core`.                                                                                                                 |
+
+`packages/ffn` ne doit rien importer du reste du projet : `pnpm check:boundary` le vérifie en CI.
+
+## Démarrer
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
+pnpm install
+cp .env.example .env   # renseigner DATABASE_URL (Neon)
 pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Commandes
 
-You can start editing the page by modifying `app/page.js`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+| Commande                                      | Effet                                    |
+| --------------------------------------------- | ---------------------------------------- |
+| `pnpm dev`                                    | Lance l'app web                          |
+| `pnpm lint`                                   | Biome (lint + format)                    |
+| `pnpm typecheck`                              | TypeScript sur tous les paquets          |
+| `pnpm test`                                   | Vitest sur tous les paquets              |
+| `pnpm check:boundary`                         | Vérifie l'indépendance de `packages/ffn` |
+| `pnpm verify`                                 | Tout ce qui précède + build              |
+| `pnpm --filter @intothepool/core db:generate` | Génère une migration depuis le schéma    |
+| `pnpm --filter @intothepool/core db:migrate`  | Applique les migrations                  |

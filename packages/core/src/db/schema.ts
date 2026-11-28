@@ -1,0 +1,282 @@
+/**
+ * Schéma de la base Intothepool.
+ *
+ * Conventions :
+ * - les identifiants FFN stables (IUF, id de compétition, id de structure) sont des clés naturelles ;
+ * - les temps sont stockés en centièmes de seconde (entier) : `timeCs` ;
+ * - une compétition « figée » ne change plus : elle est servie uniquement depuis la base.
+ */
+import { sql } from "drizzle-orm";
+import {
+  boolean,
+  check,
+  date,
+  index,
+  integer,
+  jsonb,
+  pgEnum,
+  pgTable,
+  primaryKey,
+  smallint,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from "drizzle-orm/pg-core";
+
+const timestamps = {
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .notNull()
+    .defaultNow()
+    .$onUpdate(() => new Date()),
+};
+
+// ---------------------------------------------------------------------------
+// Enums
+// ---------------------------------------------------------------------------
+
+export const genderEnum = pgEnum("gender", ["F", "M", "X"]);
+export const competitionLevelEnum = pgEnum("competition_level", [
+  "INTERNATIONAL",
+  "NATIONAL",
+  "REGIONAL",
+  "DEPARTEMENTAL",
+]);
+/** active : visible sur LiveFFN et resynchronisée ; frozen : terminée et copiée ; removed : retirée de LiveFFN avant d'être figée */
+export const competitionStatusEnum = pgEnum("competition_status", ["active", "frozen", "removed"]);
+export const strokeEnum = pgEnum("stroke", ["NL", "DOS", "BRASSE", "PAP", "4N"]);
+/** foreign : équipe étrangère (identifiant LiveFFN `ban:…`) */
+export const structureKindEnum = pgEnum("structure_kind", ["club", "region", "foreign", "other"]);
+export const resultStatusEnum = pgEnum("result_status", ["OK", "DSQ", "DNS", "DNF"]);
+
+// ---------------------------------------------------------------------------
+// Référentiel
+// ---------------------------------------------------------------------------
+
+/** Clubs et autres structures (sélections régionales…) */
+export const structures = pgTable("structures", {
+  /** Identifiant LiveFFN ; préfixé par `ban:` pour une équipe étrangère */
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  kind: structureKindEnum("kind").notNull().default("club"),
+  /** Numéro FFN, ex. "33507400628" (contient le département) */
+  ffnCode: text("ffn_code"),
+  region: text("region"),
+  ...timestamps,
+});
+
+/** Nageurs, identifiés par leur IUF (identifiant unique FFN) */
+export const swimmers = pgTable(
+  "swimmers",
+  {
+    iuf: text("iuf").primaryKey(),
+    lastName: text("last_name").notNull(),
+    firstName: text("first_name").notNull(),
+    birthYear: smallint("birth_year"),
+    gender: genderEnum("gender"),
+    structureId: text("structure_id").references(() => structures.id, { onDelete: "set null" }),
+    /** "nom prénom" normalisé (minuscules, sans accents) pour l'autocomplétion */
+    searchName: text("search_name").notNull(),
+    ...timestamps,
+  },
+  (t) => [index("swimmers_search_name_trgm").using("gin", sql`${t.searchName} gin_trgm_ops`)],
+);
+
+// ---------------------------------------------------------------------------
+// Compétitions
+// ---------------------------------------------------------------------------
+
+export const competitions = pgTable(
+  "competitions",
+  {
+    /** Identifiant LiveFFN de la compétition */
+    id: text("id").primaryKey(),
+    name: text("name").notNull(),
+    location: text("location"),
+    level: competitionLevelEnum("level").notNull(),
+    poolSize: smallint("pool_size"),
+    startDate: date("start_date").notNull(),
+    endDate: date("end_date"),
+    imageUrl: text("image_url"),
+    status: competitionStatusEnum("status").notNull().default("active"),
+    lastSyncedAt: timestamp("last_synced_at", { withTimezone: true }),
+    frozenAt: timestamp("frozen_at", { withTimezone: true }),
+    ...timestamps,
+  },
+  (t) => [index("competitions_status_start").on(t.status, t.startDate)],
+);
+
+/** Nageurs inscrits à une compétition : alimente l'index global et la recherche nageur → compétitions */
+export const competitionSwimmers = pgTable(
+  "competition_swimmers",
+  {
+    competitionId: text("competition_id")
+      .notNull()
+      .references(() => competitions.id, { onDelete: "cascade" }),
+    swimmerIuf: text("swimmer_iuf")
+      .notNull()
+      .references(() => swimmers.iuf, { onDelete: "cascade" }),
+    ...timestamps,
+  },
+  (t) => [
+    primaryKey({ columns: [t.competitionId, t.swimmerIuf] }),
+    index("competition_swimmers_swimmer").on(t.swimmerIuf),
+  ],
+);
+
+/**
+ * Tours d'épreuve d'une compétition : une ligne par tour (séries, finale A U15…).
+ * Plusieurs tours partagent le même identifiant d'épreuve LiveFFN (`ffn_event_id`) ;
+ * le libellé du programme est unique dans une compétition.
+ */
+export const events = pgTable(
+  "events",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    competitionId: text("competition_id")
+      .notNull()
+      .references(() => competitions.id, { onDelete: "cascade" }),
+    /** Identifiant d'épreuve côté LiveFFN, quand il est connu */
+    ffnEventId: text("ffn_event_id"),
+    label: text("label").notNull(),
+    distance: smallint("distance").notNull(),
+    stroke: strokeEnum("stroke").notNull(),
+    gender: genderEnum("gender").notNull(),
+    isRelay: boolean("is_relay").notNull().default(false),
+    /** Tour tel qu'affiché par la source : "Séries", "Finale A"… */
+    round: text("round"),
+    /** Catégorie d'âge du tour, ex. "U15" */
+    category: text("category"),
+    startsAt: timestamp("starts_at", { withTimezone: true }),
+    /** Paramètres LiveFFN de la page des séries (null tant qu'elles ne sont pas publiées) */
+    heatsRef: jsonb("heats_ref").$type<{
+      catId: string;
+      eprId: string;
+      typId: string;
+      numEpreuve: string;
+    }>(),
+    ...timestamps,
+  },
+  (t) => [
+    uniqueIndex("events_competition_label").on(t.competitionId, t.label),
+    index("events_competition_ffn_event").on(t.competitionId, t.ffnEventId),
+  ],
+);
+
+/** Séries d'une épreuve */
+export const heats = pgTable(
+  "heats",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    eventId: uuid("event_id")
+      .notNull()
+      .references(() => events.id, { onDelete: "cascade" }),
+    number: smallint("number").notNull(),
+    startsAt: timestamp("starts_at", { withTimezone: true }),
+    ...timestamps,
+  },
+  (t) => [uniqueIndex("heats_event_number").on(t.eventId, t.number)],
+);
+
+/** Engagements individuels (nageur × épreuve) */
+export const entries = pgTable(
+  "entries",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    eventId: uuid("event_id")
+      .notNull()
+      .references(() => events.id, { onDelete: "cascade" }),
+    swimmerIuf: text("swimmer_iuf")
+      .notNull()
+      .references(() => swimmers.iuf, { onDelete: "cascade" }),
+    heatId: uuid("heat_id").references(() => heats.id, { onDelete: "set null" }),
+    lane: smallint("lane"),
+    entryTimeCs: integer("entry_time_cs"),
+    ...timestamps,
+  },
+  (t) => [
+    uniqueIndex("entries_event_swimmer").on(t.eventId, t.swimmerIuf),
+    index("entries_swimmer").on(t.swimmerIuf),
+  ],
+);
+
+/** Équipes de relais engagées dans un tour */
+export const relayTeams = pgTable(
+  "relay_teams",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    eventId: uuid("event_id")
+      .notNull()
+      .references(() => events.id, { onDelete: "cascade" }),
+    structureId: text("structure_id").references(() => structures.id, { onDelete: "set null" }),
+    /** Nom affiché (club, éventuellement numéroté s'il engage plusieurs équipes) */
+    name: text("name").notNull(),
+    heatId: uuid("heat_id").references(() => heats.id, { onDelete: "set null" }),
+    lane: smallint("lane"),
+    entryTimeCs: integer("entry_time_cs"),
+    ...timestamps,
+  },
+  (t) => [index("relay_teams_event").on(t.eventId)],
+);
+
+/** Relayeurs d'une équipe, dans l'ordre ; l'IUF peut manquer tant que seules les séries sont connues */
+export const relayLegs = pgTable(
+  "relay_legs",
+  {
+    relayTeamId: uuid("relay_team_id")
+      .notNull()
+      .references(() => relayTeams.id, { onDelete: "cascade" }),
+    legOrder: smallint("leg_order").notNull(),
+    swimmerIuf: text("swimmer_iuf").references(() => swimmers.iuf, { onDelete: "set null" }),
+    swimmerName: text("swimmer_name").notNull(),
+    legTimeCs: integer("leg_time_cs"),
+  },
+  (t) => [
+    primaryKey({ columns: [t.relayTeamId, t.legOrder] }),
+    index("relay_legs_swimmer").on(t.swimmerIuf),
+  ],
+);
+
+/** Résultats : soit d'un nageur (individuel), soit d'une équipe de relais */
+export const results = pgTable(
+  "results",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    eventId: uuid("event_id")
+      .notNull()
+      .references(() => events.id, { onDelete: "cascade" }),
+    swimmerIuf: text("swimmer_iuf").references(() => swimmers.iuf, { onDelete: "cascade" }),
+    relayTeamId: uuid("relay_team_id").references(() => relayTeams.id, { onDelete: "cascade" }),
+    status: resultStatusEnum("status").notNull().default("OK"),
+    /** Motif affiché pour un forfait ou une disqualification */
+    statusDetail: text("status_detail"),
+    horsConcours: boolean("hors_concours").notNull().default(false),
+    rank: smallint("rank"),
+    timeCs: integer("time_cs"),
+    points: smallint("points"),
+    reactionCs: smallint("reaction_cs"),
+    qualification: text("qualification"),
+    remark: text("remark"),
+    ...timestamps,
+  },
+  (t) => [
+    uniqueIndex("results_event_swimmer").on(t.eventId, t.swimmerIuf),
+    uniqueIndex("results_event_relay_team").on(t.eventId, t.relayTeamId),
+    index("results_swimmer").on(t.swimmerIuf),
+    check("results_one_owner", sql`(${t.swimmerIuf} is null) <> (${t.relayTeamId} is null)`),
+  ],
+);
+
+/** Temps de passage (cumulés) d'un résultat */
+export const splits = pgTable(
+  "splits",
+  {
+    resultId: uuid("result_id")
+      .notNull()
+      .references(() => results.id, { onDelete: "cascade" }),
+    distance: smallint("distance").notNull(),
+    cumulativeCs: integer("cumulative_cs").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.resultId, t.distance] })],
+);

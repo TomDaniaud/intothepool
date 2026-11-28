@@ -1,0 +1,228 @@
+/**
+ * Lecture des nageurs : recherche, fiche, compétitions et résultats.
+ * Consultation ouverte (niveau d'accès public).
+ */
+import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
+import type { Database } from "./db/client";
+import {
+  competitionSwimmers,
+  competitions,
+  events,
+  relayLegs,
+  relayTeams,
+  results,
+  splits,
+  structures,
+  swimmers,
+} from "./db/schema";
+import { normalizeSearchText } from "./search";
+
+/** En dessous, une recherche renverrait trop de monde (et ressemblerait à un annuaire) */
+export const MIN_SEARCH_LENGTH = 3;
+
+export interface SwimmerSearchHit {
+  iuf: string;
+  lastName: string;
+  firstName: string;
+  birthYear: number | null;
+  clubName: string | null;
+}
+
+/**
+ * Recherche tolérante (accents, casse, fautes de frappe) sur "nom prénom".
+ * Les correspondances en début de nom passent devant, puis par ressemblance.
+ */
+export async function searchSwimmers(
+  db: Database,
+  query: string,
+  limit = 10,
+): Promise<SwimmerSearchHit[]> {
+  const q = normalizeSearchText(query);
+  if (q.length < MIN_SEARCH_LENGTH) return [];
+  const safeLimit = Math.min(Math.max(limit, 1), 20);
+  const contains = `%${q.replace(/[\\%_]/g, "\\$&")}%`;
+
+  const rows = await db
+    .select({
+      iuf: swimmers.iuf,
+      lastName: swimmers.lastName,
+      firstName: swimmers.firstName,
+      birthYear: swimmers.birthYear,
+      clubName: structures.name,
+    })
+    .from(swimmers)
+    .leftJoin(structures, eq(structures.id, swimmers.structureId))
+    .where(sql`${swimmers.searchName} like ${contains} or ${swimmers.searchName} % ${q}`)
+    .orderBy(
+      sql`case when ${swimmers.searchName} like ${`${q}%`} then 0
+               when ${swimmers.searchName} like ${`% ${q}%`} then 1 else 2 end`,
+      desc(sql`similarity(${swimmers.searchName}, ${q})`),
+      asc(swimmers.searchName),
+    )
+    .limit(safeLimit);
+  return rows;
+}
+
+export async function getSwimmer(db: Database, iuf: string) {
+  const [row] = await db
+    .select({
+      iuf: swimmers.iuf,
+      lastName: swimmers.lastName,
+      firstName: swimmers.firstName,
+      birthYear: swimmers.birthYear,
+      gender: swimmers.gender,
+      club: { id: structures.id, name: structures.name, region: structures.region },
+    })
+    .from(swimmers)
+    .leftJoin(structures, eq(structures.id, swimmers.structureId))
+    .where(eq(swimmers.iuf, iuf));
+  return row ?? null;
+}
+
+/** Compétitions d'un nageur, des plus récentes aux plus anciennes */
+export async function getSwimmerCompetitions(db: Database, iuf: string) {
+  return db
+    .select({
+      id: competitions.id,
+      name: competitions.name,
+      location: competitions.location,
+      level: competitions.level,
+      poolSize: competitions.poolSize,
+      startDate: competitions.startDate,
+      endDate: competitions.endDate,
+      status: competitions.status,
+    })
+    .from(competitionSwimmers)
+    .innerJoin(competitions, eq(competitions.id, competitionSwimmers.competitionId))
+    .where(eq(competitionSwimmers.swimmerIuf, iuf))
+    .orderBy(desc(competitions.startDate));
+}
+
+export async function getCompetition(db: Database, id: string) {
+  const [row] = await db.select().from(competitions).where(eq(competitions.id, id));
+  return row ?? null;
+}
+
+export interface SwimmerResult {
+  eventLabel: string;
+  round: string | null;
+  category: string | null;
+  startsAt: Date | null;
+  distance: number;
+  stroke: string;
+  isRelay: boolean;
+  /** Position dans le relais, null en individuel */
+  relayLeg: number | null;
+  /** Temps du relayeur, null en individuel */
+  legTimeCs: number | null;
+  rank: number | null;
+  /** Nombre de classés dans le tour */
+  rankedCount: number;
+  timeCs: number | null;
+  points: number | null;
+  status: "OK" | "DSQ" | "DNS" | "DNF";
+  statusDetail: string | null;
+  horsConcours: boolean;
+  qualification: string | null;
+  splits: Array<{ distance: number; cumulativeCs: number }>;
+}
+
+/** Résultats d'un nageur dans une compétition (individuels et relais), dans l'ordre chronologique */
+export async function getSwimmerResults(
+  db: Database,
+  iuf: string,
+  competitionId: string,
+): Promise<SwimmerResult[]> {
+  const individual = await db
+    .select({
+      result: results,
+      event: events,
+      relayLeg: sql<number | null>`null`,
+      legTimeCs: sql<number | null>`null`,
+    })
+    .from(results)
+    .innerJoin(events, eq(events.id, results.eventId))
+    .where(and(eq(results.swimmerIuf, iuf), eq(events.competitionId, competitionId)));
+
+  const relay = await db
+    .select({
+      result: results,
+      event: events,
+      relayLeg: relayLegs.legOrder,
+      legTimeCs: relayLegs.legTimeCs,
+    })
+    .from(relayLegs)
+    .innerJoin(relayTeams, eq(relayTeams.id, relayLegs.relayTeamId))
+    .innerJoin(results, eq(results.relayTeamId, relayTeams.id))
+    .innerJoin(events, eq(events.id, results.eventId))
+    .where(and(eq(relayLegs.swimmerIuf, iuf), eq(events.competitionId, competitionId)));
+
+  const rows = [...individual, ...relay];
+  if (rows.length === 0) return [];
+
+  const eventIds = [...new Set(rows.map((r) => r.event.id))];
+  const counts = await db
+    .select({ eventId: results.eventId, n: sql<number>`count(${results.rank})::int` })
+    .from(results)
+    .where(inArray(results.eventId, eventIds))
+    .groupBy(results.eventId);
+  const rankedCount = new Map(counts.map((c) => [c.eventId, c.n]));
+
+  const splitRows = await db
+    .select()
+    .from(splits)
+    .where(
+      inArray(
+        splits.resultId,
+        rows.map((r) => r.result.id),
+      ),
+    )
+    .orderBy(asc(splits.distance));
+
+  return rows
+    .map(({ result, event, relayLeg, legTimeCs }) => ({
+      eventLabel: event.label,
+      round: event.round,
+      category: event.category,
+      startsAt: event.startsAt,
+      distance: event.distance,
+      stroke: event.stroke,
+      isRelay: event.isRelay,
+      relayLeg,
+      legTimeCs,
+      rank: result.rank,
+      rankedCount: rankedCount.get(event.id) ?? 0,
+      timeCs: result.timeCs,
+      points: result.points,
+      status: result.status,
+      statusDetail: result.statusDetail,
+      horsConcours: result.horsConcours,
+      qualification: result.qualification,
+      splits: splitRows
+        .filter((s) => s.resultId === result.id)
+        .map((s) => ({ distance: s.distance, cumulativeCs: s.cumulativeCs })),
+    }))
+    .sort((a, b) => (a.startsAt?.getTime() ?? 0) - (b.startsAt?.getTime() ?? 0));
+}
+
+/** Compétitions en cours aujourd'hui (heure de Paris) */
+export async function listCurrentCompetitions(db: Database, today: string) {
+  return db
+    .select({
+      id: competitions.id,
+      name: competitions.name,
+      location: competitions.location,
+      level: competitions.level,
+      startDate: competitions.startDate,
+      endDate: competitions.endDate,
+    })
+    .from(competitions)
+    .where(
+      and(
+        eq(competitions.status, "active"),
+        sql`${competitions.startDate} <= ${today}`,
+        sql`coalesce(${competitions.endDate}, ${competitions.startDate}) >= ${today}`,
+      ),
+    )
+    .orderBy(competitions.level, competitions.startDate);
+}

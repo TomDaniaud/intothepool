@@ -1,0 +1,44 @@
+name: Synchro LiveFFN
+
+# Passage horaire : liste des compétitions, archivage des terminées, index des actives.
+# Désactivé tant que la variable de dépôt SYNC_ENABLED ne vaut pas "true"
+# (Settings → Secrets and variables → Actions → Variables).
+# Requiert le secret DATABASE_URL (base de production) et, idéalement, la variable FFN_USER_AGENT.
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+    inputs:
+      max_index:
+        description: "Compétitions indexées au maximum"
+        default: "10"
+      max_archive:
+        description: "Compétitions archivées au maximum"
+        default: "2"
+
+# Jamais deux passages en parallèle : ils solliciteraient LiveFFN deux fois plus
+concurrency:
+  group: sync-liveffn
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: vars.SYNC_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Synchronisation
+        run: >-
+          pnpm --filter @intothepool/core sync
+          --max-index ${{ inputs.max_index || '10' }}
+          --max-archive ${{ inputs.max_archive || '2' }}
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          FFN_USER_AGENT: ${{ vars.FFN_USER_AGENT }}

@@ -1,0 +1,107 @@
+import { describe, expect, it, vi } from "vitest";
+import { FfnError } from "../src/errors";
+import { createHttpClient } from "../src/http/client";
+
+const ok = (body: string) => new Response(body, { status: 200 });
+const status = (code: number) => new Response("", { status: code });
+
+function client(fetchImpl: typeof fetch, overrides = {}) {
+  return createHttpClient({
+    fetch: fetchImpl,
+    minIntervalMs: 0,
+    retryBaseDelayMs: 1,
+    ...overrides,
+  });
+}
+
+describe("createHttpClient", () => {
+  it("renvoie le corps texte et envoie le User-Agent", async () => {
+    const fetchImpl = vi.fn(async (_url: string, _init?: RequestInit) => ok("<html>"));
+    const http = client(fetchImpl as unknown as typeof fetch, { userAgent: "test-agent" });
+
+    await expect(http.getText("https://x/a")).resolves.toBe("<html>");
+    const headers = fetchImpl.mock.calls[0]?.[1]?.headers as Record<string, string> | undefined;
+    expect(headers?.["User-Agent"]).toBe("test-agent");
+  });
+
+  it("fusionne les requêtes simultanées vers la même URL", async () => {
+    const fetchImpl = vi.fn(async () => ok("x"));
+    const http = client(fetchImpl as unknown as typeof fetch);
+    await Promise.all(Array.from({ length: 20 }, () => http.getText("https://x/a")));
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
+  it("réessaie sur 503 puis réussit", async () => {
+    const fetchImpl = vi.fn().mockResolvedValueOnce(status(503)).mockResolvedValueOnce(ok("enfin"));
+    const http = client(fetchImpl);
+    await expect(http.getText("https://x/a")).resolves.toBe("enfin");
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+  });
+
+  it("abandonne après le nombre de retries", async () => {
+    const fetchImpl = vi.fn(async () => status(500));
+    const http = client(fetchImpl as unknown as typeof fetch, { retries: 2 });
+    await expect(http.getText("https://x/a")).rejects.toMatchObject({ code: "HTTP", status: 500 });
+    expect(fetchImpl).toHaveBeenCalledTimes(3);
+  });
+
+  it.each([
+    [404, "NOT_FOUND"],
+    [403, "BLOCKED"],
+  ])("ne réessaie pas sur %i (%s)", async (code, expected) => {
+    const fetchImpl = vi.fn(async () => status(code));
+    const http = client(fetchImpl as unknown as typeof fetch);
+    await expect(http.getText("https://x/a")).rejects.toMatchObject({ code: expected });
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
+  it("transforme un timeout en FfnError TIMEOUT", async () => {
+    const fetchImpl = vi.fn(
+      (_url: string, init?: RequestInit) =>
+        new Promise<Response>((_, reject) => {
+          init?.signal?.addEventListener("abort", () => reject(init.signal?.reason));
+        }),
+    );
+    const http = client(fetchImpl as unknown as typeof fetch, { timeoutMs: 20, retries: 0 });
+    const error = await http.getText("https://x/a").catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(FfnError);
+    expect((error as FfnError).code).toBe("TIMEOUT");
+  });
+
+  it("transforme une erreur réseau en FfnError NETWORK", async () => {
+    const fetchImpl = vi.fn(async () => {
+      throw new TypeError("fetch failed");
+    });
+    const http = client(fetchImpl as unknown as typeof fetch, { retries: 0 });
+    await expect(http.getText("https://x/a")).rejects.toMatchObject({ code: "NETWORK" });
+  });
+});
+
+describe("disjoncteur après un refus d'accès", () => {
+  it("ne retente pas un 429", async () => {
+    const fetchImpl = vi.fn(async () => status(429));
+    const http = client(fetchImpl as unknown as typeof fetch);
+    await expect(http.getText("https://x/a")).rejects.toMatchObject({ code: "BLOCKED" });
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
+  it("après un 403, n'envoie plus aucune requête pendant la pause", async () => {
+    const fetchImpl = vi.fn(async () => status(403));
+    const http = client(fetchImpl as unknown as typeof fetch, { blockedCooldownMs: 60_000 });
+    await expect(http.getText("https://x/a")).rejects.toMatchObject({ code: "BLOCKED" });
+    await expect(http.getText("https://x/b")).rejects.toMatchObject({ code: "BLOCKED" });
+    await expect(http.getText("https://x/c")).rejects.toMatchObject({ code: "BLOCKED" });
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
+  it("reprend une fois la pause écoulée", async () => {
+    const fetchImpl = vi
+      .fn()
+      .mockResolvedValueOnce(status(403))
+      .mockResolvedValueOnce(ok("de retour"));
+    const http = client(fetchImpl, { blockedCooldownMs: 20 });
+    await expect(http.getText("https://x/a")).rejects.toMatchObject({ code: "BLOCKED" });
+    await new Promise((r) => setTimeout(r, 30));
+    await expect(http.getText("https://x/b")).resolves.toBe("de retour");
+  });
+});
