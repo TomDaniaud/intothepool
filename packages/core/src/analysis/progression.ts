@@ -1,0 +1,109 @@
+/**
+ * Progression par épreuve : pour chaque épreuve et chaque bassin, l'évolution des temps
+ * et du record personnel. Fonction pure : elle ne lit que des performances.
+ */
+
+export interface PerformanceInput {
+  distance: number;
+  stroke: string;
+  poolSize: "25" | "50";
+  timeCs: number;
+  performedOn: string;
+  level: string;
+  points: number | null;
+}
+
+export interface ProgressionPoint {
+  date: string;
+  timeCs: number;
+  points: number | null;
+  level: string;
+  /** Nouveau record personnel à cette date */
+  personalBest: boolean;
+}
+
+export interface EventProgression {
+  distance: number;
+  stroke: string;
+  poolSize: "25" | "50";
+  count: number;
+  personalBest: { timeCs: number; date: string };
+  /** Les records personnels successifs, du plus ancien au plus récent */
+  bestHistory: Array<{ timeCs: number; date: string }>;
+  /** Meilleur temps des 12 derniers mois et son écart au record (≥ 0) */
+  lastYear: { bestCs: number; gapToPbCs: number } | null;
+  /** Gain sur 12 mois : meilleur temps d'il y a plus d'un an − meilleur temps de l'année (> 0 = progrès) */
+  yearImprovementCs: number | null;
+  lastDate: string;
+  points: ProgressionPoint[];
+}
+
+const STROKE_ORDER = ["NL", "DOS", "BRASSE", "PAP", "4N"];
+
+export function computeProgression(list: PerformanceInput[], today: string): EventProgression[] {
+  const groups = new Map<string, PerformanceInput[]>();
+  for (const p of list) {
+    const key = `${p.poolSize}|${p.stroke}|${p.distance}`;
+    groups.set(key, [...(groups.get(key) ?? []), p]);
+  }
+
+  const yearAgo = shiftYear(today, -1);
+  const result: EventProgression[] = [];
+  for (const items of groups.values()) {
+    const sorted = [...items].sort(
+      (a, b) => a.performedOn.localeCompare(b.performedOn) || a.timeCs - b.timeCs,
+    );
+    let best = Number.POSITIVE_INFINITY;
+    const bestHistory: Array<{ timeCs: number; date: string }> = [];
+    const points = sorted.map((p) => {
+      const personalBest = p.timeCs < best;
+      if (personalBest) {
+        best = p.timeCs;
+        bestHistory.push({ timeCs: p.timeCs, date: p.performedOn });
+      }
+      return {
+        date: p.performedOn,
+        timeCs: p.timeCs,
+        points: p.points,
+        level: p.level,
+        personalBest,
+      };
+    });
+
+    const recent = sorted.filter((p) => p.performedOn > yearAgo);
+    const older = sorted.filter((p) => p.performedOn <= yearAgo);
+    const bestOf = (xs: PerformanceInput[]) =>
+      xs.length ? Math.min(...xs.map((x) => x.timeCs)) : null;
+    const recentBest = bestOf(recent);
+    const olderBest = bestOf(older);
+    const first = sorted[0];
+    const pb = bestHistory.at(-1);
+    if (!first || !pb) continue;
+
+    result.push({
+      distance: first.distance,
+      stroke: first.stroke,
+      poolSize: first.poolSize,
+      count: sorted.length,
+      personalBest: pb,
+      bestHistory,
+      lastYear:
+        recentBest === null ? null : { bestCs: recentBest, gapToPbCs: recentBest - pb.timeCs },
+      yearImprovementCs: recentBest !== null && olderBest !== null ? olderBest - recentBest : null,
+      lastDate: sorted.at(-1)?.performedOn ?? first.performedOn,
+      points,
+    });
+  }
+
+  return result.sort(
+    (a, b) =>
+      a.poolSize.localeCompare(b.poolSize) ||
+      STROKE_ORDER.indexOf(a.stroke) - STROKE_ORDER.indexOf(b.stroke) ||
+      a.distance - b.distance,
+  );
+}
+
+function shiftYear(iso: string, years: number): string {
+  const [y, m, d] = iso.split("-").map(Number);
+  return `${(y ?? 0) + years}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+}

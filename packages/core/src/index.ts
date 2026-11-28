@@ -7,6 +7,12 @@ export {
   type Viewer,
 } from "./access";
 export {
+  computeProgression,
+  type EventProgression,
+  type PerformanceInput,
+  type ProgressionPoint,
+} from "./analysis/progression";
+export {
   type EntryToMatch,
   type EventSummary,
   getCompetitionEvents,
@@ -14,6 +20,12 @@ export {
   getEventResultsRef,
   matchEntryToEvent,
 } from "./events";
+export {
+  getSwimmerHistory,
+  HISTORY_MAX_AGE_MS,
+  type StoredPerformance,
+  type SwimmerHistory,
+} from "./history";
 export {
   consumeRateLimit,
   purgeRateLimits,

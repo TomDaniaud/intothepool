@@ -301,3 +301,63 @@ export const rateLimits = pgTable(
     index("rate_limits_window").on(t.windowStart),
   ],
 );
+
+// ---------------------------------------------------------------------------
+// Historique Extranat (premium)
+// ---------------------------------------------------------------------------
+
+export const poolSizeEnum = pgEnum("pool_size", ["25", "50"]);
+export const levelCodeEnum = pgEnum("level_code", ["INT", "NAT", "ZON", "REG", "DEP", "OTHER"]);
+
+/** Performances individuelles d'un nageur, telles que publiées par Extranat */
+export const performances = pgTable(
+  "performances",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    swimmerIuf: text("swimmer_iuf")
+      .notNull()
+      .references(() => swimmers.iuf, { onDelete: "cascade" }),
+    distance: smallint("distance").notNull(),
+    stroke: strokeEnum("stroke").notNull(),
+    poolSize: poolSizeEnum("pool_size").notNull(),
+    timeCs: integer("time_cs").notNull(),
+    performedOn: date("performed_on").notNull(),
+    age: smallint("age"),
+    points: smallint("points"),
+    city: text("city"),
+    country: text("country"),
+    level: levelCodeEnum("level").notNull(),
+    /** Identifiants Extranat (différents de LiveFFN) */
+    extranatCompetitionId: text("extranat_competition_id"),
+    extranatEventId: text("extranat_event_id"),
+    clubName: text("club_name"),
+  },
+  (t) => [
+    index("performances_swimmer_event").on(
+      t.swimmerIuf,
+      t.distance,
+      t.stroke,
+      t.poolSize,
+      t.performedOn,
+    ),
+    // Une même course n'apparaît qu'une fois (Extranat peut lister plusieurs tours le même jour)
+    uniqueIndex("performances_unique").on(
+      t.swimmerIuf,
+      t.distance,
+      t.stroke,
+      t.poolSize,
+      t.performedOn,
+      t.timeCs,
+      t.extranatCompetitionId,
+    ),
+  ],
+);
+
+/** Date de la dernière lecture de l'historique Extranat d'un nageur */
+export const swimmerHistorySync = pgTable("swimmer_history_sync", {
+  swimmerIuf: text("swimmer_iuf")
+    .primaryKey()
+    .references(() => swimmers.iuf, { onDelete: "cascade" }),
+  syncedAt: timestamp("synced_at", { withTimezone: true }).notNull(),
+  performanceCount: integer("performance_count").notNull(),
+});
