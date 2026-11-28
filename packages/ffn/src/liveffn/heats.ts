@@ -64,7 +64,7 @@ export function parseHeats(html: string, url?: string): HeatsPage {
   const parsed = parseRaceLabel(label.replace(/\s+-\s+/g, " "));
   return validate(
     HeatsPageSchema,
-    { label, race: parsed.race, round: parsed.round, heats },
+    { label, race: parsed.race, round: parsed.round, roundInfo: parsed.roundInfo, heats },
     "Séries",
     url,
   );

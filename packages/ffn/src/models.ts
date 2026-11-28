@@ -44,6 +44,37 @@ export const RaceSchema = z.object({
   relayLegs: z.number().int().positive().nullable(),
 });
 
+/** Tour structuré : voir parseRound */
+export const RoundSchema = z.object({
+  kind: z.enum([
+    "heats",
+    "slow_heats",
+    "timed_final",
+    "quarter_final",
+    "semi_final",
+    "final",
+    "swim_off",
+    "exhibition",
+    "other",
+  ]),
+  letter: z.string().nullable(),
+  stage: z.number().int().positive(),
+  label: z.string(),
+});
+
+/** Catégorie d'âge avec bornes incluses (null si non déductibles) */
+export const AgeCategorySchema = z.object({
+  label: z.string(),
+  minAge: z.number().int().nullable(),
+  maxAge: z.number().int().nullable(),
+});
+
+/** Tour visé par un code de qualification (QFA → finale A…) */
+export const QualificationTargetSchema = z.object({
+  kind: z.enum(["final", "semi_final", "quarter_final", "next"]),
+  letter: z.string().nullable(),
+});
+
 // ---------------------------------------------------------------------------
 // Compétitions
 // ---------------------------------------------------------------------------
@@ -98,6 +129,8 @@ export const ProgrammeEventSchema = z.object({
   round: z.string().nullable(),
   /** Catégorie d'âge du tour, ex. "U15", "U16 et +" */
   category: z.string().nullable(),
+  roundInfo: RoundSchema.nullable(),
+  categoryInfo: AgeCategorySchema.nullable(),
   /** false tant que la composition des séries n'est pas publiée */
   published: z.boolean(),
   heatsRef: HeatsRefSchema.nullable(),
@@ -138,6 +171,7 @@ export const HeatsPageSchema = z.object({
   label: z.string(),
   race: RaceSchema.nullable(),
   round: z.string().nullable(),
+  roundInfo: RoundSchema.nullable(),
   heats: z.array(HeatSchema),
 });
 
@@ -217,6 +251,8 @@ export const ResultSchema = z.object({
   timeCs: centiseconds.nullable(),
   points: z.number().int().nonnegative().nullable(),
   qualification: z.string().nullable(),
+  /** Tour visé par la qualification, structuré */
+  qualifiedTo: QualificationTargetSchema.nullable(),
   remark: z.string().nullable(),
   horsConcours: z.boolean(),
   splits: z.array(SplitSchema),
@@ -230,6 +266,8 @@ export const ResultGroupSchema = z.object({
   race: RaceSchema.nullable(),
   round: z.string().nullable(),
   category: z.string().nullable(),
+  roundInfo: RoundSchema.nullable(),
+  categoryInfo: AgeCategorySchema.nullable(),
   date: isoDate.nullable(),
   time: clockTime.nullable(),
   results: z.array(ResultSchema),
@@ -247,6 +285,9 @@ export const ResultsIndexEntrySchema = z.object({
 });
 
 export type Gender = z.infer<typeof GenderSchema>;
+export type RoundInfo = z.infer<typeof RoundSchema>;
+export type AgeCategoryInfo = z.infer<typeof AgeCategorySchema>;
+export type QualificationTargetInfo = z.infer<typeof QualificationTargetSchema>;
 export type Stroke = z.infer<typeof StrokeSchema>;
 export type Level = z.infer<typeof LevelSchema>;
 export type StructureRef = z.infer<typeof StructureRefSchema>;

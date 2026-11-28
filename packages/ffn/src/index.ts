@@ -24,4 +24,6 @@ export { parseProgramme } from "./liveffn/programme";
 export { parseResults, parseResultsIndex } from "./liveffn/results";
 export { parseRaceLabel, parseTimeCs, splitDisplayName } from "./liveffn/text";
 export * from "./models";
+// Tours, qualifications, catégories, rapprochement : aussi disponibles sans dépendance serveur via "./pure"
+export * from "./pure";
 export { EXTRANAT_ORIGIN, LIVEFFN_ORIGIN } from "./sources";

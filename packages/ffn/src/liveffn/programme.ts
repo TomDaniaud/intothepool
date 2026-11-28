@@ -65,6 +65,8 @@ export function parseProgramme(html: string, url?: string): ProgrammeSession[] {
           race: parsed.race,
           round: parsed.round,
           category: parsed.category,
+          roundInfo: parsed.roundInfo,
+          categoryInfo: parsed.categoryInfo,
           published: heatsRef !== null,
           heatsRef,
           heatCount: counts ? Number(counts[1]) : null,
