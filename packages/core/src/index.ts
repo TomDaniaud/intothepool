@@ -15,6 +15,14 @@ export {
   matchEntryToEvent,
 } from "./events";
 export {
+  consumeRateLimit,
+  purgeRateLimits,
+  type RateLimitResult,
+  type RateLimitRule,
+  visitorFingerprint,
+  windowStart,
+} from "./rate-limit";
+export {
   buildSwimmerSearchName,
   normalizeSearchText,
   normalizeSearchText as normalizeName,

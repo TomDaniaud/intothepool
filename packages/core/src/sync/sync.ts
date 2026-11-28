@@ -19,6 +19,7 @@ import {
   splits,
   swimmers,
 } from "../db/schema";
+import { purgeRateLimits } from "../rate-limit";
 import { parisDateTime, todayInParis } from "./dates";
 import { createSwimmerMatcher } from "./match";
 import { type RaceFields, roundKey } from "./rounds";
@@ -512,6 +513,8 @@ export async function runSync(deps: SyncDeps, options: SyncOptions = {}): Promis
     }
   }
   log(`indexées : ${report.indexed.length}, erreurs : ${report.errors.length}`);
+  // Ménage : compteurs de limitation de débit de plus d'un jour
+  await purgeRateLimits(deps.db).catch(() => undefined);
   return report;
 }
 

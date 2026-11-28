@@ -1,5 +1,6 @@
 import { getEventHeatsRef } from "@intothepool/core";
 import { isFfnError } from "@intothepool/ffn";
+import { rateLimit } from "@/lib/rate-limit";
 import { getDb, getFfn } from "@/lib/server";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -8,9 +9,12 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
  * Composition des séries d'un tour, lue sur LiveFFN.
  * Une réponse par tour, partagée par tous les nageurs via le cache CDN.
  */
-export async function GET(_request: Request, { params }: { params: Promise<{ eventId: string }> }) {
+export async function GET(request: Request, { params }: { params: Promise<{ eventId: string }> }) {
   const { eventId } = await params;
   if (!UUID.test(eventId)) return Response.json({ error: "not_found" }, { status: 404 });
+
+  const limited = await rateLimit(request, "live");
+  if (limited) return limited;
 
   const event = await getEventHeatsRef(getDb(), eventId);
   if (!event) return Response.json({ error: "not_found" }, { status: 404 });

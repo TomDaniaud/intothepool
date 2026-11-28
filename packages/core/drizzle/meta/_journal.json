@@ -22,6 +22,13 @@
       "when": 1795882461448,
       "tag": "0002_relays_rounds_structures",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1795894882592,
+      "tag": "0003_rate_limits",
+      "breakpoints": true
     }
   ]
 }
