@@ -32,15 +32,16 @@ const { values } = parseArgs({
     archive: { type: "string" },
     "max-index": { type: "string" },
     "max-archive": { type: "string" },
+    "max-history": { type: "string" },
   },
 });
 
 const log = (message: string) => console.log(`[sync] ${message}`);
 const db = createDb();
-const { liveffn } = createFfnClient({
+const { liveffn, extranat } = createFfnClient({
   ...(process.env.FFN_USER_AGENT ? { userAgent: process.env.FFN_USER_AGENT } : {}),
 });
-const deps = { db, liveffn, log };
+const deps = { db, liveffn, extranat, log };
 const started = Date.now();
 
 if (values.list) {
@@ -57,6 +58,7 @@ if (values.list) {
   const report = await runSync(deps, {
     ...(values["max-index"] ? { maxIndex: Number(values["max-index"]) } : {}),
     ...(values["max-archive"] ? { maxArchive: Number(values["max-archive"]) } : {}),
+    ...(values["max-history"] ? { maxHistory: Number(values["max-history"]) } : {}),
   });
   for (const e of report.errors) log(`ERREUR ${e.step} ${e.id} : ${e.message}`);
   if (report.errors.length > 0) process.exitCode = 1;

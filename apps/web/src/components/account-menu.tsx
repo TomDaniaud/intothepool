@@ -18,6 +18,9 @@ export function AccountMenu() {
   }
   return (
     <span className="flex items-center gap-3 text-sm">
+      <Link href="/mes-nageurs" className="text-sky-700 hover:underline">
+        Mes nageurs
+      </Link>
       <span className="hidden text-neutral-600 sm:inline">{data.user.email}</span>
       <button
         type="button"

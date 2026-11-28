@@ -21,6 +21,15 @@ export {
   matchEntryToEvent,
 } from "./events";
 export {
+  FollowLimitError,
+  followSwimmer,
+  isFollowing,
+  listAllFollowedIufs,
+  listFollowedSwimmers,
+  MAX_FOLLOWS_PER_USER,
+  unfollowSwimmer,
+} from "./follows";
+export {
   getSwimmerHistory,
   HISTORY_MAX_AGE_MS,
   type StoredPerformance,
