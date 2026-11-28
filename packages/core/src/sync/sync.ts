@@ -434,6 +434,7 @@ export async function runSync(deps: SyncDeps, options: SyncOptions = {}): Promis
     indexed: [],
     archived: [],
     errors: [],
+    blocked: false,
   };
   log(
     `liste : ${report.list.live} en cours/à venir, ${report.list.finished} terminées, ${report.list.removed} retirées`,
