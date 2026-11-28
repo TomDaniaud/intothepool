@@ -39,6 +39,13 @@ export default async function SwimmerPage({ params }: { params: Promise<{ iuf: s
           {[swimmer.birthYear, swimmer.club?.name].filter(Boolean).join(" · ")}
         </p>
       </section>
+      <Link
+        href={`/nageur/${iuf}/progression`}
+        className="rounded-xl border border-sky-200 bg-sky-50 p-3 text-sm text-sky-900 hover:border-sky-400"
+      >
+        <span className="font-medium">Progression et records</span> · évolution des temps par
+        épreuve (avec un compte)
+      </Link>
       <CompetitionList
         title="En cours et à venir"
         iuf={iuf}

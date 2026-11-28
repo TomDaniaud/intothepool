@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { AccountMenu } from "@/components/account-menu";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -18,7 +19,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             <Link href="/" className="font-semibold tracking-tight">
               Intothepool
             </Link>
-            <span className="text-xs text-neutral-500">Données publiques FFN</span>
+            <AccountMenu />
           </div>
         </header>
         <div className="mx-auto max-w-3xl px-4 py-8">{children}</div>
