@@ -5,6 +5,7 @@
 import { z } from "zod";
 import { FfnError } from "../errors";
 import type { Gender, Race, Stroke } from "../models";
+import { type AgeCategory, isRoundLabel, parseCategory, parseRound, type Round } from "./rounds";
 
 /** Espaces multiples, insécables et retours à la ligne ramenés à un espace */
 export function clean(value: string | null | undefined): string {
@@ -108,17 +109,22 @@ export function parseRaceLabel(value: string | null | undefined): {
   race: Race | null;
   round: string | null;
   category: string | null;
+  /** Tour structuré (type, lettre, ordre) */
+  roundInfo: Round | null;
+  /** Catégorie d'âge avec ses bornes, précisée par le texte après « : » s'il existe */
+  categoryInfo: AgeCategory | null;
 } {
+  const none = { race: null, round: null, category: null, roundInfo: null, categoryInfo: null };
   const label = clean(value);
   const head = label.match(
     /^(?:(\d+)\s*x\s*)?(\d{2,4})\s+(.+?)\s+(dames|messieurs|mixtes?)\b\s*(.*)$/i,
   );
-  if (!head) return { race: null, round: null, category: null };
+  if (!head) return none;
 
   const [, legs, distance, strokeText = "", genderText = "", rest = ""] = head;
   const stroke = STROKES.find(([re]) => re.test(strokeText))?.[1];
   const gender = GENDERS.find(([re]) => re.test(genderText))?.[1];
-  if (!stroke || !gender) return { race: null, round: null, category: null };
+  if (!stroke || !gender) return none;
 
   const raceLabel = clean(`${legs ? `${legs}x` : ""}${distance} ${strokeText} ${genderText}`);
   const race: Race = {
@@ -129,14 +135,33 @@ export function parseRaceLabel(value: string | null | undefined): {
     relayLegs: legs ? Number(legs) : null,
   };
 
-  // Reste : "- Finale A U16 et + : 16 ans et plus", "Séries", "Finale A U15"…
-  const tail = clean(rest.replace(/^-\s*/, "").replace(/\s*:.*$/, ""));
-  const roundMatch = tail.match(
-    /^(premi[eè]res s[ée]ries|s[ée]rie finale|s[ée]ries|demi-finales?(?: [a-z])?|finale(?: [a-z])?|hors-concours|barrage)\b\s*(.*)$/i,
-  );
-  const round = roundMatch?.[1] ? clean(roundMatch[1]) : nullable(tail);
-  const category = roundMatch ? nullable(roundMatch[2]) : null;
-  return { race, round, category };
+  // Reste : "- Finale A U16 et + : 16 ans et plus", "Séries", "U13 et moins (Finale A)"…
+  const withoutDash = clean(rest.replace(/^-\s*/, ""));
+  const colon = withoutDash.indexOf(":");
+  const tail = clean(colon >= 0 ? withoutDash.slice(0, colon) : withoutDash);
+  const detail = colon >= 0 ? clean(withoutDash.slice(colon + 1)) : null;
+
+  let round: string | null;
+  let category: string | null;
+  const parenthesized = tail.match(/^(.*?)\s*\(([^)]+)\)$/);
+  if (parenthesized?.[2] && isRoundLabel(parenthesized[2])) {
+    // Ordre inversé : "U13 et moins (Finale A)"
+    round = clean(parenthesized[2]);
+    category = nullable(parenthesized[1]);
+  } else {
+    const roundMatch = tail.match(
+      /^(premi[eè]res s[ée]ries|s[ée]rie finale|s[ée]ries|(?:quarts? de finale|1\/4 (?:de )?finale)s?(?: \w)?|(?:demi-finales?|1\/2 (?:de )?finales?)(?: \w)?|finales?(?: [a-z])?|hors-concours|barrage)(?=\s|$)\s*(.*)$/i,
+    );
+    round = roundMatch?.[1] ? clean(roundMatch[1]) : nullable(tail);
+    category = roundMatch ? nullable(roundMatch[2]) : null;
+  }
+  return {
+    race,
+    round,
+    category,
+    roundInfo: parseRound(round),
+    categoryInfo: category ? parseCategory(category, detail) : null,
+  };
 }
 
 /** Lit un paramètre d'URL non vide (LiveFFN répète parfois un paramètre vide : `structure&structure=12`) */

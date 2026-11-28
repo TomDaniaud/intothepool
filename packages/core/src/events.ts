@@ -1,6 +1,7 @@
 /**
  * Tours d'épreuve d'une compétition et rattachement d'un engagement à son tour.
  */
+import { type AgeCategory, parseCategory, parseRound, type Round } from "@intothepool/ffn/pure";
 import { asc, eq } from "drizzle-orm";
 import type { Database } from "./db/client";
 import { events } from "./db/schema";
@@ -13,6 +14,11 @@ export interface EventSummary {
   gender: string;
   isRelay: boolean;
   round: string | null;
+  /** Catégorie d'âge du tour, ex. "U15" */
+  category: string | null;
+  /** Tour structuré (type, lettre, étape) et catégorie avec bornes d'âge */
+  roundInfo: Round | null;
+  categoryInfo: AgeCategory | null;
   startsAt: Date | null;
   /** true quand LiveFFN a publié la composition des séries */
   heatsPublished: boolean;
@@ -35,6 +41,9 @@ export async function getCompetitionEvents(
     gender: e.gender,
     isRelay: e.isRelay,
     round: e.round,
+    category: e.category,
+    roundInfo: parseRound(e.round),
+    categoryInfo: parseCategory(e.category),
     startsAt: e.startsAt,
     heatsPublished: e.heatsRef !== null,
   }));
@@ -111,3 +120,5 @@ export async function getEventResultsRef(db: Database, eventId: string) {
     },
   };
 }
+
+export { laterRounds, roundsForQualification, sameRaceSameDay } from "@intothepool/ffn/pure";

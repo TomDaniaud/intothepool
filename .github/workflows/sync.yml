@@ -15,6 +15,10 @@ on:
       max_archive:
         description: "Compétitions archivées au maximum"
         default: "4"
+      force:
+        description: "Passer outre la garde des 45 minutes"
+        type: boolean
+        default: false
 
 # Jamais deux passages en parallèle : ils solliciteraient LiveFFN deux fois plus
 concurrency:
@@ -39,6 +43,8 @@ jobs:
           pnpm --filter @intothepool/core sync
           --max-index ${{ inputs.max_index || '10' }}
           --max-archive ${{ inputs.max_archive || '4' }}
+          --trigger ${{ github.event_name }}
+          ${{ inputs.force && '--force' || '' }}
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           FFN_USER_AGENT: ${{ vars.FFN_USER_AGENT }}

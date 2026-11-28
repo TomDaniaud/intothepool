@@ -18,7 +18,10 @@ export {
   getCompetitionEvents,
   getEventHeatsRef,
   getEventResultsRef,
+  laterRounds,
   matchEntryToEvent,
+  roundsForQualification,
+  sameRaceSameDay,
 } from "./events";
 export {
   FollowLimitError,

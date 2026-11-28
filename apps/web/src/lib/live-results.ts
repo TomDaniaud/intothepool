@@ -9,6 +9,8 @@ export interface LiveResult {
   points: number | null;
   qualification: string | null;
   horsConcours: boolean;
+  /** Club ou équipe (sert à associer un couloir de la série à son résultat) */
+  structureName: string | null;
   swimmer: { iuf: string | null; lastName: string; firstName: string; birthYear: number | null };
   splits: Array<{ distance: number; cumulativeCs: number }>;
   relayLegs: Array<{
@@ -40,6 +42,7 @@ export function slimResult(r: Result): LiveResult {
     points: r.points,
     qualification: r.qualification,
     horsConcours: r.horsConcours,
+    structureName: r.structure?.name ?? null,
     swimmer: person(r.swimmer),
     splits: r.splits.map((s) => ({ distance: s.distance, cumulativeCs: s.cumulativeCs })),
     relayLegs: r.relayLegs.map((l) => ({

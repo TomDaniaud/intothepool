@@ -1,5 +1,11 @@
+import { parseCategory, parseRound } from "@intothepool/ffn";
 import { describe, expect, it } from "vitest";
-import { type EventSummary, matchEntryToEvent } from "../src/events";
+import {
+  type EventSummary,
+  laterRounds,
+  matchEntryToEvent,
+  roundsForQualification,
+} from "../src/events";
 
 const ev = (
   id: string,
@@ -14,6 +20,9 @@ const ev = (
   gender: "M",
   isRelay: false,
   round: "Séries",
+  category: null,
+  roundInfo: parseRound(extra.round ?? "Séries"),
+  categoryInfo: parseCategory(extra.category ?? null),
   startsAt: new Date(startsAt),
   heatsPublished: true,
   ...extra,
@@ -65,5 +74,54 @@ describe("matchEntryToEvent", () => {
   it("épreuve ou heure inconnue : null", () => {
     expect(matchEntryToEvent({ race: null, at: new Date() }, list)).toBeNull();
     expect(matchEntryToEvent({ race, at: null }, list)).toBeNull();
+  });
+});
+
+describe("enchaînement des tours", () => {
+  const day = "2026-11-27";
+  const mk = (id: string, round: string, time: string, extra: Partial<EventSummary> = {}) =>
+    ev(id, `100 Brasse Dames ${round}`, `${day}T${time}:00Z`, {
+      gender: "F",
+      round,
+      roundInfo: parseRound(round),
+      ...extra,
+      categoryInfo: parseCategory(extra.category ?? null),
+    });
+  const series = mk("series", "Séries", "09:00");
+  const list = [
+    series,
+    mk("faU15", "Finale A", "15:00", { category: "U15" }),
+    mk("fbU16", "Finale B", "15:10", { category: "U16 et +" }),
+    mk("faU16", "Finale A", "15:20", { category: "U16 et +" }),
+    mk("hommes", "Finale A", "15:30", { gender: "M" }),
+    mk("lendemain", "Finale A", "15:00", { startsAt: new Date("2026-11-28T15:00:00Z") }),
+  ];
+
+  it("tours suivants : même épreuve, même genre, même jour", () => {
+    expect(laterRounds(series, list).map((e) => e.id)).toEqual(["faU15", "fbU16", "faU16"]);
+  });
+
+  it("QFA : finales A, la catégorie d'âge départage", () => {
+    expect(roundsForQualification(series, list, "QFA", 15).map((e) => [e.id, e.ageMatch])).toEqual([
+      ["faU15", true],
+    ]);
+    expect(roundsForQualification(series, list, "QFA", 17).map((e) => e.id)).toEqual(["faU16"]);
+  });
+
+  it("QFB : finale B", () => {
+    expect(roundsForQualification(series, list, "QFB", 17).map((e) => e.id)).toEqual(["fbU16"]);
+  });
+
+  it("âge inconnu : tous les candidats, sans conclusion", () => {
+    expect(
+      roundsForQualification(series, list, "QFA", null).map((e) => [e.id, e.ageMatch]),
+    ).toEqual([
+      ["faU15", null],
+      ["faU16", null],
+    ]);
+  });
+
+  it("pas de qualification", () => {
+    expect(roundsForQualification(series, list, null, 15)).toEqual([]);
   });
 });

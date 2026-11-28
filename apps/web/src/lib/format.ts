@@ -47,11 +47,25 @@ export const levelLabel: Record<string, string> = {
   DEPARTEMENTAL: "Départemental",
 };
 
-export const statusLabel: Record<string, string> = {
-  DSQ: "Disqualifié·e",
-  DNS: "Forfait",
-  DNF: "Abandon",
-};
+/**
+ * Accord selon le genre (épreuve ou nageur) : féminin pour "F", masculin sinon
+ * (épreuves mixtes, genre inconnu). Pas d'écriture inclusive.
+ */
+export function accord(
+  gender: string | null | undefined,
+  masculine: string,
+  feminine: string,
+): string {
+  return gender === "F" ? feminine : masculine;
+}
+
+/** Libellé d'un statut de résultat, accordé selon le genre */
+export function statusLabel(status: string, gender: string | null | undefined): string {
+  if (status === "DSQ") return accord(gender, "Disqualifié", "Disqualifiée");
+  if (status === "DNS") return "Forfait";
+  if (status === "DNF") return "Abandon";
+  return status;
+}
 
 /** "NAGEUR Alix" → "Alix Nageur" */
 export function displayName(lastName: string, firstName: string): string {

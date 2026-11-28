@@ -63,6 +63,8 @@ describe("parseRaceLabel", () => {
       },
       round: "Séries",
       category: null,
+      roundInfo: { kind: "heats", letter: null, stage: 1, label: "Séries" },
+      categoryInfo: null,
     });
   });
 
@@ -98,6 +100,40 @@ describe("parseRaceLabel", () => {
     );
     expect(parseRaceLabel("800 Nage Libre Dames Série finale").round).toBe("Série finale");
     expect(parseRaceLabel("50 Nage Libre Dames - Hors-Concours").round).toBe("Hors-Concours");
+  });
+
+  it("catégorie avant le tour : « U13 et moins (Finale A) »", () => {
+    const parsed = parseRaceLabel("50 Nage Libre Dames U13 et moins (Finale A)");
+    expect(parsed.round).toBe("Finale A");
+    expect(parsed.category).toBe("U13 et moins");
+    expect(parsed.roundInfo).toMatchObject({ kind: "final", letter: "A", stage: 4 });
+    expect(parsed.categoryInfo).toMatchObject({ minAge: null, maxAge: 13 });
+  });
+
+  it("la précision « : 6-15 ans » des résultats donne les bornes exactes", () => {
+    const parsed = parseRaceLabel("200 Nage Libre Dames - Finale A U15 : 6-15 ans");
+    expect(parsed.categoryInfo).toEqual({ label: "U15", minAge: 6, maxAge: 15 });
+  });
+
+  it("demi-finales et quarts de finale", () => {
+    expect(parseRaceLabel("100 Nage Libre Messieurs Demi-finales").roundInfo).toMatchObject({
+      kind: "semi_final",
+      stage: 3,
+    });
+    expect(parseRaceLabel("50 Dos Dames Demi-finale 2").roundInfo).toMatchObject({
+      kind: "semi_final",
+      letter: "2",
+    });
+    expect(parseRaceLabel("50 Dos Dames Quarts de finale").roundInfo).toMatchObject({
+      kind: "quarter_final",
+      stage: 2,
+    });
+  });
+
+  it("relais en finale", () => {
+    const parsed = parseRaceLabel("4x100 Nage Libre Messieurs Finale A");
+    expect(parsed.race?.relayLegs).toBe(4);
+    expect(parsed.roundInfo).toMatchObject({ kind: "final", letter: "A" });
   });
 
   it("libellé inconnu", () => {

@@ -11,6 +11,7 @@ import type {
 import { ResultsIndexEntrySchema, ResultsPageSchema } from "../models";
 import { assertCompetitionOpen, type Doc, load, type Selection } from "./dom";
 import { readStructureLink } from "./participants";
+import { parseQualification } from "./rounds";
 import {
   clean,
   isoDate,
@@ -100,6 +101,8 @@ function readGroupHeader(text: string): Omit<ResultGroup, "results"> {
     race: parsed.race,
     round: parsed.round,
     category: parsed.category,
+    roundInfo: parsed.roundInfo,
+    categoryInfo: parsed.categoryInfo,
     date: date?.year ? isoDate(date.year, date.month, date.day) : null,
     time: parseClock(when?.[1]),
   };
@@ -155,6 +158,7 @@ export function parseResults(html: string, eventId: string, url?: string): Resul
           timeCs,
           points: toInt(row.children("td.points").text()),
           qualification: nullable(row.children("td.qualification").text()),
+          qualifiedTo: parseQualification(row.children("td.qualification").text()),
           remark: nullable(row.children("td.rem").text()),
           horsConcours: placeText === "---" || /hors-concours/i.test(current.round ?? ""),
           splits: readSplits(timeCell, $),

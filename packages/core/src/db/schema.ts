@@ -384,3 +384,22 @@ export const follows = pgTable(
     index("follows_swimmer").on(t.swimmerIuf),
   ],
 );
+
+// ---------------------------------------------------------------------------
+// Journal des passages de synchronisation
+// ---------------------------------------------------------------------------
+
+/** Un passage de synchro : sert à éviter les doublons et, plus tard, aux alertes */
+export const syncRuns = pgTable(
+  "sync_runs",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    startedAt: timestamp("started_at", { withTimezone: true }).notNull().defaultNow(),
+    finishedAt: timestamp("finished_at", { withTimezone: true }),
+    /** null tant que le passage tourne */
+    ok: boolean("ok"),
+    trigger: text("trigger"),
+    report: jsonb("report"),
+  },
+  (t) => [index("sync_runs_started").on(t.startedAt)],
+);
