@@ -1,0 +1,83 @@
+/**
+ * Tours d'épreuve d'une compétition et rattachement d'un engagement à son tour.
+ */
+import { asc, eq } from "drizzle-orm";
+import type { Database } from "./db/client";
+import { events } from "./db/schema";
+
+export interface EventSummary {
+  id: string;
+  label: string;
+  distance: number;
+  stroke: string;
+  gender: string;
+  isRelay: boolean;
+  round: string | null;
+  startsAt: Date | null;
+  /** true quand LiveFFN a publié la composition des séries */
+  heatsPublished: boolean;
+}
+
+export async function getCompetitionEvents(
+  db: Database,
+  competitionId: string,
+): Promise<EventSummary[]> {
+  const rows = await db
+    .select()
+    .from(events)
+    .where(eq(events.competitionId, competitionId))
+    .orderBy(asc(events.startsAt));
+  return rows.map((e) => ({
+    id: e.id,
+    label: e.label,
+    distance: e.distance,
+    stroke: e.stroke,
+    gender: e.gender,
+    isRelay: e.isRelay,
+    round: e.round,
+    startsAt: e.startsAt,
+    heatsPublished: e.heatsRef !== null,
+  }));
+}
+
+export interface EntryToMatch {
+  race: { distance: number; stroke: string; gender: string; relayLegs: number | null } | null;
+  /** Heure de la série du nageur */
+  at: Date | null;
+}
+
+/**
+ * Retrouve le tour d'un engagement : même épreuve, et le dernier tour commencé
+ * avant (ou à) l'heure de la série du nageur, le même jour.
+ */
+export function matchEntryToEvent<E extends EventSummary>(
+  entry: EntryToMatch,
+  list: E[],
+): E | null {
+  if (!entry.race || !entry.at) return null;
+  const at = entry.at.getTime();
+  const sameDay = (d: Date) =>
+    d.toISOString().slice(0, 10) === entry.at?.toISOString().slice(0, 10);
+  const candidates = list.filter(
+    (e) =>
+      e.distance === entry.race?.distance &&
+      e.stroke === entry.race.stroke &&
+      e.gender === entry.race.gender &&
+      e.isRelay === (entry.race.relayLegs !== null) &&
+      e.startsAt !== null &&
+      sameDay(e.startsAt) &&
+      e.startsAt.getTime() <= at,
+  );
+  return (
+    candidates.sort((a, b) => (b.startsAt?.getTime() ?? 0) - (a.startsAt?.getTime() ?? 0))[0] ??
+    null
+  );
+}
+
+export async function getEventHeatsRef(db: Database, eventId: string) {
+  const [row] = await db
+    .select({ competitionId: events.competitionId, heatsRef: events.heatsRef, label: events.label })
+    .from(events)
+    .where(eq(events.id, eventId));
+  return row ?? null;
+}

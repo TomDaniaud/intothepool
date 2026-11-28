@@ -19,6 +19,7 @@ import {
   indexCompetition,
   runSync,
   syncCompetitionList,
+  syncProgramme,
 } from "../src/sync";
 
 const rootEnv = resolve(import.meta.dirname, "../../../.env");
@@ -46,6 +47,7 @@ if (values.list) {
   console.log(await syncCompetitionList(deps));
 } else if (values.index) {
   log(`${await indexCompetition(deps, values.index)} nageurs indexés`);
+  log(`${await syncProgramme(deps, values.index)} tours du programme enregistrés`);
 } else if (values.archive) {
   await indexCompetition(deps, values.archive);
   const report = await archiveCompetition(deps, values.archive);

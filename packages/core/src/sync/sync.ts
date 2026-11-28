@@ -141,29 +141,17 @@ export async function indexCompetition(
 }
 
 // ---------------------------------------------------------------------------
-// Archivage d'une compétition terminée
+// Programme : tours d'épreuve et paramètres des séries
 // ---------------------------------------------------------------------------
 
-export interface ArchiveReport {
-  events: number;
-  results: number;
-  relayTeams: number;
-  /** Résultats ignorés faute d'IUF et de correspondance fiable */
-  unmatched: number;
-}
-
-export async function archiveCompetition(
-  deps: SyncDeps,
+/**
+ * Enregistre les tours du programme (idempotent). Pour une compétition active, cela permet
+ * de retrouver la page des séries d'un engagement sans relire le programme sur LiveFFN.
+ */
+export async function syncProgramme(
+  { db, liveffn }: SyncDeps,
   competitionId: string,
-): Promise<ArchiveReport> {
-  const { db, liveffn } = deps;
-  const [competition] = await db
-    .select()
-    .from(competitions)
-    .where(eq(competitions.id, competitionId));
-  if (!competition) throw new Error(`Compétition ${competitionId} inconnue en base`);
-
-  // 1. Tours du programme
+): Promise<number> {
   const programme = await liveffn.getProgramme(competitionId);
   const programmeRows = programme.flatMap((session) =>
     session.events.flatMap((e) =>
@@ -202,6 +190,35 @@ export async function archiveCompetition(
         },
       });
   }
+
+  return programmeRows.length;
+}
+
+// ---------------------------------------------------------------------------
+// Archivage d'une compétition terminée
+// ---------------------------------------------------------------------------
+
+export interface ArchiveReport {
+  events: number;
+  results: number;
+  relayTeams: number;
+  /** Résultats ignorés faute d'IUF et de correspondance fiable */
+  unmatched: number;
+}
+
+export async function archiveCompetition(
+  deps: SyncDeps,
+  competitionId: string,
+): Promise<ArchiveReport> {
+  const { db, liveffn } = deps;
+  const [competition] = await db
+    .select()
+    .from(competitions)
+    .where(eq(competitions.id, competitionId));
+  if (!competition) throw new Error(`Compétition ${competitionId} inconnue en base`);
+
+  // 1. Tours du programme
+  await syncProgramme(deps, competitionId);
 
   // 2. Résultats de toutes les épreuves
   const index = await liveffn.getResultsIndex(competitionId);
@@ -476,7 +493,10 @@ export async function runSync(deps: SyncDeps, options: SyncOptions = {}): Promis
 
   for (const { id } of toIndex) {
     try {
-      report.indexed.push({ id, swimmers: await indexCompetition(deps, id) });
+      const swimmers = await indexCompetition(deps, id);
+      // Programme en base : la page d'un nageur retrouve ses séries sans relire LiveFFN
+      await syncProgramme(deps, id);
+      report.indexed.push({ id, swimmers });
     } catch (error) {
       report.errors.push({ id, step: "index", message: errorMessage(error) });
       if (isBlocked(error)) {

@@ -6,6 +6,13 @@ export {
   canAccess,
   type Viewer,
 } from "./access";
+export {
+  type EntryToMatch,
+  type EventSummary,
+  getCompetitionEvents,
+  getEventHeatsRef,
+  matchEntryToEvent,
+} from "./events";
 export { buildSwimmerSearchName, normalizeSearchText } from "./search";
 export {
   getCompetition,
@@ -18,4 +25,4 @@ export {
   type SwimmerSearchHit,
   searchSwimmers,
 } from "./swimmers";
-export { todayInParis } from "./sync/dates";
+export { parisDateTime, todayInParis } from "./sync/dates";

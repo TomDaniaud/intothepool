@@ -1,13 +1,17 @@
 import {
   getCompetition,
+  getCompetitionEvents,
   getSwimmer,
   getSwimmerResults,
+  matchEntryToEvent,
+  parisDateTime,
   type SwimmerResult,
 } from "@intothepool/core";
 import { isFfnError, liveffnUrls, type SwimmerEntry } from "@intothepool/ffn";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { HeatView } from "@/components/heat-view";
 import {
   displayName,
   formatClock,
@@ -198,6 +202,11 @@ async function LiveEntries({
   if (entries.length === 0)
     return <p className="text-neutral-600">Aucun engagement publié pour l'instant.</p>;
 
+  // Tours enregistrés par la synchro : permettent d'ouvrir la série sans relire le programme
+  const events = await getCompetitionEvents(getDb(), competitionId).catch(() => []);
+  const eventFor = (e: SwimmerEntry) =>
+    matchEntryToEvent({ race: e.race, at: parisDateTime(e.date, e.time) }, events);
+
   const toDate = (e: SwimmerEntry) => (e.date ? new Date(`${e.date}T12:00:00Z`) : null);
   return (
     <section className="flex flex-col gap-6">
@@ -235,6 +244,7 @@ async function LiveEntries({
                     .filter(Boolean)
                     .join(" · ")}
                 </p>
+                <EntryHeat entry={e} event={eventFor(e)} />
               </li>
             ))}
           </ul>
@@ -242,4 +252,15 @@ async function LiveEntries({
       ))}
     </section>
   );
+}
+
+function EntryHeat({
+  entry,
+  event,
+}: {
+  entry: SwimmerEntry;
+  event: { id: string; heatsPublished: boolean } | null;
+}) {
+  if (!entry.heat || !event?.heatsPublished) return null;
+  return <HeatView eventId={event.id} heat={entry.heat} lane={entry.lane} />;
 }
