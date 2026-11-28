@@ -8,11 +8,13 @@ import {
   type SwimmerResult,
 } from "@intothepool/core";
 import { isFfnError, liveffnUrls, type SwimmerEntry } from "@intothepool/ffn";
+import { laterRounds, parseRound, sameRaceSameDay } from "@intothepool/ffn/pure";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { RaceRound, type RoundLink } from "@/components/race-round";
+import { RaceCard, type RoundData, type SwimmerRef } from "@/components/race-card";
 import {
+  accord,
   displayName,
   formatClock,
   formatDateRange,
@@ -114,81 +116,102 @@ function groupByDay<T>(items: T[], date: (item: T) => Date | null) {
   return [...groups.entries()];
 }
 
+function resultLine(r: SwimmerResult) {
+  return [
+    r.horsConcours
+      ? "hors concours"
+      : r.rank
+        ? `${r.rank}${r.rank === 1 ? "er" : "e"} / ${r.rankedCount}`
+        : null,
+    r.points ? `${r.points} pts` : null,
+    r.statusDetail,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+/** Compétition archivée : une carte par épreuve, les tours suivants (finale…) imbriqués */
 function Results({ results }: { results: SwimmerResult[] }) {
-  // Tours successifs d'une même épreuve, le même jour (séries → finale) : liens entre les cartes
-  const anchor = (r: SwimmerResult) => `res-${results.indexOf(r)}`;
-  const sameRace = (a: SwimmerResult, b: SwimmerResult) =>
-    a.distance === b.distance &&
-    a.stroke === b.stroke &&
-    a.isRelay === b.isRelay &&
-    a.startsAt?.toISOString().slice(0, 10) === b.startsAt?.toISOString().slice(0, 10);
-  const nextRound = (r: SwimmerResult) =>
-    results.find(
-      (o) =>
-        o !== r && sameRace(o, r) && (o.startsAt?.getTime() ?? 0) > (r.startsAt?.getTime() ?? 0),
-    );
-  const previousRound = (r: SwimmerResult) =>
-    [...results]
-      .reverse()
-      .find(
-        (o) =>
-          o !== r && sameRace(o, r) && (o.startsAt?.getTime() ?? 0) < (r.startsAt?.getTime() ?? 0),
-      );
+  const rounds = results.map((r) => ({
+    result: r,
+    event: {
+      id: `${r.eventLabel}|${r.relayLeg ?? 0}`,
+      distance: r.distance,
+      stroke: r.stroke,
+      gender: r.gender,
+      isRelay: r.isRelay,
+      roundInfo: parseRound(r.round),
+      categoryInfo: null,
+      startsAt: r.startsAt,
+    },
+  }));
+  const nestedIds = new Set<string>();
+  const cards = rounds
+    .map((root) => {
+      if (nestedIds.has(root.event.id)) return null;
+      const later = laterRounds(
+        root.event,
+        rounds.map((x) => x.event),
+      ).map((e) => rounds.find((x) => x.event.id === e.id) as (typeof rounds)[number]);
+      for (const l of later) nestedIds.add(l.event.id);
+      return { root, later };
+    })
+    .filter((c): c is NonNullable<typeof c> => c !== null);
 
   return (
     <section className="flex flex-col gap-6">
-      {groupByDay(results, (r) => r.startsAt).map(([day, items]) => (
+      {groupByDay(cards, (c) => c.root.result.startsAt).map(([day, items]) => (
         <div key={day}>
           <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-neutral-500">
             {day}
           </h2>
           <ul className="flex flex-col gap-2">
-            {items.map((r) => (
-              <li
-                key={`${r.eventLabel}-${r.relayLeg ?? 0}`}
-                id={anchor(r)}
-                className="scroll-mt-6 rounded-xl border border-neutral-200 bg-white p-3 target:border-sky-500 target:ring-2 target:ring-sky-200"
-              >
-                <div className="flex items-baseline justify-between gap-3">
-                  <p className="font-medium">
-                    {r.eventLabel}
-                    {r.relayLeg ? (
-                      <span className="text-sm font-normal text-neutral-500">
-                        {" "}
-                        · relayeur {r.relayLeg}
-                      </span>
-                    ) : null}
-                  </p>
-                  <p className="shrink-0 font-semibold tabular-nums">
-                    {r.status === "OK"
-                      ? formatTime(r.isRelay ? r.legTimeCs : r.timeCs)
-                      : statusLabel[r.status]}
-                  </p>
-                </div>
-                <p className="mt-1 text-sm text-neutral-600">
-                  {[
-                    r.startsAt ? formatClock(r.startsAt) : null,
-                    r.horsConcours
-                      ? "hors concours"
-                      : r.rank
-                        ? `${r.rank}${r.rank === 1 ? "er" : "e"} / ${r.rankedCount}`
-                        : null,
-                    r.points ? `${r.points} pts` : null,
-                    r.qualification,
-                    r.statusDetail,
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")}
-                </p>
-                <RoundLinks next={nextRound(r)} previous={previousRound(r)} anchor={anchor} />
-                {r.splits.length > 1 && (
-                  <p className="mt-1 text-xs tabular-nums text-neutral-500">
-                    Passages :{" "}
-                    {r.splits
-                      .map((s) => `${s.distance} m ${formatTime(s.cumulativeCs)}`)
-                      .join(" · ")}
-                  </p>
-                )}
+            {items.map(({ root, later }) => (
+              <li key={root.event.id} className="rounded-xl border border-neutral-200 bg-white p-3">
+                {[root, ...later].map(({ result: r }, index) => (
+                  <div
+                    key={r.eventLabel}
+                    className={index > 0 ? "mt-3 border-t border-neutral-100 pt-3" : undefined}
+                  >
+                    <div className="flex items-baseline justify-between gap-3">
+                      <p className="font-medium">
+                        {index === 0
+                          ? `${r.eventLabel.replace(/\s*-?\s*(S[ée]ries|Finale.*)$/i, "")} · `
+                          : ""}
+                        <span className={index === 0 ? "font-normal text-neutral-600" : undefined}>
+                          {r.round}
+                        </span>
+                        {r.category ? (
+                          <span className="font-normal text-neutral-600"> · {r.category}</span>
+                        ) : null}
+                        {r.relayLeg ? (
+                          <span className="text-sm font-normal text-neutral-500">
+                            {" "}
+                            · relayeur {r.relayLeg}
+                          </span>
+                        ) : null}
+                      </p>
+                      <p className="shrink-0 font-semibold tabular-nums">
+                        {r.status === "OK"
+                          ? formatTime(r.isRelay ? r.legTimeCs : r.timeCs)
+                          : statusLabel(r.status, r.gender)}
+                      </p>
+                    </div>
+                    <p className="mt-1 text-sm text-neutral-600">
+                      {[r.startsAt ? formatClock(r.startsAt) : null, resultLine(r)]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </p>
+                    {r.splits.length > 1 && (
+                      <p className="mt-1 text-xs tabular-nums text-neutral-500">
+                        Passages :{" "}
+                        {r.splits
+                          .map((sp) => `${sp.distance} m ${formatTime(sp.cumulativeCs)}`)
+                          .join(" · ")}
+                      </p>
+                    )}
+                  </div>
+                ))}
               </li>
             ))}
           </ul>
@@ -198,53 +221,31 @@ function Results({ results }: { results: SwimmerResult[] }) {
   );
 }
 
-function RoundLinks({
-  next,
-  previous,
-  anchor,
-}: {
-  next: SwimmerResult | undefined;
-  previous: SwimmerResult | undefined;
-  anchor: (r: SwimmerResult) => string;
-}) {
-  if (!next && !previous) return null;
-  return (
-    <p className="mt-2 flex flex-wrap gap-2 text-xs">
-      {previous && (
-        <a href={`#${anchor(previous)}`} className="text-sky-700 hover:underline">
-          ← depuis les {previous.round?.toLowerCase() ?? "tours précédents"}
-        </a>
-      )}
-      {next && (
-        <a
-          href={`#${anchor(next)}`}
-          className="rounded-full bg-sky-700 px-3 py-1 font-medium text-white hover:bg-sky-800"
-        >
-          Qualifié·e → {next.round}
-          {next.category ? ` ${next.category}` : ""}
-        </a>
-      )}
-    </p>
-  );
-}
-
 // ---------------------------------------------------------------------------
 // Engagements (compétition en cours ou à venir), lus en direct sur LiveFFN
 // ---------------------------------------------------------------------------
 
-interface SwimmerIdentity {
-  iuf: string;
-  lastName: string;
-  firstName: string;
-  birthYear: number | null;
-}
-
 type CompetitionEvent = Awaited<ReturnType<typeof getCompetitionEvents>>[number];
 
-const raceKey = (r: { distance: number; stroke: string; isRelay: boolean }) =>
-  `${r.isRelay ? "R" : "I"}-${r.distance}-${r.stroke}`;
-const anchorFor = (eventId: string) => `tour-${eventId}`;
-const clock = (d: Date | null) => (d ? formatClock(d) : null);
+function toRoundData(event: CompetitionEvent, entry: SwimmerEntry | null): RoundData {
+  return {
+    eventId: event.id,
+    round: event.round,
+    category: event.category,
+    time: event.startsAt ? formatClock(event.startsAt) : null,
+    startsAt: event.startsAt?.toISOString() ?? null,
+    swum: event.startsAt !== null && event.startsAt.getTime() <= Date.now(),
+    heatsPublished: event.heatsPublished,
+    heat: entry?.heat ?? null,
+    lane: entry?.lane ?? null,
+    distance: event.distance,
+    stroke: event.stroke,
+    gender: event.gender,
+    isRelay: event.isRelay,
+    roundInfo: event.roundInfo,
+    categoryInfo: event.categoryInfo,
+  };
+}
 
 async function LiveEntries({
   competitionId,
@@ -252,7 +253,7 @@ async function LiveEntries({
   year,
 }: {
   competitionId: string;
-  swimmer: SwimmerIdentity;
+  swimmer: SwimmerRef;
   year: number;
 }) {
   let entries: SwimmerEntry[];
@@ -270,79 +271,54 @@ async function LiveEntries({
       </p>
     );
   }
-
   if (entries.length === 0)
     return <p className="text-neutral-600">Aucun engagement publié pour l'instant.</p>;
 
-  // Tours enregistrés par la synchro : séries, finales… avec leurs paramètres de séries
+  // Tours enregistrés par la synchro (séries, finales…) avec leurs paramètres de séries
   const events = await getCompetitionEvents(getDb(), competitionId).catch(
     () => [] as CompetitionEvent[],
   );
-  const rows = entries.map((entry) => ({
-    entry,
-    event: matchEntryToEvent(
-      { race: entry.race, at: parisDateTime(entry.date, entry.time) },
-      events,
-    ),
-  }));
-
-  // Enchaînement des tours d'une même épreuve dans les engagements du nageur (séries → finale)
-  const chain = new Map<string, typeof rows>();
-  for (const row of rows) {
-    if (!row.event) continue;
-    const key = raceKey(row.event);
-    chain.set(
-      key,
-      [...(chain.get(key) ?? []), row].sort(
-        (a, b) => (a.event?.startsAt?.getTime() ?? 0) - (b.event?.startsAt?.getTime() ?? 0),
+  const rows = entries
+    .map((entry) => ({
+      entry,
+      event: matchEntryToEvent(
+        { race: entry.race, at: parisDateTime(entry.date, entry.time) },
+        events,
       ),
-    );
+    }))
+    .sort((a, b) => (a.event?.startsAt?.getTime() ?? 0) - (b.event?.startsAt?.getTime() ?? 0));
+
+  // Une carte par épreuve : le premier tour ; les tours suivants des engagements s'y imbriquent
+  type Card = { entry: SwimmerEntry; event: CompetitionEvent | null; nested: typeof rows };
+  const cards: Card[] = [];
+  for (const row of rows) {
+    const parent = row.event
+      ? cards.find(
+          (c) =>
+            c.event !== null &&
+            row.event !== null &&
+            sameRaceSameDay(c.event, row.event) &&
+            (row.event.roundInfo?.stage ?? 1) > (c.event.roundInfo?.stage ?? 1),
+        )
+      : undefined;
+    if (parent) parent.nested.push(row);
+    else cards.push({ ...row, nested: [] });
   }
-  const link = (event: CompetitionEvent, anchor: string | null): RoundLink => ({
-    anchor,
-    round: event.round,
-    category: event.category,
-    time: clock(event.startsAt),
-    eventId: event.id,
-    heatsPublished: event.heatsPublished,
-    swum: event.startsAt !== null && event.startsAt.getTime() <= Date.now(),
-  });
   const age = swimmer.birthYear ? year - swimmer.birthYear : null;
 
-  const toDate = (e: SwimmerEntry) => (e.date ? new Date(`${e.date}T12:00:00Z`) : null);
   return (
     <section className="flex flex-col gap-6">
-      {groupByDay(rows, (row) => toDate(row.entry)).map(([day, items]) => (
-        <div key={day}>
-          <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-neutral-500">
-            {day}
-          </h2>
-          <ul className="flex flex-col gap-2">
-            {items.map(({ entry: e, event }) => {
-              const siblings = event ? (chain.get(raceKey(event)) ?? []) : [];
-              const index = siblings.findIndex((row) => row.event?.id === event?.id);
-              const previous = index > 0 ? siblings[index - 1]?.event : null;
-              const next = index >= 0 ? siblings[index + 1]?.event : null;
-              // Finales programmées après ce tour, le même jour : pour annoncer une qualification
-              const finals = event
-                ? events
-                    .filter(
-                      (f) =>
-                        raceKey(f) === raceKey(event) &&
-                        /finale/i.test(f.round ?? "") &&
-                        f.startsAt !== null &&
-                        event.startsAt !== null &&
-                        f.startsAt > event.startsAt &&
-                        f.startsAt.toISOString().slice(0, 10) ===
-                          event.startsAt.toISOString().slice(0, 10),
-                    )
-                    .map((f) => link(f, null))
-                : [];
-              return (
+      {groupByDay(cards, (c) => (c.entry.date ? new Date(`${c.entry.date}T12:00:00Z`) : null)).map(
+        ([day, items]) => (
+          <div key={day}>
+            <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-neutral-500">
+              {day}
+            </h2>
+            <ul className="flex flex-col gap-2">
+              {items.map(({ entry: e, event, nested }) => (
                 <li
                   key={`${e.label}-${e.time}`}
-                  id={event ? anchorFor(event.id) : undefined}
-                  className="scroll-mt-6 rounded-xl border border-neutral-200 bg-white p-3 target:border-sky-500 target:ring-2 target:ring-sky-200"
+                  className="rounded-xl border border-neutral-200 bg-white p-3"
                 >
                   <div className="flex items-baseline justify-between gap-3">
                     <p className="font-medium">
@@ -365,33 +341,30 @@ async function LiveEntries({
                     {[
                       e.heat ? `série ${e.heat}` : null,
                       e.lane ? `couloir ${e.lane}` : null,
-                      e.entryTimeCs ? `engagé·e en ${formatTime(e.entryTimeCs)}` : null,
+                      e.entryTimeCs
+                        ? `${accord(e.race?.gender, "engagé", "engagée")} en ${formatTime(e.entryTimeCs)}`
+                        : null,
                     ]
                       .filter(Boolean)
                       .join(" · ")}
                   </p>
                   {event && (
-                    <RaceRound
-                      eventId={event.id}
-                      swum={event.startsAt !== null && event.startsAt.getTime() <= Date.now()}
-                      heatsPublished={event.heatsPublished}
-                      heat={e.heat}
-                      lane={e.lane}
-                      isRelay={event.isRelay}
+                    <RaceCard
+                      root={toRoundData(event, e)}
+                      entryRounds={nested.flatMap((n) =>
+                        n.event ? [toRoundData(n.event, n.entry)] : [],
+                      )}
+                      laterRounds={laterRounds(event, events).map((l) => toRoundData(l, null))}
                       swimmer={swimmer}
                       age={age}
-                      previous={previous ? link(previous, anchorFor(previous.id)) : null}
-                      next={next ? link(next, anchorFor(next.id)) : null}
-                      finals={finals}
-                      self={link(event, anchorFor(event.id))}
                     />
                   )}
                 </li>
-              );
-            })}
-          </ul>
-        </div>
-      ))}
+              ))}
+            </ul>
+          </div>
+        ),
+      )}
     </section>
   );
 }

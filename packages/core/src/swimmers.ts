@@ -110,6 +110,8 @@ export interface SwimmerResult {
   startsAt: Date | null;
   distance: number;
   stroke: string;
+  /** Genre de l'épreuve : F, M ou X (mixte) */
+  gender: string;
   isRelay: boolean;
   /** Position dans le relais, null en individuel */
   relayLeg: number | null;
@@ -187,6 +189,7 @@ export async function getSwimmerResults(
       startsAt: event.startsAt,
       distance: event.distance,
       stroke: event.stroke,
+      gender: event.gender,
       isRelay: event.isRelay,
       relayLeg,
       legTimeCs,
