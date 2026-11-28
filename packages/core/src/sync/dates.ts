@@ -15,3 +15,10 @@ export function parisDateTime(date: string | null, time: string | null): Date | 
   const utcAsUtc = new Date(guess.toLocaleString("en-US", { timeZone: "UTC" }));
   return new Date(guess.getTime() - (parisAsUtc.getTime() - utcAsUtc.getTime()));
 }
+
+/** "2026-11-28" + 7 → "2026-12-05" */
+export function addDays(date: string, days: number): string {
+  const d = new Date(`${date}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
