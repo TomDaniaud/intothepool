@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parisDateTime, todayInParis } from "../src/sync/dates";
+import { addDays, parisDateTime, todayInParis } from "../src/sync/dates";
 import { createSwimmerMatcher } from "../src/sync/match";
 import { roundKey } from "../src/sync/rounds";
 
@@ -74,5 +74,13 @@ describe("dates", () => {
     expect(parisDateTime("2026-11-27", "10:44")?.toISOString()).toBe("2026-11-27T09:44:00.000Z");
     expect(parisDateTime("2026-07-14", "10:00")?.toISOString()).toBe("2026-07-14T08:00:00.000Z");
     expect(parisDateTime(null, "10:00")).toBeNull();
+  });
+});
+
+describe("addDays", () => {
+  it("avance d'un nombre de jours, en changeant de mois et d'année", () => {
+    expect(addDays("2026-11-28", 7)).toBe("2026-12-05");
+    expect(addDays("2026-12-30", 3)).toBe("2027-01-02");
+    expect(addDays("2027-03-27", 2)).toBe("2027-03-29");
   });
 });

@@ -7,7 +7,7 @@
  */
 import { randomUUID } from "node:crypto";
 import { type ExtranatClient, isFfnError, type LiveFfnClient, type Result } from "@intothepool/ffn";
-import { and, eq, inArray, isNull, lt, notInArray, or, sql } from "drizzle-orm";
+import { and, eq, inArray, notInArray, sql } from "drizzle-orm";
 import type { Database } from "../db/client";
 import {
   competitionSwimmers,
@@ -22,7 +22,7 @@ import {
 import { listFollowedNeedingHistory } from "../follows";
 import { getSwimmerHistory, HISTORY_MAX_AGE_MS } from "../history";
 import { purgeRateLimits } from "../rate-limit";
-import { parisDateTime, todayInParis } from "./dates";
+import { addDays, parisDateTime, todayInParis } from "./dates";
 import { createSwimmerMatcher } from "./match";
 import { type RaceFields, roundKey } from "./rounds";
 import {
@@ -433,8 +433,11 @@ export interface SyncOptions {
   maxIndex?: number;
   /** Nombre maximal de compétitions archivées par passage */
   maxArchive?: number;
-  /** Une compétition active est réindexée si son dernier passage date de plus que ce délai */
-  reindexAfterMs?: number;
+  /**
+   * Délai avant réindexation d'une compétition active, selon son urgence :
+   * en cours, qui commence dans la semaine, plus lointaine
+   */
+  reindexAfterMs?: { ongoing: number; soon: number; later: number };
   /** Nageurs suivis dont l'historique Extranat est rafraîchi par passage (2 requêtes chacun) */
   maxHistory?: number;
 }
@@ -451,11 +454,20 @@ export interface SyncReport {
 
 const isBlocked = (error: unknown) => isFfnError(error) && error.code === "BLOCKED";
 
+const HOUR_MS = 60 * 60 * 1000;
+
+/** En cours : à chaque passage horaire ; dans la semaine : toutes les 3 h ; au-delà : chaque jour */
+export const DEFAULT_REINDEX_AFTER_MS = {
+  ongoing: 50 * 60 * 1000,
+  soon: 3 * HOUR_MS,
+  later: 24 * HOUR_MS,
+};
+
 export async function runSync(deps: SyncDeps, options: SyncOptions = {}): Promise<SyncReport> {
   const {
     maxIndex = 15,
     maxArchive = 3,
-    reindexAfterMs = 2 * 60 * 60 * 1000,
+    reindexAfterMs = DEFAULT_REINDEX_AFTER_MS,
     maxHistory = 10,
   } = options;
   const log = deps.log ?? (() => {});
@@ -491,18 +503,31 @@ export async function runSync(deps: SyncDeps, options: SyncOptions = {}): Promis
     }
   }
 
-  // Index des compétitions actives : jamais indexées d'abord, puis les plus anciennes
-  const staleBefore = new Date(Date.now() - reindexAfterMs);
+  // Index des compétitions actives, par urgence : en cours, puis dans la semaine, puis le reste.
+  // Une compétition jamais indexée passe avant une réindexation de même urgence.
+  const today = todayInParis();
+  const weekAhead = addDays(today, 7);
+  const now = Date.now();
+  const ongoing = sql`${competitions.startDate} <= ${today} and coalesce(${competitions.endDate}, ${competitions.startDate}) >= ${today}`;
+  const soon = sql`${competitions.startDate} <= ${weekAhead}`;
+  const staleSince = (ms: number) => sql`${competitions.lastSyncedAt} < ${new Date(now - ms)}`;
   const toIndex = await deps.db
     .select({ id: competitions.id })
     .from(competitions)
     .where(
       and(
         eq(competitions.status, "active"),
-        or(isNull(competitions.lastSyncedAt), lt(competitions.lastSyncedAt, staleBefore)),
+        sql`(${competitions.lastSyncedAt} is null
+          or (${ongoing} and ${staleSince(reindexAfterMs.ongoing)})
+          or (not (${ongoing}) and ${soon} and ${staleSince(reindexAfterMs.soon)})
+          or (not (${soon}) and ${staleSince(reindexAfterMs.later)}))`,
       ),
     )
-    .orderBy(sql`${competitions.lastSyncedAt} asc nulls first`, competitions.startDate)
+    .orderBy(
+      sql`case when ${ongoing} then 0 when ${soon} then 1 else 2 end`,
+      sql`${competitions.lastSyncedAt} asc nulls first`,
+      competitions.startDate,
+    )
     .limit(maxIndex);
 
   for (const { id } of toIndex) {
