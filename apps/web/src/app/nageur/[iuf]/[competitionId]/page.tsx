@@ -12,6 +12,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { HeatView } from "@/components/heat-view";
+import { LiveResultLine } from "@/components/live-result";
 import {
   displayName,
   formatClock,
@@ -75,7 +76,12 @@ export default async function SwimmerCompetitionPage({ params }: { params: Param
       ) : (
         <LiveEntries
           competitionId={competitionId}
-          iuf={iuf}
+          swimmer={{
+            iuf,
+            lastName: swimmer.lastName,
+            firstName: swimmer.firstName,
+            birthYear: swimmer.birthYear,
+          }}
           year={Number(competition.startDate.slice(0, 4))}
         />
       )}
@@ -175,18 +181,26 @@ function Results({ results }: { results: SwimmerResult[] }) {
 // Engagements (compétition en cours ou à venir), lus en direct sur LiveFFN
 // ---------------------------------------------------------------------------
 
+interface SwimmerIdentity {
+  iuf: string;
+  lastName: string;
+  firstName: string;
+  birthYear: number | null;
+}
+
 async function LiveEntries({
   competitionId,
-  iuf,
+  swimmer,
   year,
 }: {
   competitionId: string;
-  iuf: string;
+  swimmer: SwimmerIdentity;
   year: number;
 }) {
   let entries: SwimmerEntry[];
   try {
-    entries = (await getFfn().liveffn.getSwimmerEntries(competitionId, iuf, { year })).entries;
+    entries = (await getFfn().liveffn.getSwimmerEntries(competitionId, swimmer.iuf, { year }))
+      .entries;
   } catch (error) {
     const message =
       isFfnError(error) && error.code === "COMPETITION_CLOSED"
@@ -244,7 +258,7 @@ async function LiveEntries({
                     .filter(Boolean)
                     .join(" · ")}
                 </p>
-                <EntryHeat entry={e} event={eventFor(e)} />
+                <EntryLive entry={e} event={eventFor(e)} swimmer={swimmer} />
               </li>
             ))}
           </ul>
@@ -254,13 +268,24 @@ async function LiveEntries({
   );
 }
 
-function EntryHeat({
+/** Sous un engagement : son résultat s'il est déjà nagé, sinon la composition de sa série */
+function EntryLive({
   entry,
   event,
+  swimmer,
 }: {
   entry: SwimmerEntry;
-  event: { id: string; heatsPublished: boolean } | null;
+  event: { id: string; heatsPublished: boolean; startsAt: Date | null } | null;
+  swimmer: SwimmerIdentity;
 }) {
-  if (!entry.heat || !event?.heatsPublished) return null;
-  return <HeatView eventId={event.id} heat={entry.heat} lane={entry.lane} />;
+  if (!event) return null;
+  const swum = event.startsAt !== null && event.startsAt.getTime() <= Date.now();
+  return (
+    <>
+      {swum && <LiveResultLine eventId={event.id} {...swimmer} />}
+      {entry.heat && event.heatsPublished ? (
+        <HeatView eventId={event.id} heat={entry.heat} lane={entry.lane} />
+      ) : null}
+    </>
+  );
 }

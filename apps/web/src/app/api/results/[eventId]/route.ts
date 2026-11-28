@@ -1,0 +1,52 @@
+import { getEventResultsRef, roundKey } from "@intothepool/core";
+import { isFfnError } from "@intothepool/ffn";
+import { type LiveRoundResults, slimResult } from "@/lib/live-results";
+import { getDb, getFfn } from "@/lib/server";
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const notYet = () =>
+  Response.json(
+    { error: "not_published" },
+    { status: 404, headers: { "Cache-Control": "public, s-maxage=60" } },
+  );
+
+/**
+ * Résultats d'un tour d'une compétition en cours, lus sur LiveFFN.
+ * Une réponse par tour, partagée par tous les nageurs via le cache CDN (2 min).
+ */
+export async function GET(_request: Request, { params }: { params: Promise<{ eventId: string }> }) {
+  const { eventId } = await params;
+  if (!UUID.test(eventId)) return Response.json({ error: "not_found" }, { status: 404 });
+
+  const event = await getEventResultsRef(getDb(), eventId);
+  if (!event) return Response.json({ error: "not_found" }, { status: 404 });
+  if (!event.ffnEventId || (event.startsAt && event.startsAt.getTime() > Date.now()))
+    return notYet();
+
+  try {
+    const page = await getFfn().liveffn.getResults(event.competitionId, event.ffnEventId);
+    const key = roundKey(event.race, event.round, event.category, event.label);
+    const group = page.groups.find(
+      (g) => g.race && roundKey(g.race, g.round, g.category, g.label) === key,
+    );
+    if (!group || group.results.length === 0) return notYet();
+
+    const body: LiveRoundResults = {
+      label: group.label,
+      rankedCount: group.results.filter((r) => r.rank !== null).length,
+      results: group.results.map(slimResult),
+    };
+    return Response.json(body, {
+      headers: { "Cache-Control": "public, s-maxage=120, stale-while-revalidate=600" },
+    });
+  } catch (error) {
+    // Pas de page de résultats pour cette épreuve : pas encore publiés
+    if (isFfnError(error) && (error.code === "NOT_FOUND" || error.code === "COMPETITION_CLOSED"))
+      return notYet();
+    const blocked = isFfnError(error) && error.code === "BLOCKED";
+    return Response.json(
+      { error: blocked ? "source_paused" : "source_unavailable" },
+      { status: 503, headers: { "Cache-Control": "public, s-maxage=30" } },
+    );
+  }
+}

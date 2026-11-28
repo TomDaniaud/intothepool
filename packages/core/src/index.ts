@@ -11,9 +11,14 @@ export {
   type EventSummary,
   getCompetitionEvents,
   getEventHeatsRef,
+  getEventResultsRef,
   matchEntryToEvent,
 } from "./events";
-export { buildSwimmerSearchName, normalizeSearchText } from "./search";
+export {
+  buildSwimmerSearchName,
+  normalizeSearchText,
+  normalizeSearchText as normalizeName,
+} from "./search";
 export {
   getCompetition,
   getSwimmer,
@@ -26,3 +31,4 @@ export {
   searchSwimmers,
 } from "./swimmers";
 export { parisDateTime, todayInParis } from "./sync/dates";
+export { type RaceFields, roundKey } from "./sync/rounds";
