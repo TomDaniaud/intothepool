@@ -1,8 +1,10 @@
+import { createExtranatClient, type ExtranatClient } from "./extranat/client";
 import { createHttpClient, type HttpClientOptions } from "./http/client";
 import { createLiveFfnClient, type LiveFfnClient } from "./liveffn/client";
 
 export interface FfnClient {
   liveffn: LiveFfnClient;
+  extranat: ExtranatClient;
 }
 
 /**
@@ -11,5 +13,5 @@ export interface FfnClient {
  */
 export function createFfnClient(options: HttpClientOptions = {}): FfnClient {
   const http = createHttpClient(options);
-  return { liveffn: createLiveFfnClient({ http }) };
+  return { liveffn: createLiveFfnClient({ http }), extranat: createExtranatClient(http) };
 }

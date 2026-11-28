@@ -271,3 +271,49 @@ export type Result = z.infer<typeof ResultSchema>;
 export type ResultGroup = z.infer<typeof ResultGroupSchema>;
 export type ResultsPage = z.infer<typeof ResultsPageSchema>;
 export type ResultsIndexEntry = z.infer<typeof ResultsIndexEntrySchema>;
+
+// ---------------------------------------------------------------------------
+// Extranat
+// ---------------------------------------------------------------------------
+
+export const CompetitionLevelCodeSchema = z.enum(["INT", "NAT", "ZON", "REG", "DEP", "OTHER"]);
+
+export const ExtranatSwimmerSchema = z.object({
+  iuf: z.string().regex(/^-?\d+$/),
+  lastName: z.string(),
+  firstName: z.string(),
+  birthYear: z.number().int().nullable(),
+  gender: GenderSchema.nullable(),
+  nationality: z.string().nullable(),
+  clubName: z.string().nullable(),
+});
+
+export const PerformanceSchema = z.object({
+  race: RaceSchema,
+  poolSize: z.union([z.literal(25), z.literal(50)]),
+  timeCs: centiseconds,
+  /** Âge du nageur le jour de la performance */
+  age: z.number().int().nullable(),
+  points: z.number().int().nonnegative().nullable(),
+  city: z.string().nullable(),
+  country: z.string().nullable(),
+  date: isoDate,
+  level: CompetitionLevelCodeSchema,
+  /** Identifiants Extranat de la compétition et de l'épreuve (différents de ceux de LiveFFN) */
+  competitionId: z.string().nullable(),
+  eventId: z.string().nullable(),
+  clubName: z.string().nullable(),
+});
+
+export const SwimmerPerformancesSchema = z.object({
+  swimmer: ExtranatSwimmerSchema.omit({ clubName: true }),
+  poolSize: z.union([z.literal(25), z.literal(50)]),
+  /** Nombre total de performances du nageur annoncé par Extranat (tous bassins, relais compris) */
+  totalPerformances: z.number().int().nonnegative().nullable(),
+  performances: z.array(PerformanceSchema),
+});
+
+export type CompetitionLevelCode = z.infer<typeof CompetitionLevelCodeSchema>;
+export type ExtranatSwimmer = z.infer<typeof ExtranatSwimmerSchema>;
+export type Performance = z.infer<typeof PerformanceSchema>;
+export type SwimmerPerformances = z.infer<typeof SwimmerPerformancesSchema>;

@@ -1,7 +1,7 @@
 # @intothepool/ffn
 
 Client TypeScript pour les données **publiques** de natation de la FFN
-(LiveFFN aujourd'hui, Extranat à venir) : récupération, parsing et modèles typés.
+(LiveFFN et Extranat) : récupération, parsing et modèles typés.
 
 > Statut : en construction. L'API peut encore changer.
 
@@ -46,6 +46,9 @@ const results = await liveffn.getResults("95053", "3"); // séries, finales, pas
 - Équipes étrangères : identifiant de structure préfixé par `ban:`.
 - Résultats : l'IUF peut être `null` (LiveFFN ne le publie pas sur certaines
   compétitions, ex. Maîtres) ; rapprocher alors par nom, année et club.
+
+- Encodage : chaque réponse est décodée selon le charset annoncé (l'API de recherche
+  d'Extranat répond en ISO-8859-1, les pages en UTF-8).
 
 ## Erreurs
 

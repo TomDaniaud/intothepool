@@ -34,6 +34,21 @@ export interface HttpClient {
 
 export const DEFAULT_USER_AGENT = "ffn-client/0.1.0";
 
+/**
+ * Décode selon le charset annoncé par la source (Response.text() décode toujours en UTF-8,
+ * ce qui corromprait les accents d'une réponse ISO-8859-1, comme l'API de recherche d'Extranat).
+ * Les octets invalides sont remplacés plutôt que de faire échouer la requête.
+ */
+export function decodeBody(body: ArrayBuffer, contentType: string | null): string {
+  const declared = contentType?.match(/charset=["']?([\w-]+)/i)?.[1]?.toLowerCase();
+  try {
+    return new TextDecoder(declared ?? "utf-8").decode(body);
+  } catch {
+    // Charset inconnu de TextDecoder : repli en UTF-8
+    return new TextDecoder("utf-8").decode(body);
+  }
+}
+
 export function createHttpClient(options: HttpClientOptions = {}): HttpClient {
   const {
     userAgent = DEFAULT_USER_AGENT,
@@ -86,7 +101,7 @@ export function createHttpClient(options: HttpClientOptions = {}): HttpClient {
       throw new FfnError("HTTP", `Réponse HTTP ${status}`, { url, status });
     }
 
-    return response.text();
+    return decodeBody(await response.arrayBuffer(), response.headers.get("content-type"));
   }
 
   async function withRetry(url: string): Promise<string> {

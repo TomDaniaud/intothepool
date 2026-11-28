@@ -8,6 +8,7 @@
   },
   "scripts": {
     "dev": "pnpm --filter @intothepool/web dev",
+    "dev:https": "pnpm --filter @intothepool/web dev:https",
     "build": "pnpm -r build",
     "lint": "biome check .",
     "format": "biome format --write .",

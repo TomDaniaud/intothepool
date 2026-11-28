@@ -15,42 +15,67 @@ import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const RAW_DIR = join(root, "test/fixtures/.raw");
-const OUT_DIR = join(root, "test/fixtures/liveffn");
+const OUT_ROOT = join(root, "test/fixtures");
 const BASE = "https://www.liveffn.com/cgi-bin";
+const EXTRANAT = "https://ffn.extranat.fr/webffn";
 const USER_AGENT = "ffn-client/0.1.0 (fixtures)";
 
 /** Pages de référence : chacune couvre une forme de page ou un cas limite */
 const FIXTURES = {
-  "competitions-live.html": `${BASE}/liste_live.php`,
-  "competitions-finished.html": `${BASE}/liste_live.php?page=recemment_termine`,
+  "liveffn/competitions-live.html": `${BASE}/liste_live.php`,
+  "liveffn/competitions-finished.html": `${BASE}/liste_live.php?page=recemment_termine`,
   // Championnats régionaux sur 3 jours : finales A/B par catégorie d'âge, finales non encore publiées
-  "participants.html": `${BASE}/startlist.php?competition=95053&langue=fra&go=detail&action=participant`,
-  "structures.html": `${BASE}/startlist.php?competition=95053&langue=fra&go=detail&action=structure`,
-  "swimmer-entries.html": `${BASE}/startlist.php?competition=95053&langue=fra&go=detail&action=participant&iuf=2898105`,
-  "programme.html": `${BASE}/programme.php?competition=95053&langue=fra`,
-  "heats.html": `${BASE}/programme.php?competition=95053&langue=fra&cat_id=0&epr_id=3&typ_id=60&num_epreuve=0`,
-  "results-index.html": `${BASE}/resultats.php?competition=95053&langue=fra&go=epreuve`,
-  "results-individual.html": `${BASE}/resultats.php?competition=95053&langue=fra&go=epreuve&epreuve=3`,
+  "liveffn/participants.html": `${BASE}/startlist.php?competition=95053&langue=fra&go=detail&action=participant`,
+  "liveffn/structures.html": `${BASE}/startlist.php?competition=95053&langue=fra&go=detail&action=structure`,
+  "liveffn/swimmer-entries.html": `${BASE}/startlist.php?competition=95053&langue=fra&go=detail&action=participant&iuf=2898105`,
+  "liveffn/programme.html": `${BASE}/programme.php?competition=95053&langue=fra`,
+  "liveffn/heats.html": `${BASE}/programme.php?competition=95053&langue=fra&cat_id=0&epr_id=3&typ_id=60&num_epreuve=0`,
+  "liveffn/results-index.html": `${BASE}/resultats.php?competition=95053&langue=fra&go=epreuve`,
+  "liveffn/results-individual.html": `${BASE}/resultats.php?competition=95053&langue=fra&go=epreuve&epreuve=3`,
   // Interclubs : relais
-  "swimmer-entries-relay.html": `${BASE}/startlist.php?competition=95039&langue=fra&go=detail&action=participant&iuf=2758097`,
-  "heats-relay.html": `${BASE}/programme.php?competition=95039&langue=fra&cat_id=0&epr_id=46&typ_id=60&num_epreuve=24`,
-  "results-relay.html": `${BASE}/resultats.php?competition=95039&langue=fra&go=epreuve&epreuve=46`,
+  "liveffn/swimmer-entries-relay.html": `${BASE}/startlist.php?competition=95039&langue=fra&go=detail&action=participant&iuf=2758097`,
+  "liveffn/heats-relay.html": `${BASE}/programme.php?competition=95039&langue=fra&cat_id=0&epr_id=46&typ_id=60&num_epreuve=24`,
+  "liveffn/results-relay.html": `${BASE}/resultats.php?competition=95039&langue=fra&go=epreuve&epreuve=46`,
   // Meeting national : hors-concours, nageurs étrangers (IUF négatif, ban_id), forfaits
-  "results-hors-concours.html": `${BASE}/resultats.php?competition=94548&langue=fra&go=epreuve&epreuve=1`,
-  "results-forfeits.html": `${BASE}/resultats.php?competition=94548&langue=fra&go=epreuve&epreuve=83`,
+  "liveffn/results-hors-concours.html": `${BASE}/resultats.php?competition=94548&langue=fra&go=epreuve&epreuve=1`,
+  "liveffn/results-forfeits.html": `${BASE}/resultats.php?competition=94548&langue=fra&go=epreuve&epreuve=83`,
+  // Extranat : nageurs adultes et publics (anonymisés quand même) ; un homme, une femme
+  "extranat/search.json": `${EXTRANAT}/_recherche.php?go=ind&idrch=manaudou`,
+  "extranat/search-empty.json": `${EXTRANAT}/_recherche.php?go=ind&idrch=zzzqqxw`,
+  "extranat/swimmer-best.html": `${EXTRANAT}/nat_recherche.php?idact=nat&idrch_id=158014`,
+  "extranat/performances-50.html": `${EXTRANAT}/nat_recherche.php?idact=nat&idrch_id=158014&idopt=prf&idbas=50`,
+  "extranat/performances-25-female.html": `${EXTRANAT}/nat_recherche.php?idact=nat&idrch_id=LAURE_IUF&idopt=prf&idbas=25`,
 };
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+/** Même décodage que le client HTTP de la librairie (charset annoncé, sinon UTF-8) */
+function decode(buffer, contentType) {
+  const charset = contentType?.match(/charset=["']?([\w-]+)/i)?.[1] ?? "utf-8";
+  try {
+    return new TextDecoder(charset).decode(buffer);
+  } catch {
+    return new TextDecoder("utf-8").decode(buffer);
+  }
+}
+
 async function capture() {
-  mkdirSync(RAW_DIR, { recursive: true });
-  for (const [name, url] of Object.entries(FIXTURES)) {
+  const only = process.argv[3];
+  const replacements = {};
+  for (const [name, template] of Object.entries(FIXTURES)) {
+    if (only && !name.startsWith(only)) continue;
+    const url = template.replace(/[A-Z]+_IUF/, (k) => replacements[k] ?? k);
     const response = await fetch(url, { headers: { "User-Agent": USER_AGENT } });
     if (!response.ok) throw new Error(`${name} : HTTP ${response.status}`);
-    // .text() décode en UTF-8 avec remplacement, comme le fera le client HTTP de la librairie
-    writeFileSync(join(RAW_DIR, name), await response.text());
+    const body = decode(await response.arrayBuffer(), response.headers.get("content-type"));
+    mkdirSync(dirname(join(RAW_DIR, name)), { recursive: true });
+    writeFileSync(join(RAW_DIR, name), body);
+    if (name === "extranat/search.json") {
+      const laure = JSON.parse(body).find((s) => /laure/i.test(s.ind));
+      if (laure) replacements.LAURE_IUF = laure.iuf;
+    }
     console.log(`✓ ${name}`);
-    await sleep(800);
+    await sleep(2000);
   }
 }
 
@@ -167,6 +192,9 @@ function collectNames(html) {
   )) {
     found.add(m[1].trim());
   }
+  // Extranat : JSON de recherche ("ind":"NOM Prénom (1990) …") et en-tête de fiche (<h5>NOM Prénom (1990))
+  for (const m of html.matchAll(/"ind":"([^"(]+?)\s*\(/g)) found.add(m[1].trim());
+  for (const m of html.matchAll(/<h5[^>]*>\s*([^<(]+?)\s*\(\d{4}\)/g)) found.add(m[1].trim());
   return [...found].filter((n) => n.length > 0);
 }
 
@@ -174,30 +202,43 @@ const escapeRegExp = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 function anonymize() {
   if (!existsSync(RAW_DIR)) throw new Error("Lancez d'abord : node scripts/fixtures.mjs capture");
-  mkdirSync(OUT_DIR, { recursive: true });
   const anon = makeAnonymizer();
-  const files = readdirSync(RAW_DIR).filter((f) => f.endsWith(".html"));
+  const files = ["liveffn", "extranat"].flatMap((dir) =>
+    existsSync(join(RAW_DIR, dir))
+      ? readdirSync(join(RAW_DIR, dir))
+          .filter((f) => /\.(html|json)$/.test(f))
+          .map((f) => `${dir}/${f}`)
+      : [],
+  );
   const pages = Object.fromEntries(files.map((f) => [f, readFileSync(join(RAW_DIR, f), "utf8")]));
 
   // 1. Dictionnaire global (une même personne a le même faux nom dans toutes les pages)
   for (const html of Object.values(pages)) for (const n of collectNames(html)) anon.fakeName(n);
   const realNames = [...anon.names.keys()].sort((a, b) => b.length - a.length);
   const namePattern = new RegExp(
-    `(?<=[>\\s])(${realNames.map(escapeRegExp).join("|")})(?=\\s*[<(])`,
+    // Précédé de ">", d'un espace ou d'un guillemet (JSON Extranat), suivi de "<" ou "(" (année)
+    `(?<=[>\\s"])(${realNames.map(escapeRegExp).join("|")})(?=\\s*[<(])`,
     "g",
   );
 
   for (const [file, html] of Object.entries(pages)) {
     let out = html
       .replace(/iuf=(-?\d+)/g, (_, iuf) => `iuf=${anon.fakeIuf(iuf)}`)
+      .replace(/"iuf":"(-?\d+)"/g, (_, iuf) => `"iuf":"${anon.fakeIuf(iuf)}"`)
+      .replace(/(id(?:rch_id|iuf)"\s+value=")(\d+)/g, (_, pre, iuf) => `${pre}${anon.fakeIuf(iuf)}`)
+      .replace(/idrch_id=(\d+)/g, (_, iuf) => `idrch_id=${anon.fakeIuf(iuf)}`)
+      .replace(/\[(\d{5,8})\]/g, (_, iuf) => `[${anon.fakeIuf(iuf)}]`)
       .replace(namePattern, (name) => anon.names.get(name) ?? name);
 
     // 2. Contrôle de fuite : aucun nom réel ne doit subsister
     const leaks = realNames.filter((n) => n.length >= 6 && out.includes(n));
     if (leaks.length > 0) throw new Error(`${file} : ${leaks.length} nom(s) non anonymisé(s)`);
 
-    out = `<!-- Fixture anonymisée (noms et IUF fictifs). Générée par scripts/fixtures.mjs -->\n${out}`;
-    writeFileSync(join(OUT_DIR, file), out);
+    if (file.endsWith(".html")) {
+      out = `<!-- Fixture anonymisée (noms et IUF fictifs). Générée par scripts/fixtures.mjs -->\n${out}`;
+    }
+    mkdirSync(dirname(join(OUT_ROOT, file)), { recursive: true });
+    writeFileSync(join(OUT_ROOT, file), out);
     console.log(`✓ ${file}`);
   }
   console.log(`${anon.names.size} noms remplacés`);

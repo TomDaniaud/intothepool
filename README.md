@@ -26,13 +26,14 @@ pnpm dev
 
 ## Commandes
 
-| Commande                                      | Effet                                    |
-| --------------------------------------------- | ---------------------------------------- |
-| `pnpm dev`                                    | Lance l'app web                          |
-| `pnpm lint`                                   | Biome (lint + format)                    |
-| `pnpm typecheck`                              | TypeScript sur tous les paquets          |
-| `pnpm test`                                   | Vitest sur tous les paquets              |
-| `pnpm check:boundary`                         | Vérifie l'indépendance de `packages/ffn` |
-| `pnpm verify`                                 | Tout ce qui précède + build              |
-| `pnpm --filter @intothepool/core db:generate` | Génère une migration depuis le schéma    |
-| `pnpm --filter @intothepool/core db:migrate`  | Applique les migrations                  |
+| Commande                                      | Effet                                                                                                 |
+| --------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `pnpm dev`                                    | Lance l'app web                                                                                       |
+| `pnpm dev:https`                              | Lance l'app en HTTPS local (requis pour se connecter avec Safari : le cookie de session est `Secure`) |
+| `pnpm lint`                                   | Biome (lint + format)                                                                                 |
+| `pnpm typecheck`                              | TypeScript sur tous les paquets                                                                       |
+| `pnpm test`                                   | Vitest sur tous les paquets                                                                           |
+| `pnpm check:boundary`                         | Vérifie l'indépendance de `packages/ffn`                                                              |
+| `pnpm verify`                                 | Tout ce qui précède + build                                                                           |
+| `pnpm --filter @intothepool/core db:generate` | Génère une migration depuis le schéma                                                                 |
+| `pnpm --filter @intothepool/core db:migrate`  | Applique les migrations                                                                               |
