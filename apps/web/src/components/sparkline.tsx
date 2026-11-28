@@ -50,9 +50,8 @@ export function Sparkline({ points }: { points: Point[] }) {
             r={2.5}
             className="fill-emerald-600"
           >
-            <title>
-              Record {formatTime(p.timeCs)} le {p.date}
-            </title>
+            {/* Un seul nœud texte : <title> n'accepte pas plusieurs enfants sans décalage d'hydratation */}
+            <title>{`Record ${formatTime(p.timeCs)} le ${p.date}`}</title>
           </circle>
         ))}
     </svg>
