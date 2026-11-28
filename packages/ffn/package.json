@@ -21,7 +21,8 @@
   ],
   "scripts": {
     "build": "tsup",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test:live": "FFN_LIVE=1 vitest run --root . --config vitest.config.ts"
   },
   "dependencies": {
     "cheerio": "^1.2.0",

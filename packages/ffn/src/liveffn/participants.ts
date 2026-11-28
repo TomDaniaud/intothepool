@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { FfnError } from "../errors";
 import type { Participant, Structure, StructureRef } from "../models";
 import { ParticipantSchema, StructureSchema } from "../models";
 import { assertCompetitionOpen, load, type Selection } from "./dom";
@@ -21,11 +22,14 @@ export function parseParticipants(html: string, url?: string): Participant[] {
   const $ = load(html);
   assertCompetitionOpen($, url);
   const participants: Participant[] = [];
+  const rows = $("#myList li.survol");
 
-  $("#myList li.survol").each((_, element) => {
+  rows.each((_, element) => {
     const row = $(element);
     const link = row.find(".nageur a").first();
     const iuf = queryParam(link.attr("href"), "iuf");
+    // LiveFFN publie parfois une ligne vide (ni IUF ni nom) : on l'ignore
+    if (!iuf && clean(link.text()) === "") return;
     const { lastName, firstName } = splitDisplayName(link.text());
     participants.push({
       iuf: iuf ?? "",
@@ -37,6 +41,11 @@ export function parseParticipants(html: string, url?: string): Participant[] {
     });
   });
 
+  if (rows.length > 0 && participants.length === 0) {
+    throw new FfnError("SOURCE_CHANGED", "Liste des participants : aucune ligne lisible", {
+      ...(url ? { url } : {}),
+    });
+  }
   return validate(z.array(ParticipantSchema), participants, "Liste des participants", url);
 }
 

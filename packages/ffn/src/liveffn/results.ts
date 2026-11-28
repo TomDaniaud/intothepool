@@ -82,7 +82,7 @@ function readSwimmer(row: Selection): ResultSwimmer {
   const cells = row.children("td");
   const link = cells.eq(1).find("a").first();
   return {
-    iuf: queryParam(link.attr("href"), "iuf") ?? "",
+    iuf: queryParam(link.attr("href"), "iuf"),
     ...splitDisplayName(link.text()),
     birthYear: toInt(cells.eq(2).text()),
     nationality: nullable(cells.eq(3).text()),

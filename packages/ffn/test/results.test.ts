@@ -117,3 +117,23 @@ describe("parseResultsIndex", () => {
     });
   });
 });
+
+describe("parseResults — résultats sans IUF (compétitions Maîtres)", () => {
+  it("garde le résultat avec un IUF null plutôt que d'échouer", () => {
+    const html = `<table class="tableau">
+      <tr><td colspan="11" class="epreuve">50 Nage Libre Dames - Séries &nbsp; C13 : 85 - 89 ans (Samedi 21 Novembre 2026 - 09h00)</td></tr>
+      <tr class="survol"><td class="place">1.</td>
+        <td><a href="resultats.php?go=detail&action=participant&iuf=" class="underline">NAGEUR Alix</a></td>
+        <td>1941</td><td>FRA</td><td><a href="resultats.php?structure&structure=773">CN COUTANCES</a></td>
+        <td class="temps_sans_tps_passage">01:06.07</td><td class="reaction"></td><td class="tempsRelayeur"></td>
+        <td class="points">302 pts</td><td class="qualification"></td><td class="rem"></td></tr>
+    </table>`;
+    const group = parseResults(html, "1").groups[0];
+    expect(group).toMatchObject({ round: "Séries", category: "C13", date: "2026-11-21" });
+    expect(group?.results[0]).toMatchObject({
+      rank: 1,
+      timeCs: 6607,
+      swimmer: { iuf: null, lastName: "NAGEUR", firstName: "Alix", birthYear: 1941 },
+    });
+  });
+});

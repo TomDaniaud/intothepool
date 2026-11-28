@@ -84,3 +84,28 @@ describe("parseStructures", () => {
     });
   });
 });
+
+describe("parseParticipants — anomalies de la source", () => {
+  const row = (iuf: string, name: string) =>
+    `<li class="survol"><div class="nageur"><a href="startlist.php?competition=1&iuf=${iuf}">${name}</a></div>` +
+    `<div class="naissance"></div><div class="nationalite"></div><div class="structure"></div></li>`;
+
+  it("ignore une ligne vide publiée par LiveFFN (ni IUF ni nom)", () => {
+    const html = `<ul id="myList">${row("123", "NAGEUR Alix")}${row("", "")}</ul>`;
+    expect(parseParticipants(html)).toHaveLength(1);
+  });
+
+  it("signale une page où aucune ligne n'est lisible", () => {
+    const html = `<ul id="myList">${row("", "")}${row("", "")}</ul>`;
+    expect(() => parseParticipants(html)).toThrow(
+      expect.objectContaining({ code: "SOURCE_CHANGED" }),
+    );
+  });
+
+  it("reste strict sur un nom sans IUF", () => {
+    const html = `<ul id="myList">${row("", "NAGEUR Alix")}</ul>`;
+    expect(() => parseParticipants(html)).toThrow(
+      expect.objectContaining({ code: "SOURCE_CHANGED" }),
+    );
+  });
+});

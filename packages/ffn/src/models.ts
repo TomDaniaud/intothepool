@@ -186,7 +186,14 @@ export const SplitSchema = z.object({
 });
 
 export const ResultSwimmerSchema = z.object({
-  iuf: z.string().regex(/^-?\d+$/),
+  /**
+   * IUF du nageur. Absent sur certaines compétitions (ex. Maîtres : LiveFFN ne publie
+   * pas l'IUF dans les résultats) : rapprocher alors via nom, année et club.
+   */
+  iuf: z
+    .string()
+    .regex(/^-?\d+$/)
+    .nullable(),
   lastName: z.string(),
   firstName: z.string(),
   birthYear: z.number().int().nullable(),
