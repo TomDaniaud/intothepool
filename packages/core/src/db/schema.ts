@@ -280,3 +280,24 @@ export const splits = pgTable(
   },
   (t) => [primaryKey({ columns: [t.resultId, t.distance] })],
 );
+
+// ---------------------------------------------------------------------------
+// Limitation de débit des routes publiques
+// ---------------------------------------------------------------------------
+
+/**
+ * Compteurs par visiteur et par fenêtre de temps. La clé contient une empreinte
+ * de l'IP (hachée et salée), jamais l'IP en clair. Lignes purgées après un jour.
+ */
+export const rateLimits = pgTable(
+  "rate_limits",
+  {
+    key: text("key").notNull(),
+    windowStart: timestamp("window_start", { withTimezone: true }).notNull(),
+    count: integer("count").notNull().default(1),
+  },
+  (t) => [
+    primaryKey({ columns: [t.key, t.windowStart] }),
+    index("rate_limits_window").on(t.windowStart),
+  ],
+);

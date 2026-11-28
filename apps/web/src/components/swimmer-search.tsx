@@ -17,7 +17,7 @@ export function SwimmerSearch() {
   const inputId = useId();
   const [query, setQuery] = useState("");
   const [hits, setHits] = useState<Hit[]>([]);
-  const [state, setState] = useState<"idle" | "loading" | "done" | "error">("idle");
+  const [state, setState] = useState<"idle" | "loading" | "done" | "error" | "limited">("idle");
 
   useEffect(() => {
     const q = query.trim();
@@ -33,6 +33,11 @@ export function SwimmerSearch() {
         const res = await fetch(`/api/swimmers/search?q=${encodeURIComponent(q)}`, {
           signal: controller.signal,
         });
+        if (res.status === 429) {
+          setHits([]);
+          setState("limited");
+          return;
+        }
         if (!res.ok) throw new Error(String(res.status));
         setHits(((await res.json()) as { hits: Hit[] }).hits);
         setState("done");
@@ -66,6 +71,11 @@ export function SwimmerSearch() {
         )}
         {state === "error" && (
           <p className="text-sm text-red-600">La recherche est momentanément indisponible.</p>
+        )}
+        {state === "limited" && (
+          <p className="text-sm text-amber-800">
+            Beaucoup de recherches d'affilée : patientez une minute avant de réessayer.
+          </p>
         )}
         {state === "done" && hits.length === 0 && (
           <p className="text-sm text-neutral-500">

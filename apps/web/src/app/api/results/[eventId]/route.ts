@@ -1,6 +1,7 @@
 import { getEventResultsRef, roundKey } from "@intothepool/core";
 import { isFfnError } from "@intothepool/ffn";
 import { type LiveRoundResults, slimResult } from "@/lib/live-results";
+import { rateLimit } from "@/lib/rate-limit";
 import { getDb, getFfn } from "@/lib/server";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -14,9 +15,12 @@ const notYet = () =>
  * Résultats d'un tour d'une compétition en cours, lus sur LiveFFN.
  * Une réponse par tour, partagée par tous les nageurs via le cache CDN (2 min).
  */
-export async function GET(_request: Request, { params }: { params: Promise<{ eventId: string }> }) {
+export async function GET(request: Request, { params }: { params: Promise<{ eventId: string }> }) {
   const { eventId } = await params;
   if (!UUID.test(eventId)) return Response.json({ error: "not_found" }, { status: 404 });
+
+  const limited = await rateLimit(request, "live");
+  if (limited) return limited;
 
   const event = await getEventResultsRef(getDb(), eventId);
   if (!event) return Response.json({ error: "not_found" }, { status: 404 });
