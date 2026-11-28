@@ -4,7 +4,7 @@
   "type": "module",
   "packageManager": "pnpm@10.26.0",
   "engines": {
-    "node": ">=22.12"
+    "node": "24.x"
   },
   "scripts": {
     "dev": "pnpm --filter @intothepool/web dev",
