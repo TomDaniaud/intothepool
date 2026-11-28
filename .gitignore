@@ -47,3 +47,6 @@ next-env.d.ts
 **/coverage
 
 !.env.example
+
+# fixtures brutes (données personnelles réelles, jamais commitées)
+**/test/fixtures/.raw/
