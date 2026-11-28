@@ -25,9 +25,16 @@ export function createQueue({ concurrency, minIntervalMs }: QueueOptions) {
       // La place est transmise directement par release() : active ne bouge pas.
       await new Promise<void>((resolve) => waiting.push(resolve));
     }
-    const wait = lastStart + minIntervalMs - Date.now();
-    lastStart = Math.max(Date.now(), lastStart + minIntervalMs);
-    if (wait > 0) await sleep(wait);
+    // On mesure l'écart réel au réveil (et non un créneau réservé d'avance) : si le processus
+    // était occupé, plusieurs minuteries peuvent expirer ensemble sans produire de rafale.
+    for (
+      let wait = lastStart + minIntervalMs - Date.now();
+      wait > 0;
+      wait = lastStart + minIntervalMs - Date.now()
+    ) {
+      await sleep(wait);
+    }
+    lastStart = Date.now();
   }
 
   function release(): void {
@@ -39,6 +46,9 @@ export function createQueue({ concurrency, minIntervalMs }: QueueOptions) {
   return {
     async run<T>(task: () => Promise<T>): Promise<T> {
       await acquire();
+      // Heure réelle de départ : si le processus a été bloqué entre l'attribution de la place
+      // et ce point, les suivants se calent sur ce départ effectif, pas sur l'attribution
+      lastStart = Date.now();
       try {
         return await task();
       } finally {

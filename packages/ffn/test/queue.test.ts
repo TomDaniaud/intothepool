@@ -43,3 +43,20 @@ describe("createQueue", () => {
     await expect(queue.run(async () => "ok")).resolves.toBe("ok");
   });
 });
+
+describe("createQueue — processus occupé", () => {
+  it("garde l'écart réel même si la boucle d'événements a été bloquée", async () => {
+    const queue = createQueue({ concurrency: 5, minIntervalMs: 30 });
+    const starts: number[] = [];
+    const tasks = Array.from({ length: 3 }, () => queue.run(async () => starts.push(Date.now())));
+    // Bloque la boucle 100 ms : toutes les minuteries expirent pendant ce temps
+    const until = Date.now() + 100;
+    while (Date.now() < until) {
+      // attente active volontaire
+    }
+    await Promise.all(tasks);
+    const [a = 0, b = 0, c = 0] = starts;
+    expect(b - a).toBeGreaterThanOrEqual(29);
+    expect(c - b).toBeGreaterThanOrEqual(29);
+  });
+});

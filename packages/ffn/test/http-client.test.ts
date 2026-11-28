@@ -105,3 +105,33 @@ describe("disjoncteur après un refus d'accès", () => {
     await expect(http.getText("https://x/b")).resolves.toBe("de retour");
   });
 });
+
+describe("décodage selon le charset", () => {
+  it("décode une réponse ISO-8859-1 sans corrompre les accents", async () => {
+    const latin1 = Uint8Array.from([0x47, 0xc9, 0x4e, 0x45, 0x53]); // "GÉNES" en ISO-8859-1
+    const fetchImpl = vi.fn(
+      async () =>
+        new Response(latin1, { headers: { "content-type": "text/html; charset=iso-8859-1" } }),
+    );
+    const http = client(fetchImpl as unknown as typeof fetch);
+    await expect(http.getText("https://x/a")).resolves.toBe("GÉNES");
+  });
+
+  it("UTF-8 par défaut, octets invalides remplacés", async () => {
+    const bytes = Uint8Array.from([0x4d, 0x4f, 0x52, 0x45, 0x4c, 0x20, 0xc3, 0x2e]); // "MOREL " + octet tronqué
+    const fetchImpl = vi.fn(
+      async () => new Response(bytes, { headers: { "content-type": "text/html" } }),
+    );
+    const http = client(fetchImpl as unknown as typeof fetch);
+    await expect(http.getText("https://x/a")).resolves.toBe("MOREL �.");
+  });
+
+  it("charset inconnu : repli en UTF-8", async () => {
+    const fetchImpl = vi.fn(
+      async () =>
+        new Response("été", { headers: { "content-type": "text/html; charset=x-inconnu" } }),
+    );
+    const http = client(fetchImpl as unknown as typeof fetch);
+    await expect(http.getText("https://x/a")).resolves.toBe("été");
+  });
+});
