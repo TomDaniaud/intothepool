@@ -4,6 +4,7 @@ import {
   type EventSummary,
   laterRounds,
   matchEntryToEvent,
+  medalRounds,
   roundsForQualification,
 } from "../src/events";
 
@@ -124,5 +125,53 @@ describe("enchaînement des tours", () => {
 
   it("pas de qualification", () => {
     expect(roundsForQualification(series, list, null, 15)).toEqual([]);
+  });
+});
+
+describe("medalRounds", () => {
+  const ids = (list: EventSummary[]) => medalRounds(list).map((e) => e.id);
+
+  it("garde les finales A et écarte les séries qualificatives, finales B et hors-concours", () => {
+    const list = [
+      ev("series", "100 Brasse Messieurs Séries", "2026-11-27T09:40:00Z"),
+      ev("fa", "100 Brasse Messieurs Finale A", "2026-11-27T16:00:00Z", { round: "Finale A" }),
+      ev("fb", "100 Brasse Messieurs Finale B Juniors", "2026-11-27T15:50:00Z", {
+        round: "Finale B",
+        category: "Juniors",
+      }),
+      ev("hc", "100 Brasse Messieurs - Hors-Concours", "2026-11-27T09:40:00Z", {
+        round: "Hors-Concours",
+      }),
+    ];
+    expect(ids(list)).toEqual(["fa"]);
+  });
+
+  it("compte une finale directe et chaque catégorie d'interclubs", () => {
+    const list = [
+      ev("direct", "100 Brasse Messieurs Séries", "2026-11-27T09:40:00Z"),
+      ev("c1", "100 Brasse Dames Séries C1", "2026-11-27T10:00:00Z", {
+        gender: "F",
+        category: "C1",
+      }),
+      ev("c2", "100 Brasse Dames Séries C2", "2026-11-27T10:10:00Z", {
+        gender: "F",
+        category: "C2",
+      }),
+    ];
+    expect(ids(list)).toEqual(["direct", "c1", "c2"]);
+  });
+
+  it("préfère la série finale aux premières séries d'un 800 m", () => {
+    const base = { distance: 800, stroke: "NL" };
+    const slow = ev("slow", "800 NL Premières séries", "2026-11-27T09:00:00Z", {
+      ...base,
+      round: "Premières séries",
+    });
+    const fast = ev("fast", "800 NL Série finale", "2026-11-27T17:00:00Z", {
+      ...base,
+      round: "Série finale",
+    });
+    expect(ids([slow, fast])).toEqual(["fast"]);
+    expect(ids([slow])).toEqual(["slow"]);
   });
 });

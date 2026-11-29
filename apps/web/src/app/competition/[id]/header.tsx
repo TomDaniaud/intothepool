@@ -4,14 +4,14 @@ import { formatShortRange } from "@/lib/format";
 
 type Competition = NonNullable<Awaited<ReturnType<typeof getCompetition>>>;
 
-/** En-tête commun aux pages d'une compétition, avec le choix Programme / Nageurs */
+/** En-tête commun aux pages d'une compétition, avec le choix Programme / Nageurs / Médailles */
 export function CompetitionHeader({
   competition,
   view,
   swimmers,
 }: {
   competition: Competition;
-  view: "programme" | "nageurs";
+  view: "programme" | "nageurs" | "medailles";
   swimmers: number;
 }) {
   const base = `/competition/${competition.id}`;
@@ -29,6 +29,10 @@ export function CompetitionHeader({
                 label: `Nageurs${swimmers ? ` (${swimmers})` : ""}`,
                 active: view === "nageurs",
               },
+              // Les podiums ne sont en base qu'une fois la compétition archivée
+              ...(competition.status === "frozen"
+                ? [{ href: `${base}/medailles`, label: "Médailles", active: view === "medailles" }]
+                : []),
             ]}
           />
         </div>

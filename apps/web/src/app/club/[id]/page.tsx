@@ -1,21 +1,41 @@
 import { getClub, listClubCompetitions, listClubSwimmers, todayInParis } from "@intothepool/core";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { SwimmerFilter } from "@/components/swimmer-filter";
-import { CompetitionRow, LiveBand, PageHeader, SectionTitle } from "@/components/ui";
+import { CompetitionRow, LiveBand, Notice, SectionTitle } from "@/components/ui";
 import { formatShortRange } from "@/lib/format";
 import { getDb } from "@/lib/server";
+import { absoluteUrl, JsonLd } from "@/lib/site";
+import { ClubHeader, clubIdFrom } from "./header";
 
 export const revalidate = 600;
 export function generateStaticParams() {
   return [];
 }
-// La liste des nageurs nomme des mineurs : pas d'indexation
-export const metadata: Metadata = { robots: { index: false, follow: false } };
+
+// Les compétitions du club ne nomment personne : page indexable (pas la liste des nageurs)
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+  const id = clubIdFrom((await params).id);
+  const club = id ? await getClub(getDb(), id) : null;
+  if (!club) return {};
+  const description = `Compétitions de natation du club ${club.name}${
+    club.region ? ` (${club.region})` : ""
+  } : engagements, programmes et résultats.`;
+  return {
+    title: club.name,
+    description,
+    alternates: { canonical: `/club/${encodeURIComponent(club.id)}` },
+    // Les équipes étrangères n'ont qu'une page de passage
+    ...(club.kind === "club" ? {} : { robots: { index: false, follow: true } }),
+  };
+}
 
 export default async function ClubPage({ params }: { params: Promise<{ id: string }> }) {
-  const id = decodeURIComponent((await params).id);
-  if (!/^[\w:.-]{1,64}$/.test(id)) notFound();
+  const id = clubIdFrom((await params).id);
+  if (!id) notFound();
   const db = getDb();
   const club = await getClub(db, id);
   if (!club) notFound();
@@ -45,18 +65,17 @@ export default async function ClubPage({ params }: { params: Promise<{ id: strin
 
   return (
     <main>
-      <PageHeader back={{ href: "/", label: "Accueil" }}>
-        <span className="eyebrow text-on-ink-muted">Club</span>
-        <h1 className="display-l uppercase">{club.name}</h1>
-        <p className="pb-2 text-[15px] text-on-ink-secondary">
-          {[
-            club.region,
-            `${swimmers.length} nageur${swimmers.length > 1 ? "s" : ""} référencé${swimmers.length > 1 ? "s" : ""}`,
-          ]
-            .filter(Boolean)
-            .join(" · ")}
-        </p>
-      </PageHeader>
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@type": "SportsOrganization",
+          name: club.name,
+          sport: "Natation",
+          url: absoluteUrl(`/club/${encodeURIComponent(club.id)}`),
+          ...(club.region ? { areaServed: club.region } : {}),
+        }}
+      />
+      <ClubHeader club={club} view="competitions" swimmers={swimmers.length} />
 
       {live.length > 0 && (
         <section className="flex flex-col gap-0.5 pt-0.5">
@@ -76,18 +95,9 @@ export default async function ClubPage({ params }: { params: Promise<{ id: strin
           <div className="flex flex-col gap-0.5">{past.map(row)}</div>
         </section>
       )}
-      <section>
-        <SectionTitle>Nageurs</SectionTitle>
-        <SwimmerFilter
-          label="Filtrer par nom"
-          placeholder="Ex. Martin"
-          swimmers={swimmers.map((s) => ({
-            iuf: s.iuf,
-            name: `${s.lastName} ${s.firstName}`,
-            meta: s.birthYear ? String(s.birthYear) : "",
-          }))}
-        />
-      </section>
+      {competitions.length === 0 && (
+        <Notice>Aucune compétition de ce club n'est encore référencée.</Notice>
+      )}
     </main>
   );
 }

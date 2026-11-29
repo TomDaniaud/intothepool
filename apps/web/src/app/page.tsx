@@ -1,6 +1,6 @@
 import { type CompetitionPhase, listUpcomingCompetitions, todayInParis } from "@intothepool/core";
 import { FollowedLive } from "@/components/followed-live";
-import { SwimmerSearch } from "@/components/swimmer-search";
+import { SiteSearch } from "@/components/site-search";
 import { CompetitionTile, SectionTitle } from "@/components/ui";
 import { formatShortRange } from "@/lib/format";
 import { getDb } from "@/lib/server";
@@ -38,7 +38,7 @@ export default async function Home() {
           <br />
           aujourd'hui ?
         </h1>
-        <SwimmerSearch />
+        <SiteSearch />
       </header>
 
       <FollowedLive today={todayInParis()} />

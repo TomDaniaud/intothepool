@@ -4,6 +4,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { ServiceWorkerRegister } from "@/components/sw-register";
 import { TopNav } from "@/components/top-nav";
+import { SITE_URL } from "@/lib/site";
 import "./globals.css";
 
 const barlow = Barlow({
@@ -20,6 +21,7 @@ const barlowCondensed = Barlow_Condensed({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: { default: "Intothepool", template: "%s · Intothepool" },
   description:
     "Engagements, séries et résultats de natation, à partir des données publiques de la FFN.",
@@ -51,7 +53,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
               className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm font-semibold"
             >
               <Link href="/#recherche" className="text-on-ink">
-                Rechercher un nageur
+                Rechercher
               </Link>
               <Link href="/mes-nageurs" className="text-on-ink">
                 Mes nageurs

@@ -38,6 +38,16 @@ export {
   type ProgressionPoint,
 } from "./analysis/progression";
 export {
+  type ClubMedals,
+  type ClubSearchHit,
+  type CompetitionSearchHit,
+  getCompetitionMedals,
+  listSitemapEntries,
+  searchClubs,
+  searchCompetitions,
+  tallyMedals,
+} from "./catalog";
+export {
   type EntryToMatch,
   type EventSummary,
   getCompetitionEvents,
@@ -45,6 +55,7 @@ export {
   getEventResultsRef,
   laterRounds,
   matchEntryToEvent,
+  medalRounds,
   roundsForQualification,
   sameRaceSameDay,
 } from "./events";
