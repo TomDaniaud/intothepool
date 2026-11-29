@@ -7,6 +7,15 @@ export {
   type Viewer,
 } from "./access";
 export {
+  type AccountStats,
+  getAccountStats,
+  getIndexStats,
+  type IndexStats,
+  listRecentSyncRuns,
+  type SyncRunSummary,
+  summarizeSyncRun,
+} from "./admin";
+export {
   computeProgression,
   type EventProgression,
   type PerformanceInput,
