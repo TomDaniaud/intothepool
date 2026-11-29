@@ -10,19 +10,11 @@ import {
 import { isFfnError, liveffnUrls, type SwimmerEntry } from "@intothepool/ffn";
 import { laterRounds, parseRound, sameRaceSameDay } from "@intothepool/ffn/pure";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { RaceCard, type RoundData, type SwimmerRef } from "@/components/race-card";
-import {
-  accord,
-  displayName,
-  formatClock,
-  formatDateRange,
-  formatDay,
-  formatTime,
-  levelLabel,
-  statusLabel,
-} from "@/lib/format";
+import { Timeline, type TimelineItem, waitLabel } from "@/components/timeline";
+import { LevelChip, LiveBand, levelStyle, Notice, PageHeader, Tile, Tiles } from "@/components/ui";
+import { accord, formatClock, formatShortRange, formatTime, statusLabel } from "@/lib/format";
 import { getDb, getFfn } from "@/lib/server";
 
 // Engagements en direct : la page est régénérée au plus toutes les 2 minutes (cache CDN)
@@ -48,46 +40,92 @@ export default async function SwimmerCompetitionPage({ params }: { params: Param
   if (!swimmer || !competition) notFound();
 
   const results = await getSwimmerResults(db, iuf, competitionId);
+  const level = levelStyle(competition.level);
+  const swimmerRef: SwimmerRef = {
+    iuf,
+    lastName: swimmer.lastName,
+    firstName: swimmer.firstName,
+    birthYear: swimmer.birthYear,
+  };
+  const archived = results.length > 0 || competition.status === "frozen";
+  const live = archived
+    ? null
+    : await loadLive(
+        competitionId,
+        swimmerRef,
+        Number(competition.startDate.slice(0, 4)),
+        competition.level,
+      );
+  const now = new Date();
+  const next = live?.ok ? live.items.find((i) => i.state === "next") : undefined;
 
   return (
-    <main className="flex flex-col gap-6">
-      <nav className="text-sm">
-        <Link href={`/nageur/${iuf}`} className="text-sky-700 hover:underline">
-          ← {displayName(swimmer.lastName, swimmer.firstName)}
-        </Link>
-      </nav>
-      <section>
-        <h1 className="text-2xl font-semibold tracking-tight">
-          {competition.location ?? competition.name}
-        </h1>
-        <p className="text-neutral-600">{competition.name}</p>
-        <p className="mt-1 text-sm text-neutral-500">
-          {levelLabel[competition.level]} ·{" "}
-          {competition.poolSize ? `bassin de ${competition.poolSize} m · ` : ""}
-          {formatDateRange(competition.startDate, competition.endDate)}
+    <main>
+      <PageHeader
+        back={{ href: `/nageur/${iuf}`, label: displayName(swimmer.firstName, swimmer.lastName) }}
+        aside={
+          // Page régénérée au plus toutes les 2 min : l'heure de génération est celle de la lecture
+          archived ? "résultats définitifs" : `mis à jour à ${formatClock(now)}`
+        }
+        tiles={
+          next?.nextTiles ? (
+            <div className="flex flex-col gap-0.5">
+              <div className="text-ink">
+                <LiveBand>Prochaine course</LiveBand>
+              </div>
+              <Tiles columns="1fr 1fr 1fr">
+                <Tile
+                  bigClassName="display-m text-[28px]"
+                  className={level.solid}
+                  big={next.nextTiles.race}
+                  small={next.nextTiles.round}
+                  smallClassName=""
+                />
+                <Tile
+                  bigClassName="display-m text-[28px]"
+                  className="bg-ink-raised"
+                  big={next.nextTiles.entry}
+                  small={next.nextTiles.lane}
+                />
+                <Tile
+                  bigClassName="display-m text-[28px]"
+                  className="bg-ink-raised-3"
+                  big={next.nextTiles.at}
+                  small={next.startsAt ? waitLabel(next.startsAt, now) : undefined}
+                />
+              </Tiles>
+            </div>
+          ) : undefined
+        }
+      >
+        <LevelChip level={competition.level} />
+        <h1 className="display-l mt-1 uppercase">{competition.location ?? competition.name}</h1>
+        <p className="text-[15px] text-on-ink-secondary">
+          {[
+            competition.name,
+            competition.poolSize ? `${competition.poolSize} m` : null,
+            formatShortRange(competition.startDate, competition.endDate),
+          ]
+            .filter(Boolean)
+            .join(" · ")}
         </p>
-      </section>
+      </PageHeader>
 
-      {results.length > 0 ? (
-        <Results results={results} />
-      ) : competition.status === "frozen" ? (
-        <p className="text-neutral-600">
-          Aucun résultat enregistré pour ce nageur sur cette compétition.
-        </p>
-      ) : (
-        <LiveEntries
-          competitionId={competitionId}
-          swimmer={{
-            iuf,
-            lastName: swimmer.lastName,
-            firstName: swimmer.firstName,
-            birthYear: swimmer.birthYear,
-          }}
-          year={Number(competition.startDate.slice(0, 4))}
-        />
-      )}
+      <div className="pt-0.5">
+        {results.length > 0 ? (
+          <Timeline items={archivedItems(results)} level={level} />
+        ) : competition.status === "frozen" ? (
+          <Notice>Aucun résultat enregistré pour ce nageur sur cette compétition.</Notice>
+        ) : live && !live.ok ? (
+          <Notice tone="warning">{live.message}</Notice>
+        ) : live && live.items.length === 0 ? (
+          <Notice>Aucun engagement publié pour l'instant.</Notice>
+        ) : live ? (
+          <Timeline items={live.items} level={level} />
+        ) : null}
+      </div>
 
-      <p className="text-xs text-neutral-500">
+      <p className="px-4 pt-4 text-xs text-text-muted">
         Source :{" "}
         <a
           className="underline"
@@ -97,46 +135,54 @@ export default async function SwimmerCompetitionPage({ params }: { params: Param
         >
           fiche LiveFFN
         </a>
-        {" · "}
-        {competition.status === "frozen"
-          ? "résultats définitifs"
-          : // Page régénérée au plus toutes les 2 min : l'heure de génération est celle de la lecture
-            `mise à jour à ${formatClock(new Date())}`}
       </p>
     </main>
   );
+}
+
+/** « Léa Vernay » à partir de « VERNAY » et « Léa » */
+function displayName(firstName: string, lastName: string) {
+  const cap = (w: string) => w.toLowerCase().replace(/(^|[\s'-])\p{L}/gu, (m) => m.toUpperCase());
+  return `${cap(firstName)} ${cap(lastName)}`;
+}
+
+const STROKE_SHORT: Record<string, string> = {
+  NL: "NL",
+  DOS: "Dos",
+  BRASSE: "Brasse",
+  PAP: "Pap",
+  "4N": "4 N",
+};
+const STROKE_LONG: Record<string, string> = {
+  NL: "Nage libre",
+  DOS: "Dos",
+  BRASSE: "Brasse",
+  PAP: "Papillon",
+  "4N": "4 Nages",
+};
+function raceName(distance: number, stroke: string, isRelay: boolean, long: boolean) {
+  const s = (long ? STROKE_LONG : STROKE_SHORT)[stroke] ?? stroke;
+  return `${isRelay ? "Relais " : ""}${distance} ${s}`;
 }
 
 // ---------------------------------------------------------------------------
 // Résultats (compétition archivée)
 // ---------------------------------------------------------------------------
 
-function groupByDay<T>(items: T[], date: (item: T) => Date | null) {
-  const groups = new Map<string, T[]>();
-  for (const item of items) {
-    const d = date(item);
-    const key = d ? formatDay(d) : "Date inconnue";
-    groups.set(key, [...(groups.get(key) ?? []), item]);
-  }
-  return [...groups.entries()];
+function rankLine(r: SwimmerResult) {
+  if (r.horsConcours) return "hors concours";
+  if (!r.rank) return r.statusDetail ?? "";
+  return `${r.rank}${r.rank === 1 ? (r.gender === "F" ? "re" : "er") : "e"} / ${r.rankedCount}`;
 }
 
-function resultLine(r: SwimmerResult) {
-  return [
-    r.horsConcours
-      ? "hors concours"
-      : r.rank
-        ? `${r.rank}${r.rank === 1 ? "er" : "e"} / ${r.rankedCount}`
-        : null,
-    r.points ? `${r.points} pts` : null,
-    r.statusDetail,
-  ]
-    .filter(Boolean)
-    .join(" · ");
+function shownTime(r: SwimmerResult) {
+  return r.status === "OK"
+    ? formatTime(r.isRelay ? r.legTimeCs : r.timeCs)
+    : statusLabel(r.status, r.gender);
 }
 
-/** Compétition archivée : une carte par épreuve, les tours suivants (finale…) imbriqués */
-function Results({ results }: { results: SwimmerResult[] }) {
+/** Compétition archivée : une ligne par épreuve, les tours suivants (finale…) dessous */
+function archivedItems(results: SwimmerResult[]): TimelineItem[] {
   const rounds = results.map((r) => ({
     result: r,
     event: {
@@ -151,79 +197,64 @@ function Results({ results }: { results: SwimmerResult[] }) {
     },
   }));
   const nestedIds = new Set<string>();
-  const cards = rounds
-    .map((root) => {
-      if (nestedIds.has(root.event.id)) return null;
-      const later = laterRounds(
-        root.event,
-        rounds.map((x) => x.event),
-      ).map((e) => rounds.find((x) => x.event.id === e.id) as (typeof rounds)[number]);
-      for (const l of later) nestedIds.add(l.event.id);
-      return { root, later };
-    })
-    .filter((c): c is NonNullable<typeof c> => c !== null);
-
-  return (
-    <section className="flex flex-col gap-6">
-      {groupByDay(cards, (c) => c.root.result.startsAt).map(([day, items]) => (
-        <div key={day}>
-          <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-neutral-500">
-            {day}
-          </h2>
-          <ul className="flex flex-col gap-2">
-            {items.map(({ root, later }) => (
-              <li key={root.event.id} className="rounded-xl border border-neutral-200 bg-white p-3">
-                {[root, ...later].map(({ result: r }, index) => (
-                  <div
-                    key={r.eventLabel}
-                    className={index > 0 ? "mt-3 border-t border-neutral-100 pt-3" : undefined}
-                  >
-                    <div className="flex items-baseline justify-between gap-3">
-                      <p className="font-medium">
-                        {index === 0
-                          ? `${r.eventLabel.replace(/\s*-?\s*(S[ée]ries|Finale.*)$/i, "")} · `
-                          : ""}
-                        <span className={index === 0 ? "font-normal text-neutral-600" : undefined}>
-                          {r.round}
-                        </span>
-                        {r.category ? (
-                          <span className="font-normal text-neutral-600"> · {r.category}</span>
-                        ) : null}
-                        {r.relayLeg ? (
-                          <span className="text-sm font-normal text-neutral-500">
-                            {" "}
-                            · relayeur {r.relayLeg}
-                          </span>
-                        ) : null}
-                      </p>
-                      <p className="shrink-0 font-semibold tabular-nums">
-                        {r.status === "OK"
-                          ? formatTime(r.isRelay ? r.legTimeCs : r.timeCs)
-                          : statusLabel(r.status, r.gender)}
-                      </p>
-                    </div>
-                    <p className="mt-1 text-sm text-neutral-600">
-                      {[r.startsAt ? formatClock(r.startsAt) : null, resultLine(r)]
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </p>
-                    {r.splits.length > 1 && (
-                      <p className="mt-1 text-xs tabular-nums text-neutral-500">
-                        Passages :{" "}
-                        {r.splits
-                          .map((sp) => `${sp.distance} m ${formatTime(sp.cumulativeCs)}`)
-                          .join(" · ")}
-                      </p>
-                    )}
-                  </div>
-                ))}
-              </li>
+  const items: TimelineItem[] = [];
+  for (const root of rounds) {
+    if (nestedIds.has(root.event.id)) continue;
+    const later = laterRounds(
+      root.event,
+      rounds.map((x) => x.event),
+    ).map((e) => rounds.find((x) => x.event.id === e.id) as (typeof rounds)[number]);
+    for (const l of later) nestedIds.add(l.event.id);
+    const r = root.result;
+    items.push({
+      key: root.event.id,
+      startsAt: r.startsAt,
+      title: [raceName(r.distance, r.stroke, r.isRelay, true), r.round].filter(Boolean).join(" · "),
+      detail:
+        [
+          r.category,
+          r.relayLeg ? `relayeur ${r.relayLeg}` : null,
+          r.points ? `${r.points} pts` : null,
+          r.splits.length > 1
+            ? r.splits.map((sp) => `${sp.distance} m ${formatTime(sp.cumulativeCs)}`).join(" · ")
+            : null,
+        ]
+          .filter(Boolean)
+          .join(" · ") || undefined,
+      result: { big: shownTime(r), small: rankLine(r) },
+      state: "done",
+      body:
+        later.length > 0 ? (
+          <div className="flex flex-col">
+            {later.map(({ result: l }) => (
+              <div
+                key={l.eventLabel}
+                className="flex items-start justify-between gap-2.5 border-t border-line pt-2.5"
+              >
+                <div className="flex min-w-0 flex-col gap-0.5">
+                  <span className="display-xs uppercase">
+                    {[l.round, l.category].filter(Boolean).join(" · ")}
+                  </span>
+                  <span className="text-[13px] text-text-muted">
+                    {[
+                      l.startsAt ? formatClock(l.startsAt) : null,
+                      l.points ? `${l.points} pts` : null,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </span>
+                </div>
+                <div className="flex shrink-0 flex-col items-end">
+                  <span className="display-s">{shownTime(l)}</span>
+                  <span className="text-xs font-semibold text-text-secondary">{rankLine(l)}</span>
+                </div>
+              </div>
             ))}
-          </ul>
-        </div>
-      ))}
-    </section>
-  );
+          </div>
+        ) : undefined,
+    });
+  }
+  return items;
 }
 
 // ---------------------------------------------------------------------------
@@ -252,32 +283,30 @@ function toRoundData(event: CompetitionEvent, entry: SwimmerEntry | null): Round
   };
 }
 
-async function LiveEntries({
-  competitionId,
-  swimmer,
-  year,
-}: {
-  competitionId: string;
-  swimmer: SwimmerRef;
-  year: number;
-}) {
+type LiveItem = TimelineItem & {
+  nextTiles?: { race: string; round: string; entry: string; lane: string; at: string };
+};
+
+async function loadLive(
+  competitionId: string,
+  swimmer: SwimmerRef,
+  year: number,
+  level: string,
+): Promise<{ ok: true; items: LiveItem[] } | { ok: false; message: string }> {
   let entries: SwimmerEntry[];
   try {
     entries = (await getFfn().liveffn.getSwimmerEntries(competitionId, swimmer.iuf, { year }))
       .entries;
   } catch (error) {
-    const message =
-      isFfnError(error) && error.code === "COMPETITION_CLOSED"
-        ? "Les engagements ne sont pas encore publiés sur LiveFFN."
-        : "LiveFFN est momentanément indisponible. Réessayez dans quelques minutes.";
-    return (
-      <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
-        {message}
-      </p>
-    );
+    return {
+      ok: false,
+      message:
+        isFfnError(error) && error.code === "COMPETITION_CLOSED"
+          ? "Les engagements ne sont pas encore publiés sur LiveFFN."
+          : "LiveFFN est momentanément indisponible. Réessayez dans quelques minutes.",
+    };
   }
-  if (entries.length === 0)
-    return <p className="text-neutral-600">Aucun engagement publié pour l'instant.</p>;
+  if (entries.length === 0) return { ok: true, items: [] };
 
   // Tours enregistrés par la synchro (séries, finales…) avec leurs paramètres de séries
   const events = await getCompetitionEvents(getDb(), competitionId).catch(
@@ -293,7 +322,7 @@ async function LiveEntries({
     }))
     .sort((a, b) => (a.event?.startsAt?.getTime() ?? 0) - (b.event?.startsAt?.getTime() ?? 0));
 
-  // Une carte par épreuve : le premier tour ; les tours suivants des engagements s'y imbriquent
+  // Une ligne par épreuve : le premier tour ; les tours suivants des engagements s'y imbriquent
   type Card = { entry: SwimmerEntry; event: CompetitionEvent | null; nested: typeof rows };
   const cards: Card[] = [];
   for (const row of rows) {
@@ -310,66 +339,67 @@ async function LiveEntries({
     else cards.push({ ...row, nested: [] });
   }
   const age = swimmer.birthYear ? year - swimmer.birthYear : null;
+  const now = Date.now();
+  let nextFound = false;
 
-  return (
-    <section className="flex flex-col gap-6">
-      {groupByDay(cards, (c) => (c.entry.date ? new Date(`${c.entry.date}T12:00:00Z`) : null)).map(
-        ([day, items]) => (
-          <div key={day}>
-            <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-neutral-500">
-              {day}
-            </h2>
-            <ul className="flex flex-col gap-2">
-              {items.map(({ entry: e, event, nested }) => (
-                <li
-                  key={`${e.label}-${e.time}`}
-                  className="rounded-xl border border-neutral-200 bg-white p-3"
-                >
-                  <div className="flex items-baseline justify-between gap-3">
-                    <p className="font-medium">
-                      {e.label}
-                      {event?.round ? (
-                        <span className="font-normal text-neutral-600"> · {event.round}</span>
-                      ) : null}
-                      {e.relayLeg ? (
-                        <span className="text-sm font-normal text-neutral-500">
-                          {" "}
-                          · relayeur {e.relayLeg}
-                        </span>
-                      ) : null}
-                    </p>
-                    <p className="shrink-0 tabular-nums text-neutral-700">
-                      {e.time?.replace(":", "h") ?? ""}
-                    </p>
-                  </div>
-                  <p className="mt-1 text-sm text-neutral-600">
-                    {[
-                      e.heat ? `série ${e.heat}` : null,
-                      e.lane ? `couloir ${e.lane}` : null,
-                      e.entryTimeCs
-                        ? `${accord(e.race?.gender, "engagé", "engagée")} en ${formatTime(e.entryTimeCs)}`
-                        : null,
-                    ]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  </p>
-                  {event && (
-                    <RaceCard
-                      root={toRoundData(event, e)}
-                      entryRounds={nested.flatMap((n) =>
-                        n.event ? [toRoundData(n.event, n.entry)] : [],
-                      )}
-                      laterRounds={laterRounds(event, events).map((l) => toRoundData(l, null))}
-                      swimmer={swimmer}
-                      age={age}
-                    />
-                  )}
-                </li>
-              ))}
-            </ul>
-          </div>
-        ),
-      )}
-    </section>
-  );
+  const items = cards.map(({ entry: e, event, nested }): LiveItem => {
+    const startsAt = event?.startsAt ?? parisDateTime(e.date, e.time);
+    const started = startsAt !== null && startsAt.getTime() <= now;
+    let state: LiveItem["state"] = started ? "done" : "later";
+    if (!started && !nextFound) {
+      state = "next";
+      nextFound = true;
+    }
+    const engaged = e.entryTimeCs
+      ? `${accord(e.race?.gender, "engagé", "engagée")} en ${formatTime(e.entryTimeCs)}`
+      : null;
+    return {
+      key: `${e.label}-${e.date}-${e.time}`,
+      startsAt,
+      title: event
+        ? [raceName(event.distance, event.stroke, event.isRelay, true), event.round]
+            .filter(Boolean)
+            .join(" · ")
+        : e.label,
+      detail:
+        [
+          event?.category ?? null,
+          e.heat ? `série ${e.heat}` : null,
+          e.lane ? `couloir ${e.lane}` : null,
+          e.relayLeg ? `relayeur ${e.relayLeg}` : null,
+          engaged,
+        ]
+          .filter(Boolean)
+          .join(" · ") || undefined,
+      result:
+        state === "next" && startsAt
+          ? {
+              big: waitLabel(startsAt, new Date(now)).replace("dans ", ""),
+              small: "avant le départ",
+            }
+          : undefined,
+      state,
+      nextTiles:
+        state === "next" && event
+          ? {
+              race: raceName(event.distance, event.stroke, event.isRelay, false),
+              round: [event.round, event.category].filter(Boolean).join(" · "),
+              entry: e.entryTimeCs ? formatTime(e.entryTimeCs) : "—",
+              lane: e.lane ? `couloir ${e.lane}` : e.heat ? `série ${e.heat}` : "",
+              at: startsAt ? formatClock(startsAt).replace(":", "h") : "",
+            }
+          : undefined,
+      body: event ? (
+        <RaceCard
+          root={toRoundData(event, e)}
+          entryRounds={nested.flatMap((n) => (n.event ? [toRoundData(n.event, n.entry)] : []))}
+          laterRounds={laterRounds(event, events).map((l) => toRoundData(l, null))}
+          swimmer={swimmer}
+          age={age}
+          level={level}
+        />
+      ) : undefined,
+    };
+  });
+  return { ok: true, items };
 }

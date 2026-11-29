@@ -1,8 +1,9 @@
 import { listFollowedSwimmers, MAX_FOLLOWS_PER_USER, todayInParis } from "@intothepool/core";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Chevron, PageHeader } from "@/components/ui";
 import { getCurrentUser } from "@/lib/auth/server";
-import { displayName, formatDateRange } from "@/lib/format";
+import { displayName, formatShortRange } from "@/lib/format";
 import { getDb } from "@/lib/server";
 
 export const dynamic = "force-dynamic";
@@ -10,75 +11,87 @@ export const metadata: Metadata = { title: "Mes nageurs", robots: { index: false
 
 export default async function MySwimmersPage() {
   const user = await getCurrentUser();
-  if (!user) {
-    return (
-      <main className="flex flex-col gap-4">
-        <h1 className="text-2xl font-semibold tracking-tight">Mes nageurs</h1>
-        <p className="text-neutral-600">
-          <Link className="text-sky-700 underline" href="/connexion?suite=/mes-nageurs">
-            Connectez-vous
-          </Link>{" "}
-          pour retrouver les nageurs que vous suivez.
-        </p>
-      </main>
-    );
-  }
+  const swimmers = user ? await listFollowedSwimmers(getDb(), user.id, todayInParis()) : [];
+  const today = todayInParis();
 
-  const swimmers = await listFollowedSwimmers(getDb(), user.id, todayInParis());
   return (
-    <main className="flex flex-col gap-6">
-      <section>
-        <h1 className="text-2xl font-semibold tracking-tight">Mes nageurs</h1>
-        <p className="text-neutral-600">
+    <main>
+      <PageHeader>
+        <h1 className="display-l mt-1 uppercase">Mes nageurs</h1>
+        <p className="text-[15px] text-on-ink-secondary">
           Leurs prochaines compétitions, et leur progression tenue à jour chaque semaine.
         </p>
-      </section>
-      {swimmers.length === 0 ? (
-        <p className="text-neutral-600">
-          Vous ne suivez encore personne. Cherchez un nageur depuis{" "}
-          <Link className="text-sky-700 underline" href="/">
-            l'accueil
-          </Link>{" "}
-          puis cliquez sur « Suivre ».
-        </p>
+      </PageHeader>
+
+      {!user ? (
+        <div className="flex flex-col gap-3 px-4 pt-5">
+          <p className="text-[15px] text-text-secondary">
+            Connectez-vous pour retrouver les nageurs que vous suivez.
+          </p>
+          <Link
+            href="/connexion?suite=/mes-nageurs"
+            className="flex min-h-12 items-center justify-center bg-ink px-4 font-bold text-on-ink"
+          >
+            Se connecter ou créer un compte
+          </Link>
+        </div>
+      ) : swimmers.length === 0 ? (
+        <div className="flex flex-col gap-3 px-4 pt-5">
+          <p className="text-[15px] text-text-secondary">
+            Vous ne suivez encore personne. Cherchez un nageur, puis touchez « Suivre » sur sa
+            fiche.
+          </p>
+          <Link
+            href="/recherche"
+            className="flex min-h-12 items-center justify-center bg-ink px-4 font-bold text-on-ink"
+          >
+            Chercher un nageur
+          </Link>
+        </div>
       ) : (
-        <ul className="flex flex-col gap-2">
-          {swimmers.map((s) => (
-            <li key={s.iuf} className="rounded-xl border border-neutral-200 bg-white p-3">
-              <div className="flex items-baseline justify-between gap-3">
-                <Link href={`/nageur/${s.iuf}`} className="font-medium hover:underline">
-                  {displayName(s.lastName, s.firstName)}
-                </Link>
+        <ul className="flex flex-col">
+          {swimmers.map((s) => {
+            const next = s.nextCompetition;
+            const live = next ? next.startDate <= today : false;
+            return (
+              <li key={s.iuf} className="border-b border-line">
                 <Link
-                  href={`/nageur/${s.iuf}/progression`}
-                  className="shrink-0 text-sm text-sky-700 hover:underline"
+                  href={next ? `/nageur/${s.iuf}/${next.id}` : `/nageur/${s.iuf}`}
+                  className="flex items-center gap-3 px-4 py-3"
                 >
-                  Progression
+                  <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                    <span className="display-xs truncate uppercase">
+                      {displayName(s.lastName, s.firstName)}
+                    </span>
+                    <span className="truncate text-[13px] text-text-muted">
+                      {[s.birthYear, s.clubName].filter(Boolean).join(" · ")}
+                    </span>
+                    <span className="flex items-center gap-1.5 text-[13px] text-text-secondary">
+                      {live && (
+                        <span className="live-dot scale-75" role="img" aria-label="En direct" />
+                      )}
+                      {next
+                        ? `${live ? "En compétition" : "Prochaine"} : ${next.location ?? next.name}`
+                        : "Aucune compétition à venir référencée"}
+                    </span>
+                  </span>
+                  {next && (
+                    <span className="shrink-0 text-right text-[13px] font-bold">
+                      {formatShortRange(next.startDate, next.endDate)}
+                    </span>
+                  )}
+                  <Chevron />
                 </Link>
-              </div>
-              <p className="text-sm text-neutral-600">
-                {[s.birthYear, s.clubName].filter(Boolean).join(" · ")}
-              </p>
-              {s.nextCompetition ? (
-                <Link
-                  href={`/nageur/${s.iuf}/${s.nextCompetition.id}`}
-                  className="mt-1 block text-sm text-sky-800 hover:underline"
-                >
-                  Prochaine compétition : {s.nextCompetition.location ?? s.nextCompetition.name} ·{" "}
-                  {formatDateRange(s.nextCompetition.startDate, s.nextCompetition.endDate)}
-                </Link>
-              ) : (
-                <p className="mt-1 text-xs text-neutral-500">
-                  Aucune compétition à venir référencée.
-                </p>
-              )}
-            </li>
-          ))}
+              </li>
+            );
+          })}
         </ul>
       )}
-      <p className="text-xs text-neutral-500">
-        Jusqu'à {MAX_FOLLOWS_PER_USER} nageurs suivis par compte.
-      </p>
+      {user && (
+        <p className="px-4 pt-4 text-xs text-text-muted">
+          Jusqu'à {MAX_FOLLOWS_PER_USER} nageurs suivis par compte.
+        </p>
+      )}
     </main>
   );
 }

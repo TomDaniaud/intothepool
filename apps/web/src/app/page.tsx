@@ -1,6 +1,8 @@
 import { listCurrentCompetitions, todayInParis } from "@intothepool/core";
+import { liveffnUrls } from "@intothepool/ffn";
 import { SwimmerSearch } from "@/components/swimmer-search";
-import { formatDateRange, levelLabel } from "@/lib/format";
+import { CompetitionTile, SectionTitle } from "@/components/ui";
+import { formatShortRange } from "@/lib/format";
 import { getDb } from "@/lib/server";
 
 export const revalidate = 600;
@@ -16,33 +18,42 @@ async function loadCurrentCompetitions() {
 
 export default async function Home() {
   const current = await loadCurrentCompetitions();
+  // Grille de 2 colonnes : un nombre pair de tuiles, au plus 12
+  const even = current.length > 1 ? current.length - (current.length % 2) : current.length;
+  const shown = current.slice(0, Math.min(12, even));
 
   return (
-    <main className="flex flex-col gap-10">
-      <section className="flex flex-col gap-4">
-        <h1 className="text-balance text-3xl font-semibold tracking-tight">
-          Suivre un nageur en compétition
+    <main>
+      <header className="flex flex-col gap-4 bg-ink px-4 pt-4 pb-7 text-on-ink">
+        <span className="font-display text-lg font-extrabold uppercase tracking-wider">
+          Intothepool
+        </span>
+        <h1 className="display-l mt-1 uppercase">
+          Qui nage
+          <br />
+          aujourd'hui ?
         </h1>
-        <p className="text-neutral-600">
-          Engagements, séries et résultats, sans compte. Tapez au moins trois lettres du nom.
-        </p>
         <SwimmerSearch />
-      </section>
+      </header>
 
-      {current.length > 0 && (
+      {shown.length > 0 && (
         <section>
-          <h2 className="mb-3 text-lg font-semibold">Compétitions en cours</h2>
-          <ul className="grid gap-2 sm:grid-cols-2">
-            {current.map((c) => (
-              <li key={c.id} className="rounded-xl border border-neutral-200 bg-white p-3">
-                <p className="font-medium">{c.location ?? c.name}</p>
-                <p className="text-sm text-neutral-600">{c.name}</p>
-                <p className="mt-1 text-xs text-neutral-500">
-                  {levelLabel[c.level]} · {formatDateRange(c.startDate, c.endDate)}
-                </p>
-              </li>
+          <SectionTitle aside={`${current.length} compétition${current.length > 1 ? "s" : ""}`}>
+            En cours
+          </SectionTitle>
+          <div className="grid grid-cols-2 gap-0.5">
+            {shown.map((c) => (
+              <CompetitionTile
+                key={c.id}
+                href={liveffnUrls.programme(c.id)}
+                level={c.level}
+                pool={null}
+                title={c.location ?? c.name}
+                subtitle={c.name}
+                dates={formatShortRange(c.startDate, c.endDate)}
+              />
             ))}
-          </ul>
+          </div>
         </section>
       )}
     </main>

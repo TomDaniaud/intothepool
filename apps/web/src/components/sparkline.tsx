@@ -28,28 +28,15 @@ export function Sparkline({ points }: { points: Point[] }) {
   return (
     <svg
       viewBox={`0 0 ${width} ${height}`}
-      className="h-16 w-full text-sky-600"
+      className="h-16 w-full text-ink"
       role="img"
       aria-label={`Évolution des temps, de ${formatTime(times[0])} à ${formatTime(times.at(-1))}, record ${formatTime(min)}`}
     >
-      <path
-        d={path}
-        fill="none"
-        stroke="currentColor"
-        strokeWidth={1.5}
-        strokeLinejoin="round"
-        opacity={0.5}
-      />
+      <path d={path} fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinejoin="round" />
       {points
         .filter((p) => p.personalBest)
         .map((p) => (
-          <circle
-            key={`${p.date}-${p.timeCs}`}
-            cx={x(p)}
-            cy={y(p)}
-            r={2.5}
-            className="fill-emerald-600"
-          >
+          <circle key={`${p.date}-${p.timeCs}`} cx={x(p)} cy={y(p)} r={2.5} className="fill-ink">
             {/* Un seul nœud texte : <title> n'accepte pas plusieurs enfants sans décalage d'hydratation */}
             <title>{`Record ${formatTime(p.timeCs)} le ${p.date}`}</title>
           </circle>

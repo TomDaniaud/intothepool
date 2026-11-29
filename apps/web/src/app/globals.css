@@ -1,1 +1,160 @@
 @import "tailwindcss";
+/* Sources explicites : la détection automatique ignore les dossiers de routes à crochets ([iuf]) */
+@source "../app";
+@source "../components";
+
+/*
+ * Design System Intothepool — tokens (source : artifact « Intothepool — Design System »).
+ * Les classes Tailwind en découlent : bg-ink, text-on-ink-secondary, bg-level-reg…
+ */
+@theme {
+  --color-ink: #0e1f33;
+  --color-ink-raised: #17304d;
+  --color-ink-raised-2: #1d3a5c;
+  --color-ink-raised-3: #22406a;
+  --color-on-ink: #ffffff;
+  --color-on-ink-secondary: #c9d6e5;
+  --color-on-ink-muted: #9fb4cc;
+  --color-live: #9fb4cc;
+
+  --color-surface: #ffffff;
+  --color-surface-sunken: #f5f7fa;
+  --color-tile: #f1f4f7;
+  --color-tile-strong: #e3e9f0;
+  --color-tile-soft: #eef2f6;
+
+  --color-text-secondary: #3d4e62;
+  --color-text-muted: #5b6b7d;
+  /* Foncé par rapport à la maquette (#8a99a8) pour atteindre 3:1 en gros caractères */
+  --color-text-disabled: #7a8999;
+  --color-line: #e3e9f0;
+  --color-line-strong: #c5d0db;
+
+  --color-level-dep: #00bfb3;
+  --color-on-level-dep: #0e1f33;
+  --color-level-dep-tint: #ddf6f3;
+  --color-level-reg: #1f5bff;
+  --color-on-level-reg: #ffffff;
+  --color-level-reg-tint: #e5ecff;
+  --color-level-nat: #6a3df0;
+  --color-on-level-nat: #ffffff;
+  --color-level-nat-tint: #eee8ff;
+  --color-level-int: #f5b700;
+  --color-on-level-int: #0e1f33;
+  --color-level-int-tint: #fff4cc;
+
+  --color-danger: #b42318;
+
+  --font-display: var(--font-barlow-condensed), "Arial Narrow", system-ui, sans-serif;
+  --font-body: var(--font-barlow), system-ui, -apple-system, sans-serif;
+}
+
+/* Styles de texte du Design System (capitales ajoutées là où l'écran le demande) */
+@utility display-xl {
+  font-family: var(--font-display);
+  font-size: 48px;
+  line-height: 0.9;
+  font-weight: 800;
+}
+@utility display-l {
+  font-family: var(--font-display);
+  font-size: 42px;
+  line-height: 0.92;
+  font-weight: 800;
+}
+@utility display-m {
+  font-family: var(--font-display);
+  font-size: 32px;
+  line-height: 1;
+  font-weight: 800;
+}
+@utility display-s {
+  font-family: var(--font-display);
+  font-size: 26px;
+  line-height: 1;
+  font-weight: 800;
+}
+@utility display-xs {
+  font-family: var(--font-display);
+  font-size: 21px;
+  line-height: 1.05;
+  font-weight: 800;
+}
+@utility label-band {
+  font-family: var(--font-display);
+  font-size: 17px;
+  line-height: 1.2;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+@utility label-tab {
+  font-family: var(--font-display);
+  font-size: 13px;
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+@utility eyebrow {
+  font-size: 12px;
+  line-height: 1.2;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* Point « en direct » : un point plein et son anneau qui pulse */
+@keyframes itp-live {
+  0% {
+    transform: scale(1);
+    opacity: 0.7;
+  }
+  70%,
+  100% {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+}
+@utility live-dot {
+  position: relative;
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  flex: none;
+  &::before,
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: var(--color-ink);
+  }
+  &::before {
+    animation: itp-live 1.6s ease-out infinite;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    &::before {
+      animation: none;
+      opacity: 0;
+    }
+  }
+}
+
+@layer base {
+  html {
+    font-family: var(--font-body);
+    font-variant-numeric: tabular-nums;
+    color: var(--color-ink);
+    background: var(--color-surface);
+  }
+  /* Focus clavier visible partout, contour plein de 3 px */
+  :focus-visible {
+    outline: 3px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+  .bg-ink :focus-visible,
+  .bg-ink-raised :focus-visible {
+    outline-color: var(--color-on-ink);
+  }
+}

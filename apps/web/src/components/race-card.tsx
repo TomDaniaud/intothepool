@@ -9,6 +9,7 @@ import {
   roundsForQualification,
 } from "@intothepool/ffn/pure";
 import { useEffect, useMemo, useState } from "react";
+import { type LevelStyle, levelStyle } from "@/components/ui";
 import { accord, formatTime, statusLabel } from "@/lib/format";
 import type { LiveResult, LiveRoundResults } from "@/lib/live-results";
 
@@ -47,6 +48,8 @@ interface CardProps {
   laterRounds: RoundData[];
   swimmer: SwimmerRef;
   age: number | null;
+  /** Niveau de la compétition (couleur du nageur suivi dans la série) */
+  level: string;
 }
 
 const toEvent = (r: RoundData): RoundEvent & { data: RoundData } => ({
@@ -68,8 +71,8 @@ const identity = (r: LiveResult) => ({
   structureName: r.structureName,
 });
 
-function ordinal(n: number) {
-  return `${n}${n === 1 ? "er" : "e"}`;
+function ordinal(n: number, gender: string) {
+  return `${n}${n === 1 ? (gender === "F" ? "re" : "er") : "e"}`;
 }
 
 /** Résultat du nageur dans un tour (individuel ou relais) */
@@ -148,6 +151,7 @@ function Chain({ round, nested, ...props }: CardProps & { round: RoundData; nest
         mine={mine}
         nested={nested}
         swimmer={props.swimmer}
+        level={levelStyle(props.level)}
       />
       {fromEntries ? (
         <Chain {...props} round={fromEntries} nested />
@@ -209,9 +213,12 @@ function QualifiedRound({
   if (!chosen) {
     const first = candidates[0];
     return (
-      <p className="mt-3 text-sm text-neutral-600">
-        {accord(first?.gender, "Qualifié", "Qualifiée")} pour la {first?.round ?? "suite"} — tour
-        exact à confirmer à la publication.
+      <p className="border-t border-line pt-2.5 text-[13px] font-bold">
+        {accord(first?.gender, "Qualifié", "Qualifiée")} pour la {first?.round ?? "suite"}
+        <span className="font-medium text-text-muted">
+          {" "}
+          — tour exact à confirmer à la publication
+        </span>
       </p>
     );
   }
@@ -224,70 +231,65 @@ function RoundBlock({
   mine,
   nested,
   swimmer,
+  level,
 }: {
   round: RoundData;
   results: LiveRoundResults | null;
   mine: ReturnType<typeof findMine>;
   nested: boolean;
   swimmer: SwimmerRef;
+  level: LevelStyle;
 }) {
   const r = mine?.result;
-  const body = (
-    <div className="flex flex-col gap-2">
+  const rank = r
+    ? r.horsConcours
+      ? "hors concours"
+      : r.rank
+        ? `${ordinal(r.rank, round.gender)} / ${results?.rankedCount ?? "?"}`
+        : null
+    : null;
+  return (
+    <div className={`flex flex-col gap-2 ${nested ? "border-t border-line pt-2.5" : ""}`}>
+      {nested && (
+        <div className="flex items-baseline justify-between gap-3">
+          <span className="display-xs uppercase">
+            {[round.round, round.category].filter(Boolean).join(" · ")}
+          </span>
+          <span className="display-xs shrink-0">{round.time?.replace(":", "h") ?? ""}</span>
+        </div>
+      )}
       {r && (
-        <div className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-950">
-          <p>
-            <span className="font-semibold tabular-nums">
+        <div className="flex flex-col gap-0.5">
+          <div className="flex items-baseline justify-between gap-3">
+            <span className="display-m">
               {r.status === "OK" ? formatTime(r.timeCs) : statusLabel(r.status, round.gender)}
             </span>
-            {mine.leg !== null && mine.legTimeCs !== null && (
-              <span className="tabular-nums">
-                {" "}
-                · relayeur {mine.leg} en {formatTime(mine.legTimeCs)}
-              </span>
-            )}
-            {[
-              r.horsConcours
-                ? "hors concours"
-                : r.rank
-                  ? `${ordinal(r.rank)} / ${results?.rankedCount ?? "?"}`
+            <span className="text-right text-[13px] font-semibold text-text-secondary">
+              {[
+                rank,
+                r.points ? `${r.points} pts` : null,
+                mine.leg !== null && mine.legTimeCs !== null
+                  ? `relayeur ${mine.leg} en ${formatTime(mine.legTimeCs)}`
                   : null,
-              r.points ? `${r.points} pts` : null,
-              r.statusDetail,
-            ]
-              .filter(Boolean)
-              .map((part) => ` · ${part}`)
-              .join("")}
-          </p>
+                r.statusDetail,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </span>
+          </div>
           {r.splits.length > 1 && mine.leg === null && (
-            <p className="mt-0.5 text-xs tabular-nums text-emerald-900/70">
+            <span className="text-xs text-text-muted">
               {r.splits.map((s) => `${s.distance} m ${formatTime(s.cumulativeCs)}`).join(" · ")}
-            </p>
+            </span>
           )}
         </div>
       )}
       {nested && !round.swum && !round.heatsPublished && (
-        <p className="text-sm text-neutral-500">Composition pas encore publiée.</p>
+        <p className="text-[13px] text-text-muted">Composition pas encore publiée.</p>
       )}
-      {round.heatsPublished && <HeatPanel round={round} results={results} swimmer={swimmer} />}
-    </div>
-  );
-
-  if (!nested) return <div className="mt-2">{body}</div>;
-  return (
-    <div className="mt-3 border-t border-neutral-100 pt-3">
-      <div className="mb-2 flex items-baseline justify-between gap-3">
-        <p className="font-medium">
-          {round.round}
-          {round.category ? (
-            <span className="font-normal text-neutral-600"> · {round.category}</span>
-          ) : null}
-        </p>
-        <p className="shrink-0 tabular-nums text-neutral-700">
-          {round.time?.replace(":", "h") ?? ""}
-        </p>
-      </div>
-      {body}
+      {round.heatsPublished && (
+        <HeatPanel round={round} results={results} swimmer={swimmer} level={level} />
+      )}
     </div>
   );
 }
@@ -331,10 +333,12 @@ function HeatPanel({
   round,
   results,
   swimmer,
+  level,
 }: {
   round: RoundData;
   results: LiveRoundResults | null;
   swimmer: SwimmerRef;
+  level: LevelStyle;
 }) {
   const [page, setPage] = useState<HeatsPage | null>(null);
   const [state, setState] = useState<"idle" | "loading" | "error">("idle");
@@ -354,14 +358,30 @@ function HeatPanel({
 
   const { heat, lane } = locate(page, round.heat, round.lane, swimmer);
   return (
-    <details onToggle={(e) => (e.currentTarget.open ? load() : undefined)}>
-      <summary className="cursor-pointer text-sm text-sky-700 hover:underline">
+    <details className="group" onToggle={(e) => (e.currentTarget.open ? load() : undefined)}>
+      <summary className="flex min-h-9 cursor-pointer list-none items-center gap-1.5 text-[15px] font-bold [&::-webkit-details-marker]:hidden">
         {round.heat !== null ? `Voir la série ${round.heat}` : "Voir la course"}
+        <svg
+          width="16"
+          height="16"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.6"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+          className="transition-transform group-open:rotate-180"
+        >
+          <path d="M6 9l6 6 6-6" />
+        </svg>
       </summary>
-      <div className="mt-2">
-        {state === "loading" && <p className="text-sm text-neutral-500">Chargement…</p>}
+      {/* La série prend toute la largeur de l'écran : on sort de la colonne de la frise
+          (102 px à gauche : marge, heure, point ; 16 px à droite) */}
+      <div className="relative mt-1 mr-[-16px] ml-[-102px] bg-surface">
+        {state === "loading" && <p className="text-[13px] text-text-muted">Chargement…</p>}
         {state === "error" && (
-          <p className="text-sm text-amber-800">LiveFFN est momentanément indisponible.</p>
+          <p className="text-[13px] text-text-secondary">LiveFFN est momentanément indisponible.</p>
         )}
         {page &&
           (heat ? (
@@ -371,9 +391,10 @@ function HeatPanel({
               results={results?.results ?? []}
               isRelay={round.isRelay}
               gender={round.gender}
+              level={level}
             />
           ) : (
-            <p className="text-sm text-neutral-500">Série introuvable.</p>
+            <p className="text-[13px] text-text-muted">Série introuvable.</p>
           ))}
       </div>
     </details>
@@ -383,31 +404,32 @@ function HeatPanel({
 type TimeMode = "entry" | "result";
 type OrderMode = "lane" | "time";
 
-function Toggle<T extends string>({
-  value,
-  options,
-  onChange,
+/** Choix en cases jointives : case active foncée, les autres claires */
+function ToggleTile({
+  active,
+  disabled,
+  onClick,
+  children,
 }: {
-  value: T;
-  options: Array<[T, string, boolean?]>;
-  onChange: (v: T) => void;
+  active: boolean;
+  disabled?: boolean;
+  onClick: () => void;
+  children: string;
 }) {
   return (
-    <div className="inline-flex rounded-full border border-neutral-200 bg-neutral-50 p-0.5 text-xs">
-      {options.map(([key, label, disabled]) => (
-        <button
-          key={key}
-          type="button"
-          disabled={disabled}
-          onClick={() => onChange(key)}
-          className={`rounded-full px-2.5 py-1 ${
-            value === key ? "bg-white font-medium text-neutral-900 shadow-sm" : "text-neutral-500"
-          } disabled:opacity-40`}
-        >
-          {label}
-        </button>
-      ))}
-    </div>
+    <button
+      type="button"
+      aria-pressed={active}
+      disabled={disabled}
+      onClick={onClick}
+      className={`min-h-11 px-1 text-[13px] disabled:opacity-40 ${
+        active
+          ? "bg-ink font-extrabold text-on-ink"
+          : "bg-tile-soft font-semibold text-text-secondary"
+      }`}
+    >
+      {children}
+    </button>
   );
 }
 
@@ -418,6 +440,7 @@ function HeatTable({
   results,
   isRelay,
   gender,
+  level,
 }: {
   heat: NonNullable<ReturnType<typeof locate>["heat"]>;
   lane: number | null;
@@ -425,6 +448,7 @@ function HeatTable({
   isRelay: boolean;
   /** Genre de l'épreuve, pour accorder les statuts */
   gender: string;
+  level: LevelStyle;
 }) {
   const hasResults = results.length > 0;
   const [time, setTime] = useState<TimeMode>(hasResults ? "result" : "entry");
@@ -448,6 +472,9 @@ function HeatTable({
       mode === "entry" ? l.entryTimeCs : result?.status === "OK" ? result.timeCs : null;
     return { lane: l, result, valueCs };
   });
+  const values = rows.flatMap((r) => (r.valueCs === null ? [] : [r.valueCs])).sort((a, b) => a - b);
+  const best = values[0] ?? null;
+  const worst = values.at(-1) ?? null;
   const sorted =
     order === "lane"
       ? rows
@@ -457,55 +484,96 @@ function HeatTable({
         );
 
   return (
-    <div className="flex flex-col gap-2">
-      <div className="flex flex-wrap gap-2">
-        <Toggle
-          value={mode}
-          onChange={setTime}
-          options={[
-            ["entry", "Engagement"],
-            ["result", "Réalisé", !hasResults],
-          ]}
-        />
-        <Toggle
-          value={order}
-          onChange={setOrder}
-          options={[
-            ["lane", "Couloir"],
-            ["time", "Classement"],
-          ]}
-        />
+    <div className="flex flex-col gap-0.5">
+      <div className="grid grid-cols-4 gap-0.5">
+        <ToggleTile
+          active={mode === "result"}
+          disabled={!hasResults}
+          onClick={() => setTime("result")}
+        >
+          Réalisé
+        </ToggleTile>
+        <ToggleTile active={mode === "entry"} onClick={() => setTime("entry")}>
+          Engagement
+        </ToggleTile>
+        <ToggleTile active={order === "lane"} onClick={() => setOrder("lane")}>
+          Couloir
+        </ToggleTile>
+        <ToggleTile active={order === "time"} onClick={() => setOrder("time")}>
+          Classement
+        </ToggleTile>
       </div>
-      <ol className="divide-y divide-neutral-100 overflow-hidden rounded-lg border border-neutral-200 text-sm">
+      <ol className="flex flex-col gap-0.5">
         {sorted.map(({ lane: l, result, valueCs }, index) => {
           const mine = l.lane === lane;
-          const position = order === "time" && valueCs !== null ? index + 1 : null;
+          const place = valueCs !== null && best !== null ? values.indexOf(valueCs) + 1 : null;
+          const gap =
+            valueCs !== null && best !== null
+              ? valueCs === best
+                ? mode === "result"
+                  ? "meilleur temps"
+                  : "meilleur engagement"
+                : `+${((valueCs - best) / 100).toFixed(2)} s`
+              : null;
+          const width =
+            valueCs !== null && best !== null && worst !== null && worst > best
+              ? 8 + Math.round(((valueCs - best) / (worst - best)) * 100)
+              : 8;
+          const stripe = index % 2 === 0;
           return (
             <li
               key={l.lane}
-              className={`flex items-center gap-3 px-3 py-2 ${mine ? "bg-sky-50 font-medium" : ""}`}
+              className={`grid grid-cols-[44px_minmax(0,1fr)_auto] ${
+                mine ? level.tint : stripe ? "bg-surface-sunken" : "bg-surface"
+              }`}
             >
-              <span className="w-6 shrink-0 text-right tabular-nums text-neutral-500">
-                {order === "lane" ? l.lane : (position ?? "–")}
+              <span
+                className={`display-s grid place-items-center ${
+                  mine ? level.solid : stripe ? "bg-tile-strong" : "bg-tile-soft"
+                }`}
+              >
+                {order === "lane" ? l.lane : (place ?? "–")}
               </span>
-              <span className="min-w-0 flex-1">
-                {l.relayMembers.length > 0 ? l.structureName : l.swimmer.name}
-                <span className="block text-xs font-normal text-neutral-500">
-                  {l.relayMembers.length > 0
-                    ? [l.swimmer, ...l.relayMembers].map((m) => m.name).join(", ")
-                    : [
-                        l.swimmer.birthYear,
-                        l.structureName,
-                        order === "time" ? `couloir ${l.lane}` : null,
-                      ]
-                        .filter(Boolean)
-                        .join(" · ")}
+              <span className="flex min-w-0 flex-col justify-center gap-1 px-3 py-2">
+                <span
+                  className={`truncate text-[15px] ${mine ? "font-extrabold" : "font-semibold"}`}
+                >
+                  {l.relayMembers.length > 0 ? l.structureName : l.swimmer.name}{" "}
+                  <span className="font-medium text-text-muted">
+                    {l.relayMembers.length > 0
+                      ? ""
+                      : `· ${[l.swimmer.birthYear, order === "time" ? `couloir ${l.lane}` : null]
+                          .filter(Boolean)
+                          .join(" · ")}`}
+                  </span>
                 </span>
+                {l.relayMembers.length > 0 ? (
+                  <span className="truncate text-xs text-text-muted">
+                    {[l.swimmer, ...l.relayMembers].map((m) => m.name).join(", ")}
+                  </span>
+                ) : gap ? (
+                  <span className="flex items-center gap-1.5">
+                    <span
+                      className={`h-1 rounded-sm ${mine ? level.fill : "bg-line-strong"}`}
+                      style={{ width }}
+                    />
+                    <span className="text-xs text-text-muted">{gap}</span>
+                  </span>
+                ) : (
+                  <span className="truncate text-xs text-text-muted">{l.structureName}</span>
+                )}
               </span>
-              <span className="shrink-0 tabular-nums">
-                {mode === "result" && result && result.status !== "OK"
-                  ? statusLabel(result.status, gender)
-                  : formatTime(valueCs)}
+              <span className="flex flex-col items-end justify-center py-2 pr-4">
+                <span className="display-s">
+                  {mode === "result" && result && result.status !== "OK"
+                    ? statusLabel(result.status, gender)
+                    : formatTime(valueCs)}
+                </span>
+                {place !== null && order === "lane" && (
+                  <span className="text-[11px] text-text-muted">
+                    {mode === "result" ? `${place}e` : `${place}e à l'engagement`}
+                  </span>
+                )}
               </span>
             </li>
           );

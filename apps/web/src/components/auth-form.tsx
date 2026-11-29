@@ -7,9 +7,9 @@ import { authClient } from "@/lib/auth/client";
 type Step = "signin" | "signup" | "verify" | "forgot" | "reset";
 
 const input =
-  "w-full rounded-xl border border-neutral-300 bg-white px-4 py-3 text-base outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-200";
+  "h-14 w-full bg-surface-sunken px-4 text-[17px] font-semibold text-ink shadow-[inset_0_-3px_0_var(--color-line-strong)] focus:shadow-[inset_0_-3px_0_var(--color-ink)]";
 const button =
-  "w-full rounded-xl bg-sky-700 px-4 py-3 font-medium text-white hover:bg-sky-800 disabled:cursor-not-allowed disabled:opacity-60";
+  "flex min-h-12 items-center justify-center bg-ink px-4 font-bold text-on-ink disabled:opacity-60";
 
 /** Messages lisibles pour les erreurs les plus courantes de Better Auth */
 function explain(error: { code?: string; message?: string; status?: number } | null): string {
@@ -117,11 +117,13 @@ export function AuthForm({ next }: { next: string }) {
 
   return (
     <form onSubmit={onSubmit} className="flex flex-col gap-4">
-      <h1 className="text-2xl font-semibold tracking-tight">{titles[step]}</h1>
-      {info && <p className="rounded-xl bg-sky-50 p-3 text-sm text-sky-900">{info}</p>}
+      <h1 className="display-l uppercase">{titles[step]}</h1>
+      {info && (
+        <p className="bg-surface-sunken px-4 py-3 text-[15px] text-text-secondary">{info}</p>
+      )}
 
       {step === "signup" && (
-        <label className="flex flex-col gap-1 text-sm font-medium text-neutral-700">
+        <label className="flex flex-col gap-1 text-sm font-bold text-text-secondary">
           Prénom (facultatif)
           <input
             className={input}
@@ -133,7 +135,7 @@ export function AuthForm({ next }: { next: string }) {
       )}
 
       {step !== "verify" && step !== "reset" && (
-        <label className="flex flex-col gap-1 text-sm font-medium text-neutral-700">
+        <label className="flex flex-col gap-1 text-sm font-bold text-text-secondary">
           E-mail
           <input
             className={input}
@@ -147,7 +149,7 @@ export function AuthForm({ next }: { next: string }) {
       )}
 
       {(step === "verify" || step === "reset") && (
-        <label className="flex flex-col gap-1 text-sm font-medium text-neutral-700">
+        <label className="flex flex-col gap-1 text-sm font-bold text-text-secondary">
           Code reçu par e-mail
           <input
             className={`${input} tracking-widest`}
@@ -161,7 +163,7 @@ export function AuthForm({ next }: { next: string }) {
       )}
 
       {(step === "signin" || step === "signup" || step === "reset") && (
-        <label className="flex flex-col gap-1 text-sm font-medium text-neutral-700">
+        <label className="flex flex-col gap-1 text-sm font-bold text-text-secondary">
           {step === "reset" ? "Nouveau mot de passe" : "Mot de passe"}
           <input
             className={input}
@@ -175,7 +177,7 @@ export function AuthForm({ next }: { next: string }) {
         </label>
       )}
 
-      {error && <p className="text-sm text-red-600">{error}</p>}
+      {error && <p className="text-[15px] font-semibold text-danger">{error}</p>}
       <button type="submit" className={button} disabled={busy}>
         {busy ? "Un instant…" : titles[step]}
       </button>
@@ -185,14 +187,14 @@ export function AuthForm({ next }: { next: string }) {
           <>
             <button
               type="button"
-              className="text-left text-sky-700 hover:underline"
+              className="min-h-9 text-left font-bold underline"
               onClick={() => setStep("signup")}
             >
               Pas encore de compte ? Créer un compte
             </button>
             <button
               type="button"
-              className="text-left text-sky-700 hover:underline"
+              className="min-h-9 text-left font-bold underline"
               onClick={() => setStep("forgot")}
             >
               Mot de passe oublié
@@ -202,7 +204,7 @@ export function AuthForm({ next }: { next: string }) {
         {step !== "signin" && (
           <button
             type="button"
-            className="text-left text-sky-700 hover:underline"
+            className="min-h-9 text-left font-bold underline"
             onClick={() => {
               setStep("signin");
               setError(null);
@@ -214,7 +216,7 @@ export function AuthForm({ next }: { next: string }) {
         {step === "verify" && (
           <button
             type="button"
-            className="text-left text-sky-700 hover:underline"
+            className="min-h-9 text-left font-bold underline"
             onClick={() =>
               run(() => sendCode("email-verification").then(() => setInfo("Nouveau code envoyé.")))
             }

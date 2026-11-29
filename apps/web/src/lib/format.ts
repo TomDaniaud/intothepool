@@ -40,6 +40,22 @@ export function formatDateRange(start: string, end: string | null): string {
     : `${formatIsoDate(start)} → ${formatIsoDate(end)}`;
 }
 
+const dayMonth = new Intl.DateTimeFormat("fr-FR", {
+  day: "numeric",
+  month: "short",
+  timeZone: "UTC",
+});
+
+/** Dates courtes sans année : « 29 nov. », « 27-29 nov. », « 30 nov.-2 déc. » */
+export function formatShortRange(start: string, end: string | null): string {
+  const a = new Date(`${start}T00:00:00Z`);
+  if (!end || end === start) return dayMonth.format(a);
+  const b = new Date(`${end}T00:00:00Z`);
+  return a.getUTCMonth() === b.getUTCMonth()
+    ? `${a.getUTCDate()}-${dayMonth.format(b)}`
+    : `${dayMonth.format(a)}-${dayMonth.format(b)}`;
+}
+
 export const levelLabel: Record<string, string> = {
   INTERNATIONAL: "International",
   NATIONAL: "National",
