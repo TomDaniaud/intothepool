@@ -1,4 +1,4 @@
-import { getEventResultsRef, roundKey } from "@intothepool/core";
+import { getArchivedEventResults, getEventResultsRef, roundKey } from "@intothepool/core";
 import { isFfnError } from "@intothepool/ffn";
 import { type LiveRoundResults, slimResult } from "@/lib/live-results";
 import { rateLimit } from "@/lib/rate-limit";
@@ -21,6 +21,14 @@ export async function GET(request: Request, { params }: { params: Promise<{ even
 
   const limited = await rateLimit(request, "live");
   if (limited) return limited;
+
+  // Compétition terminée : le classement est archivé en base, LiveFFN n'est plus sollicité
+  const archived = await getArchivedEventResults(getDb(), eventId);
+  if (archived) {
+    return Response.json(archived satisfies LiveRoundResults, {
+      headers: { "Cache-Control": "public, s-maxage=86400, stale-while-revalidate=604800" },
+    });
+  }
 
   const event = await getEventResultsRef(getDb(), eventId);
   if (!event) return Response.json({ error: "not_found" }, { status: 404 });

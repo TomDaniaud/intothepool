@@ -54,10 +54,14 @@ export {
 } from "./search";
 export {
   type CompetitionPhase,
+  getArchivedEventResults,
+  getClub,
   getCompetition,
   getSwimmer,
   getSwimmerCompetitions,
   getSwimmerResults,
+  listClubCompetitions,
+  listClubSwimmers,
   listCompetitionSwimmers,
   listCurrentCompetitions,
   listUpcomingCompetitions,
