@@ -1,0 +1,50 @@
+import type { getCompetition } from "@intothepool/core";
+import { LevelChip, PageHeader, SegmentedLinks } from "@/components/ui";
+import { formatShortRange } from "@/lib/format";
+
+type Competition = NonNullable<Awaited<ReturnType<typeof getCompetition>>>;
+
+/** En-tête commun aux pages d'une compétition, avec le choix Programme / Nageurs */
+export function CompetitionHeader({
+  competition,
+  view,
+  swimmers,
+}: {
+  competition: Competition;
+  view: "programme" | "nageurs";
+  swimmers: number;
+}) {
+  const base = `/competition/${competition.id}`;
+  return (
+    <PageHeader
+      back={{ href: "/", label: "Accueil" }}
+      aside={competition.status === "frozen" ? "résultats définitifs" : undefined}
+      tiles={
+        <div className="bg-surface pb-0.5">
+          <SegmentedLinks
+            options={[
+              { href: base, label: "Programme", active: view === "programme" },
+              {
+                href: `${base}/nageurs`,
+                label: `Nageurs${swimmers ? ` (${swimmers})` : ""}`,
+                active: view === "nageurs",
+              },
+            ]}
+          />
+        </div>
+      }
+    >
+      <LevelChip level={competition.level} />
+      <h1 className="display-l mt-1 uppercase">{competition.location ?? competition.name}</h1>
+      <p className="pb-2 text-[15px] text-on-ink-secondary">
+        {[
+          competition.name,
+          competition.poolSize ? `${competition.poolSize} m` : null,
+          formatShortRange(competition.startDate, competition.endDate),
+        ]
+          .filter(Boolean)
+          .join(" · ")}
+      </p>
+    </PageHeader>
+  );
+}

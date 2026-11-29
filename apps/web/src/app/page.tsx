@@ -1,5 +1,4 @@
 import { listCurrentCompetitions, todayInParis } from "@intothepool/core";
-import { liveffnUrls } from "@intothepool/ffn";
 import { SwimmerSearch } from "@/components/swimmer-search";
 import { CompetitionTile, SectionTitle } from "@/components/ui";
 import { formatShortRange } from "@/lib/format";
@@ -42,7 +41,7 @@ export default async function Home() {
             {shown.map((c) => (
               <CompetitionTile
                 key={c.id}
-                href={liveffnUrls.programme(c.id)}
+                href={`/competition/${c.id}`}
                 level={c.level}
                 pool={null}
                 title={c.location ?? c.name}

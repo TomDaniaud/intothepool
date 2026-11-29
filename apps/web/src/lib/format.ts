@@ -88,3 +88,22 @@ export function displayName(lastName: string, firstName: string): string {
   const last = lastName.toLowerCase().replace(/(^|[\s'-])\p{L}/gu, (m) => m.toUpperCase());
   return [firstName, last].filter(Boolean).join(" ");
 }
+
+const STROKE_LABEL: Record<string, string> = {
+  NL: "Nage libre",
+  DOS: "Dos",
+  BRASSE: "Brasse",
+  PAP: "Papillon",
+  "4N": "4 Nages",
+};
+const GENDER_LABEL: Record<string, string> = { F: "Dames", M: "Messieurs", X: "Mixtes" };
+
+/** « 200 Dos », « Relais 4×100 Nage libre Mixtes » (genre ajouté sur demande) */
+export function raceLabel(
+  race: { distance: number; stroke: string; isRelay: boolean; gender?: string },
+  withGender = false,
+): string {
+  const stroke = STROKE_LABEL[race.stroke] ?? race.stroke;
+  const gender = withGender && race.gender ? ` ${GENDER_LABEL[race.gender] ?? ""}` : "";
+  return `${race.isRelay ? "Relais " : ""}${race.distance} ${stroke}${gender}`.trim();
+}

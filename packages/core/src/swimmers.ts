@@ -103,6 +103,24 @@ export async function getSwimmerCompetitions(db: Database, iuf: string) {
     .orderBy(desc(competitions.startDate));
 }
 
+/** Nageurs engagés à une compétition (index de la synchro), par ordre alphabétique */
+export async function listCompetitionSwimmers(db: Database, competitionId: string) {
+  return db
+    .select({
+      iuf: swimmers.iuf,
+      lastName: swimmers.lastName,
+      firstName: swimmers.firstName,
+      birthYear: swimmers.birthYear,
+      gender: swimmers.gender,
+      clubName: structures.name,
+    })
+    .from(competitionSwimmers)
+    .innerJoin(swimmers, eq(swimmers.iuf, competitionSwimmers.swimmerIuf))
+    .leftJoin(structures, eq(structures.id, swimmers.structureId))
+    .where(and(eq(competitionSwimmers.competitionId, competitionId), isNull(swimmers.hiddenAt)))
+    .orderBy(asc(swimmers.lastName), asc(swimmers.firstName));
+}
+
 export async function getCompetition(db: Database, id: string) {
   const [row] = await db.select().from(competitions).where(eq(competitions.id, id));
   return row ?? null;

@@ -7,7 +7,8 @@ import {
   type Round,
   type RoundEvent,
 } from "@intothepool/ffn/pure";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { Sheet } from "@/components/sheet";
 import { type LevelStyle, levelStyle } from "@/components/ui";
 import { formatTime, statusLabel } from "@/lib/format";
 import type { LiveResult, LiveRoundResults } from "@/lib/live-results";
@@ -248,8 +249,7 @@ function HeatPanel({
 }) {
   const [page, setPage] = useState<HeatsPage | null>(null);
   const [state, setState] = useState<"idle" | "loading" | "error">("idle");
-  const dialog = useRef<HTMLDialogElement>(null);
-  const titleId = useId();
+  const [open, setOpen] = useState(false);
 
   async function load() {
     if (page || state === "loading") return;
@@ -265,14 +265,13 @@ function HeatPanel({
   }
 
   const { heat, lane } = locate(page, round.heat, round.lane, swimmer);
-  const label = round.heat !== null ? `Série ${round.heat}` : "La course";
   return (
     <>
       <button
         type="button"
         className="flex min-h-9 items-center gap-1.5 self-start text-[15px] font-bold"
         onClick={() => {
-          dialog.current?.showModal();
+          setOpen(true);
           load();
         }}
       >
@@ -291,75 +290,36 @@ function HeatPanel({
           <path d="M6 15l6-6 6 6" />
         </svg>
       </button>
-      {/* Panneau qui monte du bas et couvre 80 % de l'écran ; Échap ou le fond le ferment */}
-      <dialog
-        ref={dialog}
-        aria-labelledby={titleId}
-        onClick={(e) => {
-          if (e.target === e.currentTarget) e.currentTarget.close();
-        }}
-        onKeyDown={(e) => {
-          if (e.key === "Escape") e.currentTarget.close();
-        }}
-        className="mx-auto mt-auto mb-0 h-[80dvh] max-h-none w-full max-w-xl bg-surface p-0 text-ink backdrop:bg-ink/60 open:animate-[itp-sheet_220ms_ease-out]"
+      <Sheet
+        open={open}
+        onClose={() => setOpen(false)}
+        title={round.heat !== null ? `Série ${round.heat}` : "La course"}
+        subtitle={[round.round, round.category, round.time?.replace(":", "h")]
+          .filter(Boolean)
+          .join(" · ")}
       >
-        <div className="flex h-full flex-col">
-          <div className="flex items-center justify-between gap-3 bg-ink px-4 py-3 text-on-ink">
-            <div className="flex min-w-0 flex-col">
-              <span id={titleId} className="display-s truncate uppercase">
-                {label}
-              </span>
-              <span className="truncate text-[13px] text-on-ink-secondary">
-                {[round.round, round.category, round.time?.replace(":", "h")]
-                  .filter(Boolean)
-                  .join(" · ")}
-              </span>
-            </div>
-            <button
-              type="button"
-              aria-label="Fermer"
-              className="grid size-11 shrink-0 place-items-center bg-ink-raised"
-              onClick={() => dialog.current?.close()}
-            >
-              <svg
-                width="20"
-                height="20"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.4"
-                strokeLinecap="round"
-                aria-hidden="true"
-              >
-                <path d="M6 6l12 12M18 6L6 18" />
-              </svg>
-            </button>
-          </div>
-          <div className="flex-1 overflow-y-auto pb-[env(safe-area-inset-bottom)]">
-            {state === "loading" && (
-              <p className="px-4 py-3 text-[15px] text-text-muted">Chargement…</p>
-            )}
-            {state === "error" && (
-              <p className="px-4 py-3 text-[15px] text-text-secondary">
-                LiveFFN est momentanément indisponible.
-              </p>
-            )}
-            {page &&
-              (heat ? (
-                <HeatTable
-                  heat={heat}
-                  lane={lane}
-                  results={results?.results ?? []}
-                  isRelay={round.isRelay}
-                  gender={round.gender}
-                  level={level}
-                />
-              ) : (
-                <p className="px-4 py-3 text-[15px] text-text-muted">Série introuvable.</p>
-              ))}
-          </div>
-        </div>
-      </dialog>
+        {state === "loading" && (
+          <p className="px-4 py-3 text-[15px] text-text-muted">Chargement…</p>
+        )}
+        {state === "error" && (
+          <p className="px-4 py-3 text-[15px] text-text-secondary">
+            LiveFFN est momentanément indisponible.
+          </p>
+        )}
+        {page &&
+          (heat ? (
+            <HeatTable
+              heat={heat}
+              lane={lane}
+              results={results?.results ?? []}
+              isRelay={round.isRelay}
+              gender={round.gender}
+              level={level}
+            />
+          ) : (
+            <p className="px-4 py-3 text-[15px] text-text-muted">Série introuvable.</p>
+          ))}
+      </Sheet>
     </>
   );
 }
