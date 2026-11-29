@@ -107,12 +107,13 @@ function RunRow({ run, now }: { run: SyncRunSummary; now: number }) {
 function StatTiles({ items }: { items: Array<{ big: ReactNode; small: string }> }) {
   return (
     <Tiles columns="repeat(3, minmax(0, 1fr))">
-      {items.map((i) => (
+      {items.map((i, n) => (
         <Tile
           key={i.small}
           big={i.big}
           small={i.small}
-          className="bg-tile"
+          // Chaque rangée s'aligne sur la marge de page, pas seulement la première case
+          className={`bg-tile ${n % 3 === 0 ? "pl-4" : ""}`}
           smallClassName="text-text-secondary"
         />
       ))}
