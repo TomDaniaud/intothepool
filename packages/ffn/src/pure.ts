@@ -11,6 +11,8 @@ export {
   parseCategory,
   parseQualification,
   parseRound,
+  type PotentialRound,
+  potentialRounds,
   type QualificationTarget,
   type Round,
   type RoundEvent,

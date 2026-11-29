@@ -104,6 +104,21 @@
   text-transform: uppercase;
 }
 
+/* Panneau qui monte du bas (série) */
+@keyframes itp-sheet {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  dialog {
+    animation: none !important;
+  }
+}
+
 /* Point « en direct » : un point plein et son anneau qui pulse */
 @keyframes itp-live {
   0% {
