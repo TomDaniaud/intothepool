@@ -57,6 +57,7 @@ export {
   getSwimmer,
   getSwimmerCompetitions,
   getSwimmerResults,
+  listCompetitionSwimmers,
   listCurrentCompetitions,
   MIN_SEARCH_LENGTH,
   type SwimmerResult,

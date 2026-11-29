@@ -10,6 +10,7 @@ import {
 import { isFfnError, liveffnUrls, type SwimmerEntry } from "@intothepool/ffn";
 import { potentialRounds, sameRaceSameDay } from "@intothepool/ffn/pure";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PotentialRow } from "@/components/potential-row";
 import { RaceCard, type RoundData, type SwimmerRef } from "@/components/race-card";
@@ -135,11 +136,21 @@ export default async function SwimmerCompetitionPage({ params }: { params: Param
         ) : null}
       </div>
 
+      <Link
+        href={`/competition/${competitionId}`}
+        className="mt-2 flex items-center justify-between gap-3 border-t border-line px-4 py-3.5"
+      >
+        <span className="flex flex-col gap-0.5">
+          <span className="display-xs uppercase">Programme et engagés</span>
+          <span className="text-[13px] text-text-muted">Toutes les épreuves de la compétition</span>
+        </span>
+        <Chevron />
+      </Link>
       <a
         href={liveffnUrls.swimmerEntries(competitionId, iuf)}
         target="_blank"
         rel="noreferrer"
-        className="mt-2 flex items-center justify-between gap-3 border-y border-line px-4 py-3.5"
+        className="flex items-center justify-between gap-3 border-y border-line px-4 py-3.5"
       >
         <span className="flex flex-col gap-0.5">
           <span className="display-xs uppercase">Voir sur LiveFFN</span>
