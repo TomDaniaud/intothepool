@@ -210,7 +210,7 @@ export function EventView({
       {view === "heats" && heats
         ? rows.map((h) => (
             <section key={h.number} id={`serie-${h.number}`} className="scroll-mt-14 pt-5">
-              <h2 className="label-band bg-tile-soft px-4 pt-2.5 pb-2">Série {h.number}</h2>
+              <h2 className="display-s px-4 pb-2 uppercase">Série {h.number}</h2>
               <div className="flex flex-col gap-0.5">
                 {h.lanes.map((l, i) => (
                   <LaneLine
@@ -266,6 +266,7 @@ export function EventView({
                       r.swimmer.firstName === highlight.firstName
                     }
                     badge={r.rank ? String(r.rank) : "–"}
+                    medal={r.rank !== null && r.rank <= 3 ? MEDALS[r.rank - 1] : undefined}
                     iuf={relay ? null : r.swimmer.iuf}
                     name={
                       relay
@@ -318,8 +319,12 @@ export function EventView({
   );
 }
 
+/** Or, argent, bronze sur la case du rang */
+const MEDALS = ["bg-medal-gold", "bg-medal-silver", "bg-medal-bronze"];
+
 function LaneLine({
   tint,
+  medal,
   stripe,
   mine,
   badge,
@@ -330,6 +335,7 @@ function LaneLine({
   note,
 }: {
   tint: string;
+  medal?: string;
   stripe: boolean;
   mine: boolean;
   badge: string;
@@ -355,7 +361,7 @@ function LaneLine({
     >
       <span
         className={`display-s grid place-items-center ${
-          mine ? "bg-ink text-on-ink" : stripe ? "bg-tile-strong" : "bg-tile-soft"
+          mine ? "bg-ink text-on-ink" : medal ? medal : stripe ? "bg-tile-strong" : "bg-tile-soft"
         }`}
       >
         {badge}

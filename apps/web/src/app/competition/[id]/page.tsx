@@ -49,8 +49,10 @@ export default async function CompetitionPage({ params }: { params: Promise<{ id
 
   const rows: React.ReactNode[] = [];
   let previous: ReturnType<typeof slot> | null = null;
-  for (const e of events) {
+  for (const [i, e] of events.entries()) {
     const here = slot(e.startsAt);
+    const following = events[i + 1];
+    const next = following ? slot(following.startsAt) : null;
     if (!previous || previous.day !== here.day) {
       rows.push(
         <div
@@ -79,6 +81,8 @@ export default async function CompetitionPage({ params }: { params: Promise<{ id
         subtitle={[e.round, categoryLabel(e.category)].filter(Boolean).join(" · ")}
         badge={phase ? <PhaseBadge phase={phase} /> : undefined}
         muted={phase === null}
+        // Pas de filet juste avant le séparateur pointillé de la demi-journée
+        border={!next || next.day !== here.day || next.half === here.half}
         event={{
           id: e.id,
           swum: phase !== null,

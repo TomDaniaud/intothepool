@@ -45,6 +45,10 @@
 
   --color-danger: #b42318;
   /* Sigles d'état (texte blanc dessus, 5:1 au moins) : en cours vert, à venir bleu, fini orange */
+  /* Podium du classement (texte encre dessus) */
+  --color-medal-gold: #f2c230;
+  --color-medal-silver: #c3ccd6;
+  --color-medal-bronze: #d9965b;
   --color-signal-live: #12805c;
   --color-signal-soon: #1d4ed8;
   --color-signal-soon-tint: #dbe5fb;
