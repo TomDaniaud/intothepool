@@ -10,9 +10,14 @@ import { syncRuns } from "../db/schema";
 export const MIN_INTERVAL_BETWEEN_RUNS_MS = 45 * 60 * 1000;
 
 const HOUR_MS = 60 * 60 * 1000;
-/** Pause après un blocage : 2 h, puis doublée à chaque blocage consécutif, 12 h au plus */
-const FIRST_PAUSE_MS = 2 * HOUR_MS;
-const MAX_PAUSE_MS = 12 * HOUR_MS;
+/**
+ * Le refus de LiveFFN sanctionne le volume d'un passage, pas une adresse : le passage horaire
+ * suivant réussit d'ordinaire. Un blocage isolé n'impose donc aucune pause ; à partir de deux
+ * blocages consécutifs, 1 h, puis doublée à chaque blocage supplémentaire, 4 h au plus.
+ */
+const BLOCKS_BEFORE_PAUSE = 2;
+const FIRST_PAUSE_MS = HOUR_MS;
+const MAX_PAUSE_MS = 4 * HOUR_MS;
 
 export interface FinishedRun {
   finishedAt: Date;
@@ -31,8 +36,8 @@ export function pauseUntil(runs: FinishedRun[], now: Date = new Date()): Date | 
     consecutive++;
   }
   const last = runs[0];
-  if (consecutive === 0 || !last) return null;
-  const pause = Math.min(FIRST_PAUSE_MS * 2 ** (consecutive - 1), MAX_PAUSE_MS);
+  if (consecutive < BLOCKS_BEFORE_PAUSE || !last) return null;
+  const pause = Math.min(FIRST_PAUSE_MS * 2 ** (consecutive - BLOCKS_BEFORE_PAUSE), MAX_PAUSE_MS);
   const until = new Date(last.finishedAt.getTime() + pause);
   return until > now ? until : null;
 }
