@@ -10,6 +10,18 @@ const nextConfig: NextConfig = {
   reactCompiler: true,
   // Les paquets du workspace sont livrés en TypeScript source
   transpilePackages: ["@intothepool/core", "@intothepool/ffn"],
+  // Le service worker est relu à chaque visite : une nouvelle version s'installe aussitôt
+  async headers() {
+    return [
+      {
+        source: "/sw.js",
+        headers: [
+          { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },
+          { key: "Content-Type", value: "application/javascript; charset=utf-8" },
+        ],
+      },
+    ];
+  },
 };
 
 export default nextConfig;
