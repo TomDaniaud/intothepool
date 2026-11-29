@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { SyncAlertsSetting } from "@/components/account-settings";
+import { PushToggle } from "@/components/push-toggle";
 import { SignOutButton } from "@/components/sign-out-button";
 import { Chevron, PageHeader } from "@/components/ui";
-import { isAdmin } from "@/lib/auth/admin";
+import { getUserAccount, isAdminAccount } from "@/lib/auth/admin";
 import { getCurrentUser } from "@/lib/auth/server";
 
 export const dynamic = "force-dynamic";
@@ -10,6 +12,8 @@ export const metadata: Metadata = { title: "Compte", robots: { index: false, fol
 
 export default async function AccountPage() {
   const user = await getCurrentUser();
+  const account = await getUserAccount(user);
+  const admin = isAdminAccount(account);
   return (
     <main>
       <PageHeader>
@@ -20,10 +24,12 @@ export default async function AccountPage() {
       </PageHeader>
       {user ? (
         <nav className="flex flex-col">
+          <PushToggle />
+          {admin && account ? <SyncAlertsSetting initial={account.syncAlerts} /> : null}
           {[
             { href: "/mes-nageurs", label: "Mes nageurs" },
             { href: "/confidentialite", label: "Mentions légales et confidentialité" },
-            ...(isAdmin(user) ? [{ href: "/compte/admin", label: "Administration" }] : []),
+            ...(admin ? [{ href: "/compte/admin", label: "Administration" }] : []),
           ].map((l) => (
             <Link
               key={l.href}

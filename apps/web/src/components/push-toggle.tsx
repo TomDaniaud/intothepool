@@ -95,7 +95,7 @@ export function PushToggle() {
               ? "Sur iPhone : touchez Partager, puis « Sur l'écran d'accueil », et ouvrez l'app installée."
               : state === "denied"
                 ? "Bloquées dans les réglages du navigateur pour ce site."
-                : "Avant chaque course (série, couloir, heure) et dès le résultat."}
+                : "Pour les nageurs suivis : avant chaque course (série, couloir, heure) et dès le résultat."}
           </span>
         </span>
         {state === "on" || state === "off" || state === "busy" ? (
