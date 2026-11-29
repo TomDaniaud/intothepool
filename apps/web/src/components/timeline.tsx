@@ -56,11 +56,18 @@ export function Timeline({ items, level }: { items: TimelineItem[]; level: Level
     const here = slot(item.startsAt);
     const before = previous ? slot(previous.startsAt) : null;
     if (!before || before.day !== here.day) {
+      // Bandeau de journée : le trait de la frise le traverse, le libellé démarre à sa droite
       rows.push(
         <div
           key={`day-${item.key}`}
-          className={`flex items-baseline justify-between bg-tile-soft px-4 pt-2.5 pb-2 ${index > 0 ? "mt-1.5" : ""}`}
+          className="relative flex items-baseline justify-between gap-3 bg-tile-soft pt-2.5 pr-4 pb-2 pl-[102px]"
         >
+          {previous && (
+            <span
+              aria-hidden="true"
+              className={`absolute inset-y-0 left-[81px] w-[3px] ${segment(previous, item)}`}
+            />
+          )}
           <span className="label-band">{here.day}</span>
           <span className="text-xs font-bold text-text-secondary">{here.half}</span>
         </div>,
@@ -81,8 +88,6 @@ export function Timeline({ items, level }: { items: TimelineItem[]; level: Level
       );
     }
     const next = items[index + 1];
-    const sameDayAsPrevious = before?.day === here.day;
-    const sameDayAsNext = next ? slot(next.startsAt).day === here.day : false;
     const muted = item.state === "later";
     rows.push(
       <div
@@ -96,7 +101,7 @@ export function Timeline({ items, level }: { items: TimelineItem[]; level: Level
         </span>
         <span className="flex flex-col items-center self-stretch" aria-hidden="true">
           <span
-            className={`h-3 w-[3px] ${sameDayAsPrevious ? segment(previous, item) : "bg-transparent"}`}
+            className={`h-3 w-[3px] ${previous ? segment(previous, item) : "bg-transparent"}`}
           />
           <span
             className={`size-3.5 rounded-full border-[3px] ${
@@ -107,9 +112,7 @@ export function Timeline({ items, level }: { items: TimelineItem[]; level: Level
                   : "border-line-strong bg-surface"
             }`}
           />
-          <span
-            className={`w-[3px] flex-1 ${sameDayAsNext ? segment(item, next) : "bg-transparent"}`}
-          />
+          <span className={`w-[3px] flex-1 ${next ? segment(item, next) : "bg-transparent"}`} />
         </span>
         <div className="flex min-w-0 flex-col gap-1.5 pt-[11px] pb-3.5">
           <div className="flex items-start justify-between gap-2.5">
