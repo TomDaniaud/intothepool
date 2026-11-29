@@ -447,6 +447,8 @@ export const pushSent = pgTable(
 
 export const ACCOUNT_ROLES = ["classic", "premium", "admin", "superadmin"] as const;
 export const SYNC_ALERTS = ["off", "errors", "all"] as const;
+/** Profil déclaré à l'inscription : nageur (lié à sa fiche) ou visiteur (parent, supporter…) */
+export const ACCOUNT_PROFILES = ["swimmer", "visitor"] as const;
 
 /** Niveau d'un compte et ses réglages ; sans ligne, un compte est « classic » */
 export const accountSettings = pgTable("account_settings", {
@@ -454,5 +456,11 @@ export const accountSettings = pgTable("account_settings", {
   role: text("role", { enum: ACCOUNT_ROLES }).notNull().default("classic"),
   /** Notifications de synchro (administrateurs) : aucune, en cas d'erreur, à chaque passage */
   syncAlerts: text("sync_alerts", { enum: SYNC_ALERTS }).notNull().default("errors"),
+  /** null tant que le compte n'a pas répondu à la question « êtes-vous nageur ? » */
+  profile: text("profile", { enum: ACCOUNT_PROFILES }),
+  /** Fiche du nageur quand le compte est celui d'un nageur */
+  swimmerIuf: text("swimmer_iuf").references(() => swimmers.iuf, { onDelete: "set null" }),
+  /** Choix par type de notification ; un type absent suit le réglage par défaut du profil */
+  notifications: jsonb("notifications").$type<Record<string, boolean>>().notNull().default({}),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });

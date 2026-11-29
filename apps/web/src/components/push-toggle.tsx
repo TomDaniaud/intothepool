@@ -17,8 +17,8 @@ function keyBytes(base64: string): Uint8Array<ArrayBuffer> {
 }
 
 /**
- * Active ou coupe les notifications sur cet appareil : « nage bientôt » (série, couloir, heure)
- * et résultat publié, pour les nageurs suivis. Sur iPhone, il faut d'abord installer l'app.
+ * Active ou coupe les notifications sur cet appareil, pour les nageurs suivis ; le choix des
+ * types se fait juste en dessous, dans le compte. Sur iPhone, il faut d'abord installer l'app.
  */
 export function PushToggle() {
   const [state, setState] = useState<State>("loading");
@@ -95,7 +95,7 @@ export function PushToggle() {
               ? "Sur iPhone : touchez Partager, puis « Sur l'écran d'accueil », et ouvrez l'app installée."
               : state === "denied"
                 ? "Bloquées dans les réglages du navigateur pour ce site."
-                : "Pour les nageurs suivis : avant chaque course (série, couloir, heure) et dès le résultat."}
+                : "Sur cet appareil, pour les nageurs suivis. Choisissez ci-dessous lesquelles."}
           </span>
         </span>
         {state === "on" || state === "off" || state === "busy" ? (

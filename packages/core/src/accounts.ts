@@ -4,7 +4,19 @@
  */
 import { eq, inArray, sql } from "drizzle-orm";
 import type { Database } from "./db/client";
-import { ACCOUNT_ROLES, accountSettings, SYNC_ALERTS } from "./db/schema";
+import {
+  ACCOUNT_PROFILES,
+  ACCOUNT_ROLES,
+  accountSettings,
+  follows,
+  SYNC_ALERTS,
+} from "./db/schema";
+import {
+  type AccountProfile,
+  isNotificationType,
+  type NotificationType,
+  resolveNotifications,
+} from "./notifications/types";
 
 export type AccountRole = (typeof ACCOUNT_ROLES)[number];
 export type SyncAlerts = (typeof SYNC_ALERTS)[number];
@@ -13,9 +25,23 @@ export { ACCOUNT_ROLES, SYNC_ALERTS };
 export interface Account {
   role: AccountRole;
   syncAlerts: SyncAlerts;
+  /** null tant que le compte n'a pas dit s'il est nageur */
+  profile: AccountProfile | null;
+  swimmerIuf: string | null;
+  /** Réglages effectifs de chaque type de notification */
+  notifications: Record<NotificationType, boolean>;
 }
 
-const DEFAULT_ACCOUNT: Account = { role: "classic", syncAlerts: "errors" };
+const DEFAULT_ACCOUNT: Account = {
+  role: "classic",
+  syncAlerts: "errors",
+  profile: null,
+  swimmerIuf: null,
+  notifications: resolveNotifications(null, {}),
+};
+
+export const isAccountProfile = (v: unknown): v is AccountProfile =>
+  typeof v === "string" && (ACCOUNT_PROFILES as readonly string[]).includes(v);
 
 /** Vrai si `role` vaut au moins `min` */
 export function roleAtLeast(role: AccountRole, min: AccountRole): boolean {
@@ -29,7 +55,76 @@ export const isSyncAlerts = (v: unknown): v is SyncAlerts =>
 
 export async function getAccount(db: Database, userId: string): Promise<Account> {
   const [row] = await db.select().from(accountSettings).where(eq(accountSettings.userId, userId));
-  return row ? { role: row.role, syncAlerts: row.syncAlerts } : DEFAULT_ACCOUNT;
+  return row
+    ? {
+        role: row.role,
+        syncAlerts: row.syncAlerts,
+        profile: row.profile,
+        swimmerIuf: row.swimmerIuf,
+        notifications: resolveNotifications(row.profile, row.notifications),
+      }
+    : DEFAULT_ACCOUNT;
+}
+
+/**
+ * Profil du compte : nageur (lié à sa fiche, qu'il suit alors automatiquement) ou visiteur.
+ * Les choix de notifications déjà faits sont gardés ; les autres suivent le nouveau profil.
+ */
+export async function setAccountProfile(
+  db: Database,
+  userId: string,
+  profile: AccountProfile,
+  swimmerIuf: string | null,
+) {
+  const iuf = profile === "swimmer" ? swimmerIuf : null;
+  await db
+    .insert(accountSettings)
+    .values({ userId, profile, swimmerIuf: iuf })
+    .onConflictDoUpdate({
+      target: accountSettings.userId,
+      set: { profile, swimmerIuf: iuf, updatedAt: new Date() },
+    });
+  if (iuf) await db.insert(follows).values({ userId, swimmerIuf: iuf }).onConflictDoNothing();
+}
+
+/** Active ou coupe un type de notification pour un compte */
+export async function setNotificationChoice(
+  db: Database,
+  userId: string,
+  type: NotificationType,
+  enabled: boolean,
+) {
+  if (!isNotificationType(type)) throw new Error(`Type inconnu : ${type}`);
+  const patch = sql`jsonb_build_object(${type}::text, ${enabled}::boolean)`;
+  await db
+    .insert(accountSettings)
+    .values({ userId, notifications: { [type]: enabled } })
+    .onConflictDoUpdate({
+      target: accountSettings.userId,
+      set: {
+        notifications: sql`${accountSettings.notifications} || ${patch}`,
+        updatedAt: new Date(),
+      },
+    });
+}
+
+/** Réglages effectifs de plusieurs comptes (comptes sans ligne : visiteur par défaut) */
+export async function getNotificationSettings(
+  db: Database,
+  userIds: string[],
+): Promise<Map<string, Record<NotificationType, boolean>>> {
+  const map = new Map(userIds.map((id) => [id, resolveNotifications(null, {})]));
+  if (userIds.length === 0) return map;
+  const rows = await db
+    .select({
+      userId: accountSettings.userId,
+      profile: accountSettings.profile,
+      notifications: accountSettings.notifications,
+    })
+    .from(accountSettings)
+    .where(inArray(accountSettings.userId, userIds));
+  for (const r of rows) map.set(r.userId, resolveNotifications(r.profile, r.notifications));
+  return map;
 }
 
 export async function setAccountRole(db: Database, userId: string, role: AccountRole) {

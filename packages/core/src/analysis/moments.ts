@@ -275,7 +275,7 @@ export function personalRecords(
 }
 
 /** « SAINT-MALO » → « Saint-Malo » (Extranat écrit les villes en capitales) */
-function capitalizePlace(city: string): string {
+export function capitalizePlace(city: string): string {
   const small = new Set([
     "sur",
     "sous",
