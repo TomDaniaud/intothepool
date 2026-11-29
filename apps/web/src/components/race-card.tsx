@@ -7,6 +7,7 @@ import {
   type RoundEvent,
 } from "@intothepool/ffn/pure";
 import { useEffect, useMemo, useState } from "react";
+import { useLiveTick } from "@/components/auto-refresh";
 import { EventView } from "@/components/event-view";
 import { Sheet } from "@/components/sheet";
 import { ResultTime } from "@/components/timeline-row";
@@ -105,9 +106,16 @@ export function findMine(round: LiveRoundResults | null, swimmer: SwimmerRef) {
   return null;
 }
 
+/** Un tour reste « en direct » 4 h après son départ : ses résultats sont relus chaque minute */
+const LIVE_WINDOW_MS = 4 * 60 * 60 * 1000;
+
 export function useRoundResults(round: RoundData) {
   const [results, setResults] = useState<LiveRoundResults | null>(null);
+  const started = round.startsAt ? Date.parse(round.startsAt) : null;
+  const live = round.swum && started !== null && Date.now() - started < LIVE_WINDOW_MS;
+  const tick = useLiveTick(live);
   useEffect(() => {
+    void tick;
     if (!round.swum) return;
     const controller = new AbortController();
     fetch(`/api/results/${round.eventId}`, { signal: controller.signal })
@@ -115,7 +123,7 @@ export function useRoundResults(round: RoundData) {
       .then(setResults)
       .catch(() => undefined);
     return () => controller.abort();
-  }, [round.eventId, round.swum]);
+  }, [round.eventId, round.swum, tick]);
   return results;
 }
 

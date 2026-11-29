@@ -2,9 +2,11 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import type { NextRace } from "@/app/api/next-race/[competitionId]/[iuf]/route";
+import { waitLabel } from "@/components/timeline";
 import { Chevron, SectionTitle } from "@/components/ui";
 import { authClient } from "@/lib/auth/client";
-import { formatShortRange } from "@/lib/format";
+import { formatClock, formatShortRange, raceLabel } from "@/lib/format";
 
 interface Followed {
   iuf: string;
@@ -42,7 +44,24 @@ export function FollowedLive({ today }: { today: string }) {
   const live = (swimmers ?? []).filter(
     (s) => s.nextCompetition && s.nextCompetition.startDate <= today,
   );
+
+  // Prochaine course de chacun (engagements LiveFFN, réponse partagée en cache CDN)
+  const [next, setNext] = useState<Record<string, NextRace | null>>({});
+  const liveKey = live.map((s) => `${s.nextCompetition?.id}/${s.iuf}`).join(",");
+  useEffect(() => {
+    if (!liveKey) return;
+    const controller = new AbortController();
+    for (const key of liveKey.split(",")) {
+      fetch(`/api/next-race/${key}`, { signal: controller.signal })
+        .then((r) => (r.ok ? r.json() : { next: null }))
+        .then((b: { next: NextRace | null }) => setNext((n) => ({ ...n, [key]: b.next })))
+        .catch(() => {});
+    }
+    return () => controller.abort();
+  }, [liveKey]);
+
   if (live.length === 0) return null;
+  const now = new Date();
 
   return (
     <section>
@@ -53,6 +72,8 @@ export function FollowedLive({ today }: { today: string }) {
       <ul className="flex flex-col">
         {live.map((s) => {
           const c = s.nextCompetition as NonNullable<Followed["nextCompetition"]>;
+          const race = next[`${c.id}/${s.iuf}`];
+          const at = race?.startsAt ? new Date(race.startsAt) : null;
           return (
             <li key={s.iuf} className="border-b border-line">
               <Link href={`/nageur/${s.iuf}/${c.id}`} className="flex items-center gap-3 px-4 py-3">
@@ -61,9 +82,26 @@ export function FollowedLive({ today }: { today: string }) {
                     {cap(s.firstName)} {cap(s.lastName)}
                   </span>
                   <span className="truncate text-[13px] text-text-muted">
-                    {c.location ?? c.name} · {formatShortRange(c.startDate, c.endDate)}
+                    {race
+                      ? [
+                          raceLabel(race),
+                          race.round,
+                          race.heat ? `série ${race.heat}` : null,
+                          race.lane ? `couloir ${race.lane}` : null,
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")
+                      : `${c.location ?? c.name} · ${formatShortRange(c.startDate, c.endDate)}`}
                   </span>
                 </span>
+                {at ? (
+                  <span className="flex shrink-0 flex-col items-end">
+                    <span className="display-s">{formatClock(at).replace(":", "h")}</span>
+                    <span className="text-[11px] font-semibold text-text-secondary">
+                      {waitLabel(at, now)}
+                    </span>
+                  </span>
+                ) : null}
                 <Chevron />
               </Link>
             </li>

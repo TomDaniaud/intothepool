@@ -6,12 +6,14 @@ import {
   matchEntryToEvent,
   parisDateTime,
   type SwimmerResult,
+  todayInParis,
 } from "@intothepool/core";
 import { isFfnError, liveffnUrls, type SwimmerEntry } from "@intothepool/ffn";
 import { potentialRounds, sameRaceSameDay } from "@intothepool/ffn/pure";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { AutoRefresh } from "@/components/auto-refresh";
 import { PotentialRow } from "@/components/potential-row";
 import { RaceCard, type RoundData, type SwimmerRef } from "@/components/race-card";
 import { sessionStarts, Timeline, type TimelineItem, waitLabel } from "@/components/timeline";
@@ -82,8 +84,15 @@ export default async function SwimmerCompetitionPage({ params }: { params: Param
   const now = new Date();
   const next = live?.ok ? live.items.find((i) => i.state === "next") : undefined;
 
+  const today = todayInParis();
+  const ongoing =
+    !archived &&
+    competition.startDate <= today &&
+    (competition.endDate ?? competition.startDate) >= today;
+
   return (
     <main>
+      <AutoRefresh active={ongoing} />
       <PageHeader
         back={{ href: `/nageur/${iuf}`, label: displayName(swimmer.firstName, swimmer.lastName) }}
         aside={
