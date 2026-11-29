@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
-import { Chevron } from "@/components/ui";
 import { formatShortRange } from "@/lib/format";
 import type { SearchHit } from "@/lib/search";
 
@@ -11,9 +10,12 @@ const MIN = 3;
 
 /** Sigle du type de suggestion, à droite de la ligne */
 const TYPES: Record<SearchHit["type"], { label: string; className: string }> = {
-  swimmer: { label: "Nageur", className: "bg-ink text-on-ink" },
-  competition: { label: "Compétition", className: "bg-signal-soon-tint text-signal-soon" },
-  club: { label: "Club", className: "bg-tile-strong text-ink" },
+  swimmer: { label: "Nageur", className: "bg-kind-swimmer-tint text-kind-swimmer" },
+  competition: {
+    label: "Compétition",
+    className: "bg-kind-competition-tint text-kind-competition",
+  },
+  club: { label: "Club", className: "bg-kind-club-tint text-kind-club" },
 };
 
 function describe(hit: SearchHit): { href: string; title: string; meta: string } {
@@ -176,9 +178,9 @@ export function SiteSearch() {
           className="h-[68px] w-full bg-on-ink pr-[18px] pl-[58px] text-[21px] font-semibold text-ink shadow-[inset_0_-5px_0_var(--color-live)] outline-offset-[-3px] placeholder:font-medium placeholder:text-text-muted"
         />
 
-        {/* Par-dessus la page, de bord à bord de la colonne, sous le champ */}
+        {/* Par-dessus la page, de bord à bord de la colonne, juste sous l'en-tête sombre (pb-7) */}
         <div
-          className={`absolute inset-x-[-16px] top-full z-40 max-h-[min(70dvh,560px)] overflow-y-auto bg-surface text-ink shadow-[0_16px_32px_rgba(14,31,51,0.35)] ${
+          className={`absolute inset-x-[-16px] top-[calc(100%+28px)] z-40 max-h-[min(65dvh,560px)] overflow-y-auto bg-surface text-ink shadow-[0_16px_32px_rgba(14,31,51,0.35)] ${
             expanded ? "" : "hidden"
           }`}
         >
@@ -220,7 +222,6 @@ export function SiteSearch() {
                       >
                         {type.label}
                       </span>
-                      <Chevron />
                     </Link>
                   </div>
                 );
