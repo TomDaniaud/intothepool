@@ -39,6 +39,14 @@ export {
   type SwimmerHistory,
 } from "./history";
 export {
+  deletePushSubscription,
+  type PushMessage,
+  type PushSender,
+  type PushSubscriptionInput,
+  pushOnce,
+  savePushSubscription,
+} from "./push";
+export {
   consumeRateLimit,
   purgeRateLimits,
   type RateLimitResult,
@@ -71,4 +79,5 @@ export {
   searchSwimmers,
 } from "./swimmers";
 export { parisDateTime, todayInParis } from "./sync/dates";
+export { notifyFollowers } from "./sync/notify";
 export { type RaceFields, roundKey } from "./sync/rounds";
