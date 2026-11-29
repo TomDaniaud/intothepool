@@ -19,7 +19,7 @@ function Contact() {
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="flex flex-col gap-2">
-      <h2 className="text-lg font-semibold">{title}</h2>
+      <h2 className="display-s uppercase">{title}</h2>
       {children}
     </section>
   );
@@ -27,10 +27,8 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 
 export default function PrivacyPage() {
   return (
-    <main className="flex flex-col gap-8 text-sm leading-relaxed text-neutral-800">
-      <h1 className="text-2xl font-semibold tracking-tight text-neutral-950">
-        Mentions légales et confidentialité
-      </h1>
+    <main className="flex flex-col gap-8 px-4 pt-6 text-[15px] leading-relaxed text-text-secondary">
+      <h1 className="display-l uppercase text-ink">Mentions légales et confidentialité</h1>
 
       <Section title="Éditeur et hébergement">
         <p>

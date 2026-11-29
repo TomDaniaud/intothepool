@@ -16,9 +16,9 @@ export default async function LoginPage({
 }) {
   const { suite } = await searchParams;
   return (
-    <main className="mx-auto flex max-w-sm flex-col gap-6">
+    <main className="flex flex-col gap-6 px-4 pt-6">
       <AuthForm next={safeNext(suite)} />
-      <p className="text-xs text-neutral-500">
+      <p className="text-xs text-text-muted">
         Le compte donne accès aux analyses. La consultation des engagements et résultats reste
         libre, sans compte.
       </p>

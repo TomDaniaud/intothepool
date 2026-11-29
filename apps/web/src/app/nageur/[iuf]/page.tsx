@@ -2,8 +2,9 @@ import { getSwimmer, getSwimmerCompetitions, todayInParis } from "@intothepool/c
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { FollowButton } from "@/components/follow-button";
-import { displayName, formatDateRange, levelLabel } from "@/lib/format";
+import { FollowButton, ShareButton } from "@/components/follow-button";
+import { Chevron, CompetitionRow, LiveBand, PageHeader, SectionTitle } from "@/components/ui";
+import { formatShortRange } from "@/lib/format";
 import { getDb } from "@/lib/server";
 
 export const revalidate = 300;
@@ -17,6 +18,10 @@ export function generateStaticParams() {
 // Fiches de nageurs (souvent mineurs) : jamais indexées par les moteurs de recherche
 export const metadata: Metadata = { robots: { index: false, follow: false } };
 
+function capitalize(word: string) {
+  return word.toLowerCase().replace(/(^|[\s'-])\p{L}/gu, (m) => m.toUpperCase());
+}
+
 export default async function SwimmerPage({ params }: { params: Promise<{ iuf: string }> }) {
   const { iuf } = await params;
   if (!/^-?\d+$/.test(iuf)) notFound();
@@ -25,42 +30,83 @@ export default async function SwimmerPage({ params }: { params: Promise<{ iuf: s
   if (!swimmer) notFound();
   const competitions = await getSwimmerCompetitions(db, iuf);
   const today = todayInParis();
-  const upcoming = competitions.filter(
-    (c) => (c.endDate ?? c.startDate) >= today && c.status !== "frozen",
-  );
-  const past = competitions.filter((c) => !upcoming.includes(c));
+  const isLive = (c: (typeof competitions)[number]) =>
+    c.status !== "frozen" && c.startDate <= today && (c.endDate ?? c.startDate) >= today;
+  const live = competitions.find(isLive) ?? null;
+  const upcoming = competitions
+    .filter((c) => c !== live && (c.endDate ?? c.startDate) >= today && c.status !== "frozen")
+    .reverse();
+  const past = competitions.filter((c) => c !== live && !upcoming.includes(c));
+  // IUF négatif = nageur étranger sans historique FFN : pas de suivi ni de progression
+  const ffn = !iuf.startsWith("-");
+  const name = `${capitalize(swimmer.firstName)} ${capitalize(swimmer.lastName)}`;
 
   return (
-    <main className="flex flex-col gap-8">
-      <section>
-        <h1 className="text-2xl font-semibold tracking-tight">
-          {displayName(swimmer.lastName, swimmer.firstName)}
+    <main>
+      <PageHeader
+        back={{ href: "/recherche", label: "Recherche" }}
+        tiles={
+          <div className={`grid gap-0.5 ${ffn ? "grid-cols-[1.3fr_1fr_1fr]" : "grid-cols-1"}`}>
+            {ffn && <FollowButton iuf={iuf} gender={swimmer.gender} />}
+            {ffn && (
+              <Link
+                href={`/nageur/${iuf}/progression`}
+                className="flex min-h-12 items-center justify-center bg-ink-raised px-2 text-[15px] font-semibold text-on-ink"
+              >
+                Progression
+              </Link>
+            )}
+            <ShareButton title={name} />
+          </div>
+        }
+      >
+        <h1 className="display-xl mt-1 uppercase">
+          {capitalize(swimmer.firstName)}
+          <br />
+          {capitalize(swimmer.lastName)}
         </h1>
-        <p className="text-neutral-600">
+        <p className="pb-1 text-[15px] text-on-ink-secondary">
           {[swimmer.birthYear, swimmer.club?.name].filter(Boolean).join(" · ")}
         </p>
-        {/* IUF négatif = nageur étranger sans historique FFN : pas de suivi */}
-        {!iuf.startsWith("-") && (
-          <div className="mt-3">
-            <FollowButton iuf={iuf} />
-          </div>
-        )}
-      </section>
-      <Link
-        href={`/nageur/${iuf}/progression`}
-        className="rounded-xl border border-sky-200 bg-sky-50 p-3 text-sm text-sky-900 hover:border-sky-400"
-      >
-        <span className="font-medium">Progression et records</span> · évolution des temps par
-        épreuve (avec un compte)
-      </Link>
+      </PageHeader>
+
+      {live && (
+        <section className="flex flex-col gap-0.5 pt-0.5">
+          <LiveBand>En compétition · {live.location ?? live.name}</LiveBand>
+          <CompetitionRow
+            href={`/nageur/${iuf}/${live.id}`}
+            level={live.level}
+            title={live.location ?? live.name}
+            subtitle={live.name}
+            dates={formatShortRange(live.startDate, live.endDate)}
+            striped
+          />
+        </section>
+      )}
+
+      {ffn && (
+        <Link
+          href={`/nageur/${iuf}/progression`}
+          className="flex items-center justify-between gap-3 border-b border-line px-4 py-4"
+        >
+          <span className="flex flex-col gap-0.5">
+            <span className="display-xs uppercase">Records et progression</span>
+            <span className="text-[13px] text-text-muted">
+              Meilleurs temps et évolution par épreuve (avec un compte)
+            </span>
+          </span>
+          <Chevron />
+        </Link>
+      )}
+
       <CompetitionList
-        title="En cours et à venir"
+        title="À venir"
         iuf={iuf}
         items={upcoming}
         empty="Aucune compétition à venir."
       />
       <CompetitionList
-        title="Terminées"
+        title="Compétitions"
         iuf={iuf}
         items={past}
         empty="Aucune compétition passée référencée."
@@ -82,27 +128,23 @@ function CompetitionList({
 }) {
   return (
     <section>
-      <h2 className="mb-3 text-lg font-semibold">{title}</h2>
+      <SectionTitle>{title}</SectionTitle>
       {items.length === 0 ? (
-        <p className="text-sm text-neutral-500">{empty}</p>
+        <p className="px-4 text-[15px] text-text-muted">{empty}</p>
       ) : (
-        <ul className="flex flex-col gap-2">
-          {items.map((c) => (
-            <li key={c.id}>
-              <Link
-                href={`/nageur/${iuf}/${c.id}`}
-                className="block rounded-xl border border-neutral-200 bg-white p-3 hover:border-sky-400"
-              >
-                <p className="font-medium">{c.location ?? c.name}</p>
-                <p className="text-sm text-neutral-600">{c.name}</p>
-                <p className="mt-1 text-xs text-neutral-500">
-                  {levelLabel[c.level]} · {c.poolSize ? `${c.poolSize} m · ` : ""}
-                  {formatDateRange(c.startDate, c.endDate)}
-                </p>
-              </Link>
-            </li>
+        <div className="flex flex-col gap-0.5">
+          {items.map((c, i) => (
+            <CompetitionRow
+              key={c.id}
+              href={`/nageur/${iuf}/${c.id}`}
+              level={c.level}
+              title={c.location ?? c.name}
+              subtitle={[c.name, c.poolSize ? `${c.poolSize} m` : null].filter(Boolean).join(" · ")}
+              dates={formatShortRange(c.startDate, c.endDate)}
+              striped={i % 2 === 0}
+            />
           ))}
-        </ul>
+        </div>
       )}
     </section>
   );

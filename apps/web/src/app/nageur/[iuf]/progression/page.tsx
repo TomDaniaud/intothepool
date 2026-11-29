@@ -13,6 +13,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Sparkline } from "@/components/sparkline";
+import { Notice, PageHeader, SectionTitle } from "@/components/ui";
 import { getViewer } from "@/lib/auth/server";
 import { displayName, formatIsoDate, formatTime } from "@/lib/format";
 import { getDb, getFfn } from "@/lib/server";
@@ -37,38 +38,31 @@ export default async function ProgressionPage({ params }: { params: Promise<{ iu
   const { user, viewer } = await getViewer();
 
   return (
-    <main className="flex flex-col gap-6">
-      <nav className="text-sm">
-        <Link href={`/nageur/${iuf}`} className="text-sky-700 hover:underline">
-          ← {displayName(swimmer.lastName, swimmer.firstName)}
-        </Link>
-      </nav>
-      <section>
-        <h1 className="text-2xl font-semibold tracking-tight">Progression</h1>
-        <p className="text-neutral-600">
+    <main>
+      <PageHeader
+        back={{ href: `/nageur/${iuf}`, label: displayName(swimmer.lastName, swimmer.firstName) }}
+      >
+        <h1 className="display-l mt-1 uppercase">Progression</h1>
+        <p className="text-[15px] text-on-ink-secondary">
           Records et évolution des temps par épreuve, d'après l'historique FFN.
         </p>
-      </section>
+      </PageHeader>
 
       {!user ? (
-        <div className="rounded-xl border border-sky-200 bg-sky-50 p-4 text-sm text-sky-950">
+        <div className="flex flex-col gap-3 px-4 pt-5 text-[15px] text-text-secondary">
           Les analyses sont réservées aux comptes.{" "}
           <Link
-            className="font-medium underline"
+            className="flex min-h-12 items-center justify-center bg-ink px-4 font-bold text-on-ink"
             href={`/connexion?suite=/nageur/${iuf}/progression`}
           >
             Se connecter ou créer un compte
           </Link>
         </div>
       ) : !canAccess("premium", viewer) ? (
-        <p className="text-neutral-600">Cette analyse fait partie de l'offre premium.</p>
+        <Notice>Cette analyse fait partie de l'offre premium.</Notice>
       ) : (
         <Suspense
-          fallback={
-            <p className="text-sm text-neutral-500">
-              Récupération de l'historique sur Extranat… (quelques secondes)
-            </p>
-          }
+          fallback={<Notice>Récupération de l'historique sur Extranat… (quelques secondes)</Notice>}
         >
           <Progression iuf={iuf} userId={user.id} />
         </Suspense>
@@ -85,9 +79,9 @@ async function Progression({ iuf, userId }: { iuf: string; userId: string }) {
   ]).catch(() => ({ allowed: true, retryAfterSeconds: 0 }));
   if (!limit.allowed) {
     return (
-      <p className="text-sm text-amber-800">
+      <Notice tone="warning">
         Beaucoup de consultations d'affilée : réessayez dans une minute.
-      </p>
+      </Notice>
     );
   }
 
@@ -99,26 +93,21 @@ async function Progression({ iuf, userId }: { iuf: string; userId: string }) {
       isFfnError(error) && error.code === "NOT_FOUND"
         ? "Aucun historique trouvé sur Extranat pour ce nageur."
         : "Extranat est momentanément indisponible. Réessayez dans quelques minutes.";
-    return (
-      <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
-        {message}
-      </p>
-    );
+    return <Notice tone="warning">{message}</Notice>;
   }
 
   const events = computeProgression(history.performances, todayInParis());
-  if (events.length === 0)
-    return <p className="text-neutral-600">Aucune performance individuelle enregistrée.</p>;
+  if (events.length === 0) return <Notice>Aucune performance individuelle enregistrée.</Notice>;
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col">
       {(["25", "50"] as const).map((pool) => {
         const list = events.filter((e) => e.poolSize === pool);
         if (list.length === 0) return null;
         return (
           <section key={pool}>
-            <h2 className="mb-3 text-lg font-semibold">Bassin de {pool} m</h2>
-            <ul className="grid gap-3 sm:grid-cols-2">
+            <SectionTitle>Bassin de {pool} m</SectionTitle>
+            <ul className="flex flex-col">
               {list.map((e) => (
                 <EventCard key={`${e.stroke}-${e.distance}`} event={e} />
               ))}
@@ -126,7 +115,7 @@ async function Progression({ iuf, userId }: { iuf: string; userId: string }) {
           </section>
         );
       })}
-      <p className="text-xs text-neutral-500">
+      <p className="px-4 pt-4 text-xs text-text-muted">
         Historique FFN (Extranat) mis à jour le {history.syncedAt.toLocaleDateString("fr-FR")} ·{" "}
         {history.performances.length} performances individuelles.
       </p>
@@ -137,29 +126,29 @@ async function Progression({ iuf, userId }: { iuf: string; userId: string }) {
 function EventCard({ event: e }: { event: EventProgression }) {
   const progress = e.yearImprovementCs;
   return (
-    <li className="rounded-xl border border-neutral-200 bg-white p-3">
+    <li className="flex flex-col gap-1 border-b border-line px-4 py-3">
       <div className="flex items-baseline justify-between gap-3">
-        <p className="font-medium">
+        <p className="display-xs uppercase">
           {e.distance} {STROKES[e.stroke] ?? e.stroke}
         </p>
-        <p className="font-semibold tabular-nums">{formatTime(e.personalBest.timeCs)}</p>
+        <p className="display-s">{formatTime(e.personalBest.timeCs)}</p>
       </div>
-      <p className="text-xs text-neutral-500">
+      <p className="text-xs text-text-muted">
         Record le {formatIsoDate(e.personalBest.date)} · {e.count} course{e.count > 1 ? "s" : ""}
       </p>
       <Sparkline points={e.points} />
       <p className="text-xs">
         {progress === null ? (
-          <span className="text-neutral-500">Pas de comparaison sur 12 mois.</span>
+          <span className="text-text-muted">Pas de comparaison sur 12 mois.</span>
         ) : progress > 0 ? (
-          <span className="text-emerald-700">−{formatTime(progress)} sur 12 mois</span>
+          <span className="font-bold">−{formatTime(progress)} sur 12 mois</span>
         ) : (
-          <span className="text-neutral-600">
+          <span className="text-text-secondary">
             Pas de progrès sur 12 mois (+{formatTime(-progress)})
           </span>
         )}
         {e.lastYear && e.lastYear.gapToPbCs > 0 && (
-          <span className="text-neutral-500">
+          <span className="text-text-muted">
             {" "}
             · meilleur de l'année à {formatTime(e.lastYear.gapToPbCs)} du record
           </span>

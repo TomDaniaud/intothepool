@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useId, useState } from "react";
+import { Chevron } from "@/components/ui";
 
 interface Hit {
   iuf: string;
@@ -13,6 +14,7 @@ interface Hit {
 
 const MIN = 3;
 
+/** Champ de recherche principal, posé dans un en-tête sombre ; résultats en lignes dessous */
 export function SwimmerSearch() {
   const inputId = useId();
   const [query, setQuery] = useState("");
@@ -51,53 +53,74 @@ export function SwimmerSearch() {
     };
   }, [query]);
 
+  const short = query.trim().length > 0 && query.trim().length < MIN;
   return (
-    <div className="w-full">
-      <label htmlFor={inputId} className="mb-2 block text-sm font-medium text-neutral-700">
-        Nom du nageur ou de la nageuse
+    <div className="flex flex-col gap-2.5">
+      <label htmlFor={inputId} className="text-sm font-semibold text-on-ink-secondary">
+        Nom d'un nageur ou d'une nageuse
       </label>
-      <input
-        id={inputId}
-        type="search"
-        autoComplete="off"
-        placeholder="ex. Dupont Léa"
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-        className="w-full rounded-xl border border-neutral-300 bg-white px-4 py-3 text-base shadow-sm outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-200"
-      />
-      <div aria-live="polite" className="mt-2">
-        {query.trim().length > 0 && query.trim().length < MIN && (
-          <p className="text-sm text-neutral-500">Encore {MIN - query.trim().length} lettre(s)…</p>
+      <div className="relative">
+        <svg
+          width="26"
+          height="26"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.4"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+          className="pointer-events-none absolute top-1/2 left-[18px] -translate-y-1/2 text-ink"
+        >
+          <circle cx="11" cy="11" r="7" />
+          <path d="M20 20l-3.5-3.5" />
+        </svg>
+        <input
+          id={inputId}
+          type="search"
+          autoComplete="off"
+          placeholder="Ex. Vernay Léa"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          className="h-[68px] w-full bg-on-ink pr-[18px] pl-[58px] text-[21px] font-semibold text-ink shadow-[inset_0_-5px_0_var(--color-live)] outline-offset-[-3px] placeholder:font-medium placeholder:text-text-muted"
+        />
+      </div>
+      <div aria-live="polite" className="-mx-4">
+        {short && (
+          <p className="px-4 pb-1 text-sm text-on-ink-secondary">
+            Encore {MIN - query.trim().length} lettre{MIN - query.trim().length > 1 ? "s" : ""}…
+          </p>
         )}
         {state === "error" && (
-          <p className="text-sm text-red-600">La recherche est momentanément indisponible.</p>
+          <p className="px-4 pb-1 text-sm text-on-ink-secondary">
+            La recherche est momentanément indisponible.
+          </p>
         )}
         {state === "limited" && (
-          <p className="text-sm text-amber-800">
+          <p className="px-4 pb-1 text-sm text-on-ink-secondary">
             Beaucoup de recherches d'affilée : patientez une minute avant de réessayer.
           </p>
         )}
         {state === "done" && hits.length === 0 && (
-          <p className="text-sm text-neutral-500">
+          <p className="px-4 pb-1 text-sm text-on-ink-secondary">
             Aucun nageur trouvé. Seuls les inscrits à une compétition suivie sur LiveFFN sont
             référencés.
           </p>
         )}
         {hits.length > 0 && (
-          <ul className="divide-y divide-neutral-100 overflow-hidden rounded-xl border border-neutral-200 bg-white">
+          <ul className="bg-surface text-ink">
             {hits.map((h) => (
-              <li key={h.iuf}>
-                <Link
-                  href={`/nageur/${h.iuf}`}
-                  className="flex items-baseline justify-between gap-3 px-4 py-3 hover:bg-sky-50"
-                >
-                  <span className="font-medium">
-                    {h.lastName} <span className="font-normal">{h.firstName}</span>
+              <li key={h.iuf} className="border-b border-line">
+                <Link href={`/nageur/${h.iuf}`} className="flex items-center gap-3 px-4 py-3">
+                  <span className="flex min-w-0 flex-1 flex-col">
+                    <span className="display-xs truncate uppercase">
+                      {h.lastName} {h.firstName}
+                    </span>
+                    <span className="truncate text-[13px] text-text-muted">
+                      {[h.birthYear, h.clubName].filter(Boolean).join(" · ")}
+                    </span>
                   </span>
-                  <span className="shrink-0 text-right text-sm text-neutral-500">
-                    {h.birthYear ?? ""}
-                    {h.clubName ? ` · ${h.clubName}` : ""}
-                  </span>
+                  <Chevron />
                 </Link>
               </li>
             ))}
