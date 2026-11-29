@@ -34,8 +34,10 @@ export function PushToggle() {
       setState("denied");
       return;
     }
-    navigator.serviceWorker.ready
-      .then((reg) => reg.pushManager.getSubscription())
+    // Pas encore de service worker (première visite, développement) : le bouton l'installera
+    navigator.serviceWorker
+      .getRegistration()
+      .then((reg) => reg?.pushManager.getSubscription() ?? null)
       .then((sub) => setState(sub ? "on" : "off"))
       .catch(() => setState("off"));
   }, []);
@@ -47,7 +49,10 @@ export function PushToggle() {
         setState("denied");
         return;
       }
-      const reg = await navigator.serviceWorker.ready;
+      const reg =
+        (await navigator.serviceWorker.getRegistration()) ??
+        (await navigator.serviceWorker.register("/sw.js", { scope: "/" }));
+      await navigator.serviceWorker.ready;
       const sub = await reg.pushManager.subscribe({
         userVisibleOnly: true,
         applicationServerKey: keyBytes(VAPID),
@@ -65,8 +70,8 @@ export function PushToggle() {
 
   const disable = async () => {
     setState("busy");
-    const reg = await navigator.serviceWorker.ready;
-    const sub = await reg.pushManager.getSubscription();
+    const reg = await navigator.serviceWorker.getRegistration();
+    const sub = (await reg?.pushManager.getSubscription()) ?? null;
     if (sub) {
       await fetch("/api/push", {
         method: "DELETE",
