@@ -25,6 +25,19 @@ export interface HttpClientOptions {
   blockedCooldownMs?: number;
   /** Implémentation de fetch (injectable pour les tests) */
   fetch?: typeof globalThis.fetch;
+  /**
+   * Appelé après chaque requête réellement envoyée à une source (tentatives de retry comprises,
+   * pas les refus immédiats du disjoncteur) : permet de mesurer la charge imposée aux sources.
+   */
+  onRequest?: (event: RequestEvent) => void;
+}
+
+/** Une requête envoyée à une source */
+export interface RequestEvent {
+  url: string;
+  /** Statut HTTP, ou null si aucune réponse (timeout, échec réseau) */
+  status: number | null;
+  durationMs: number;
 }
 
 export interface HttpClient {
@@ -59,6 +72,7 @@ export function createHttpClient(options: HttpClientOptions = {}): HttpClient {
     retryBaseDelayMs = 500,
     blockedCooldownMs = 30 * 60 * 1000,
     fetch: fetchImpl = globalThis.fetch,
+    onRequest,
   } = options;
 
   // Disjoncteur : après un blocage, on ne sollicite plus la source pendant un moment
@@ -77,12 +91,14 @@ export function createHttpClient(options: HttpClientOptions = {}): HttpClient {
       );
     }
     let response: Response;
+    const startedAt = Date.now();
     try {
       response = await fetchImpl(url, {
         headers: { "User-Agent": userAgent, Accept: "text/html,application/xhtml+xml" },
         signal: AbortSignal.timeout(timeoutMs),
       });
     } catch (cause) {
+      onRequest?.({ url, status: null, durationMs: Date.now() - startedAt });
       const isTimeout = cause instanceof DOMException && cause.name === "TimeoutError";
       throw new FfnError(
         isTimeout ? "TIMEOUT" : "NETWORK",
@@ -91,6 +107,7 @@ export function createHttpClient(options: HttpClientOptions = {}): HttpClient {
       );
     }
 
+    onRequest?.({ url, status: response.status, durationMs: Date.now() - startedAt });
     if (!response.ok) {
       const status = response.status;
       if (status === 404) throw new FfnError("NOT_FOUND", "Ressource introuvable", { url, status });

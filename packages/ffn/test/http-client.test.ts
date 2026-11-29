@@ -107,6 +107,27 @@ describe("disjoncteur après un refus d'accès", () => {
 });
 
 describe("décodage selon le charset", () => {
+  it("signale chaque requête envoyée, retries compris, mais pas les refus du disjoncteur", async () => {
+    const events: Array<{ url: string; status: number | null }> = [];
+    const fetchImpl = vi
+      .fn()
+      .mockResolvedValueOnce(status(503))
+      .mockResolvedValueOnce(ok("x"))
+      .mockResolvedValueOnce(status(403));
+    const http = client(fetchImpl, {
+      onRequest: ({ url, status: code }: { url: string; status: number | null }) =>
+        events.push({ url, status: code }),
+    });
+    await http.getText("https://x/a");
+    await expect(http.getText("https://x/b")).rejects.toMatchObject({ code: "BLOCKED" });
+    await expect(http.getText("https://x/c")).rejects.toMatchObject({ code: "BLOCKED" });
+    expect(events).toEqual([
+      { url: "https://x/a", status: 503 },
+      { url: "https://x/a", status: 200 },
+      { url: "https://x/b", status: 403 },
+    ]);
+  });
+
   it("décode une réponse ISO-8859-1 sans corrompre les accents", async () => {
     const latin1 = Uint8Array.from([0x47, 0xc9, 0x4e, 0x45, 0x53]); // "GÉNES" en ISO-8859-1
     const fetchImpl = vi.fn(

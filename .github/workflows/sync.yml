@@ -9,14 +9,17 @@ on:
     - cron: "17 * * * *"
   workflow_dispatch:
     inputs:
+      max_requests:
+        description: "Budget de requêtes LiveFFN (blocage observé vers 150)"
+        default: "120"
       max_index:
         description: "Compétitions indexées au maximum"
-        default: "20"
+        default: "60"
       max_archive:
         description: "Compétitions archivées au maximum"
-        default: "4"
+        default: "1"
       force:
-        description: "Passer outre la garde des 45 minutes"
+        description: "Passer outre la garde des 45 minutes et la pause après blocage"
         type: boolean
         default: false
 
@@ -41,8 +44,9 @@ jobs:
       - name: Synchronisation
         run: >-
           pnpm --filter @intothepool/core sync
-          --max-index ${{ inputs.max_index || '20' }}
-          --max-archive ${{ inputs.max_archive || '4' }}
+          --max-requests ${{ inputs.max_requests || '120' }}
+          --max-index ${{ inputs.max_index || '60' }}
+          --max-archive ${{ inputs.max_archive || '1' }}
           --trigger ${{ github.event_name }}
           ${{ inputs.force && '--force' || '' }}
         env:

@@ -97,6 +97,11 @@ export default async function SwimmerCompetitionPage({ params }: { params: Param
         >
           fiche LiveFFN
         </a>
+        {" · "}
+        {competition.status === "frozen"
+          ? "résultats définitifs"
+          : // Page régénérée au plus toutes les 2 min : l'heure de génération est celle de la lecture
+            `mise à jour à ${formatClock(new Date())}`}
       </p>
     </main>
   );

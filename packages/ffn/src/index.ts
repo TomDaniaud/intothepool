@@ -7,6 +7,7 @@ export {
   DEFAULT_USER_AGENT,
   type HttpClient,
   type HttpClientOptions,
+  type RequestEvent,
 } from "./http/client";
 export { createDeduper } from "./http/dedupe";
 export { createQueue, type QueueOptions } from "./http/queue";
