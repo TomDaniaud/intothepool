@@ -8,6 +8,7 @@ import { events } from "./db/schema";
 
 export interface EventSummary {
   id: string;
+  competitionId: string;
   label: string;
   distance: number;
   stroke: string;
@@ -35,6 +36,7 @@ export async function getCompetitionEvents(
     .orderBy(asc(events.startsAt));
   return rows.map((e) => ({
     id: e.id,
+    competitionId: e.competitionId,
     label: e.label,
     distance: e.distance,
     stroke: e.stroke,

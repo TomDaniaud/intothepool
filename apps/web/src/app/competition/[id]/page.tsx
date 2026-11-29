@@ -6,6 +6,7 @@ import { Notice } from "@/components/ui";
 import { formatClock, raceLabel } from "@/lib/format";
 import { getDb } from "@/lib/server";
 import { CompetitionHeader } from "./header";
+import { eventPhase, PhaseBadge } from "./phase";
 
 export const revalidate = 300;
 export function generateStaticParams() {
@@ -45,7 +46,6 @@ export default async function CompetitionPage({ params }: { params: Promise<{ id
     getCompetitionEvents(db, id),
     listCompetitionSwimmers(db, id),
   ]);
-  const now = Date.now();
 
   const rows: React.ReactNode[] = [];
   let previous: ReturnType<typeof slot> | null = null;
@@ -70,16 +70,16 @@ export default async function CompetitionPage({ params }: { params: Promise<{ id
         </div>,
       );
     }
+    const phase = eventPhase(e, events, competition.status === "frozen");
     rows.push(
       <EventRow
         key={e.id}
-        eventId={e.id}
+        href={`/competition/${id}/epreuve/${e.id}`}
         time={e.startsAt ? formatClock(e.startsAt) : "–"}
         title={raceLabel(e, true)}
         subtitle={[e.round, e.category].filter(Boolean).join(" · ")}
-        swum={e.startsAt !== null && e.startsAt.getTime() <= now}
-        heatsPublished={e.heatsPublished}
-        gender={e.gender}
+        badge={phase ? <PhaseBadge phase={phase} /> : undefined}
+        muted={phase === null}
       />,
     );
     previous = here;

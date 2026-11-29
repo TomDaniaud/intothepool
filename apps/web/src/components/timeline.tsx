@@ -21,7 +21,7 @@ export interface TimelineItem {
   title: string;
   detail?: string;
   /** Résultat ou attente, aligné à droite, sans case */
-  result?: { big: string; small?: string };
+  result?: { big: string; small?: string; tone?: "better" | "worse" | "neutral" };
   /** Ligne sous le titre (qualification…) */
   note?: ReactNode;
   /** Contenu dépliable sous la ligne (tours suivants, série) */
@@ -55,7 +55,16 @@ function slot(d: Date | null) {
 const INK = "bg-ink";
 const GREY = "bg-line-strong";
 
-export function Timeline({ items, level }: { items: TimelineItem[]; level: LevelStyle }) {
+export function Timeline({
+  items,
+  level,
+  now = new Date(),
+}: {
+  items: TimelineItem[];
+  level: LevelStyle;
+  /** Heure de génération de la page (bille « Maintenant ») */
+  now?: Date;
+}) {
   const segment = (a: TimelineItem | undefined, b: TimelineItem | undefined) =>
     a && b && a.state === "done" && b.state !== "later" ? INK : GREY;
 
@@ -76,15 +85,41 @@ export function Timeline({ items, level }: { items: TimelineItem[]; level: Level
         </div>,
       );
     } else if (before.half !== here.half) {
+      // Changement de demi-journée : une ligne fine dans la colonne de contenu, le trait passe dessous
       rows.push(
-        <div key={`half-${item.key}`} className="relative flex items-center gap-3 px-4 py-4">
+        <div
+          key={`half-${item.key}`}
+          className="relative flex items-center gap-2 py-1.5 pr-4 pl-[102px]"
+        >
           <span
             aria-hidden="true"
             className={`absolute inset-y-0 left-[79.5px] w-[5px] ${segment(previous, item)}`}
           />
-          <span className="relative flex-1 border-t-[6px] border-dashed border-text-disabled" />
-          <span className="label-band relative bg-surface px-1 text-ink">{here.half}</span>
-          <span className="relative flex-1 border-t-[6px] border-dashed border-text-disabled" />
+          <span className="eyebrow text-text-secondary">{here.half}</span>
+          <span className="flex-1 border-t-4 border-dashed border-line-strong" />
+        </div>,
+      );
+    }
+    // Bille de l'heure actuelle, entre la dernière course commencée et la suivante
+    const nowMs = now.getTime();
+    if (
+      previous?.startsAt &&
+      item.startsAt &&
+      previous.startsAt.getTime() <= nowMs &&
+      item.startsAt.getTime() > nowMs &&
+      slot(previous.startsAt).day === here.day
+    ) {
+      rows.push(
+        <div
+          key={`now-${item.key}`}
+          className="relative grid grid-cols-[56px_20px_minmax(0,1fr)] items-center gap-x-2.5 py-1 pr-4 pl-1.5"
+        >
+          <span className="text-right text-xs font-extrabold">{formatClock(now)}</span>
+          <span className="relative flex h-6 items-center justify-center" aria-hidden="true">
+            <span className={`absolute inset-y-[-4px] w-[5px] ${segment(previous, item)}`} />
+            <span className="live-dot relative" />
+          </span>
+          <span className="eyebrow text-text-secondary">Maintenant</span>
         </div>,
       );
     }

@@ -6,6 +6,33 @@ import type { ReactNode } from "react";
 import type { LevelStyle } from "@/components/ui";
 
 export type DotState = "done" | "next" | "later" | "potential" | "out";
+export type ResultTone = "better" | "worse" | "neutral";
+
+/** Temps souligné d'un trait épais : vert plus rapide que l'engagement, rouge plus lent */
+export function ResultTime({
+  text,
+  tone,
+  size = "display-m",
+}: {
+  text: string;
+  tone: ResultTone;
+  size?: string;
+}) {
+  const color =
+    tone === "better"
+      ? "var(--color-better)"
+      : tone === "worse"
+        ? "var(--color-worse)"
+        : "var(--color-tile-strong)";
+  return (
+    <span
+      className={`${size} px-1`}
+      style={{ backgroundImage: `linear-gradient(transparent 52%, ${color} 52%)` }}
+    >
+      {text}
+    </span>
+  );
+}
 
 export function TimelineRow({
   time,
@@ -27,7 +54,7 @@ export function TimelineRow({
   lineBottom: string;
   title: string;
   detail?: ReactNode;
-  result?: { big: string; small?: string };
+  result?: { big: string; small?: string; tone?: ResultTone };
   note?: ReactNode;
   body?: ReactNode;
 }) {
@@ -66,7 +93,11 @@ export function TimelineRow({
           </div>
           {result ? (
             <div className="flex shrink-0 flex-col items-end">
-              <span className="display-s">{result.big}</span>
+              {result.tone ? (
+                <ResultTime text={result.big} tone={result.tone} size="display-s" />
+              ) : (
+                <span className="display-s">{result.big}</span>
+              )}
               {result.small ? (
                 <span className="text-xs font-semibold text-text-secondary">{result.small}</span>
               ) : null}

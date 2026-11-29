@@ -53,12 +53,14 @@ export {
   normalizeSearchText as normalizeName,
 } from "./search";
 export {
+  type CompetitionPhase,
   getCompetition,
   getSwimmer,
   getSwimmerCompetitions,
   getSwimmerResults,
   listCompetitionSwimmers,
   listCurrentCompetitions,
+  listUpcomingCompetitions,
   MIN_SEARCH_LENGTH,
   type SwimmerResult,
   type SwimmerSearchHit,
