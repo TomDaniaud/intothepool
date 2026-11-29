@@ -11,6 +11,7 @@ import {
 import { isFfnError, liveffnUrls, type SwimmerEntry } from "@intothepool/ffn";
 import { potentialRounds, sameRaceSameDay } from "@intothepool/ffn/pure";
 import type { Metadata } from "next";
+import { unstable_cache } from "next/cache";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AutoRefresh } from "@/components/auto-refresh";
@@ -145,7 +146,14 @@ export default async function SwimmerCompetitionPage({ params }: { params: Param
 
       <div className="pt-0.5">
         {results.length > 0 ? (
-          <Timeline items={archivedItems(results)} level={level} starts={starts} />
+          <Timeline
+            items={archivedItems(
+              results,
+              await archivedEntryTimes(competitionId, iuf, competition.startDate),
+            )}
+            level={level}
+            starts={starts}
+          />
         ) : competition.status === "frozen" ? (
           <Notice>Aucun résultat enregistré pour ce nageur sur cette compétition.</Notice>
         ) : live && !live.ok ? (
@@ -224,8 +232,50 @@ function shownTime(r: SwimmerResult) {
     : statusLabel(r.status, r.gender);
 }
 
+/**
+ * Temps d'engagement d'une compétition terminée (la base ne garde que les résultats) : lus une
+ * fois sur LiveFFN et gardés une semaine. Sans eux, le résultat reste souligné en neutre.
+ */
+const archivedEntryTimes = (competitionId: string, iuf: string, startDate: string) =>
+  unstable_cache(
+    async () => {
+      try {
+        const { entries } = await getFfn().liveffn.getSwimmerEntries(competitionId, iuf, {
+          year: Number(startDate.slice(0, 4)),
+        });
+        return entries.map((e) => ({
+          distance: e.race?.distance ?? null,
+          stroke: e.race?.stroke ?? null,
+          relay: (e.race?.relayLegs ?? null) !== null,
+          at: parisDateTime(e.date, e.time)?.getTime() ?? null,
+          entryTimeCs: e.entryTimeCs,
+        }));
+      } catch {
+        return [];
+      }
+    },
+    ["archived-entry-times", competitionId, iuf],
+    { revalidate: 7 * 24 * 3600 },
+  )();
+
+type ArchivedEntry = Awaited<ReturnType<typeof archivedEntryTimes>>[number];
+
+/** Engagement d'un résultat : même course, au plus près de son heure (séries ou finale) */
+function entryFor(r: SwimmerResult, entries: ArchivedEntry[]): number | null {
+  const at = r.startsAt?.getTime() ?? null;
+  const same = entries.filter(
+    (e) =>
+      e.entryTimeCs !== null &&
+      e.distance === r.distance &&
+      e.stroke === r.stroke &&
+      e.relay === r.isRelay,
+  );
+  same.sort((a, b) => Math.abs((a.at ?? 0) - (at ?? 0)) - Math.abs((b.at ?? 0) - (at ?? 0)));
+  return same[0]?.entryTimeCs ?? null;
+}
+
 /** Compétition archivée : une ligne par tour, chacun à son heure (la finale l'après-midi) */
-function archivedItems(results: SwimmerResult[]): TimelineItem[] {
+function archivedItems(results: SwimmerResult[], entries: ArchivedEntry[]): TimelineItem[] {
   return results.map((r) => ({
     key: `${r.eventLabel}|${r.relayLeg ?? 0}`,
     startsAt: r.startsAt,
@@ -238,9 +288,16 @@ function archivedItems(results: SwimmerResult[]): TimelineItem[] {
       ]
         .filter(Boolean)
         .join(" · ") || undefined,
-    result: { big: shownTime(r), small: rankLine(r), tone: "neutral" as const },
+    result: { big: shownTime(r), small: rankLine(r), tone: archivedTone(r, entries) },
     state: "done" as const,
   }));
+}
+
+/** Vert plus rapide que l'engagement, rouge plus lent (un relais n'a pas d'engagement individuel) */
+function archivedTone(r: SwimmerResult, entries: ArchivedEntry[]) {
+  const entry = r.isRelay || r.status !== "OK" ? null : entryFor(r, entries);
+  if (entry === null || r.timeCs === null) return "neutral" as const;
+  return r.timeCs <= entry ? ("better" as const) : ("worse" as const);
 }
 
 // ---------------------------------------------------------------------------
