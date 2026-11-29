@@ -84,3 +84,11 @@ describe("joinNames", () => {
     expect(joinNames(["Léa", "Tom", "Ana"])).toBe("Léa, Tom et Ana");
   });
 });
+
+describe("parisHour", async () => {
+  const { parisHour } = await import("../src/sync/notify");
+  it("heure de Paris en nombre", () => {
+    expect(parisHour(new Date("2026-11-29T08:20:00Z"))).toBe(9);
+    expect(parisHour(new Date("2026-11-29T23:30:00Z"))).toBe(0);
+  });
+});

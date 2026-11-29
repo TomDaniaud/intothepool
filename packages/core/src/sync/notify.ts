@@ -27,7 +27,13 @@ import {
 } from "@intothepool/ffn/pure";
 import { and, eq, gte, lte, or, sql } from "drizzle-orm";
 import { getNotificationSettings } from "../accounts";
-import { isFinal, isPodium, previousBest, type RaceRecord } from "../analysis/moments";
+import {
+  capitalizePlace,
+  isFinal,
+  isPodium,
+  previousBest,
+  type RaceRecord,
+} from "../analysis/moments";
 import type { Database } from "../db/client";
 import {
   competitionSwimmers,
@@ -40,10 +46,11 @@ import {
 } from "../db/schema";
 import { type EventSummary, getCompetitionEvents, matchEntryToEvent } from "../events";
 import { type Candidate, composeMessages } from "../notifications/compose";
+import { resolveNotifications } from "../notifications/types";
 import { deliver, type PushSender, reserveKeys, sentKeys } from "../push";
 import { getStoredHistory, getSwimmerRaces } from "../races";
 import { getSwimmerResults } from "../swimmers";
-import { parisDateTime, todayInParis } from "./dates";
+import { parisDateTime } from "./dates";
 import { roundKey } from "./rounds";
 import { storeResultGroups } from "./sync";
 
@@ -66,6 +73,8 @@ export interface NotifyReport {
   sent: number;
   requests: number;
   skipped: number;
+  /** Mode à blanc : messages qui seraient partis (rien n'est envoyé ni marqué comme envoyé) */
+  preview?: Array<{ userId: string; title: string; body: string; url: string }>;
 }
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -78,17 +87,19 @@ export function formatCs(cs: number): string {
 const clock = (d: Date) =>
   new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" })
     .format(d)
-    .replace(":", "h");
+    .replace(":", "h")
+    .replace(/^0/, "");
 const weekday = (d: Date) =>
   new Intl.DateTimeFormat("fr-FR", { weekday: "long", timeZone: "Europe/Paris" }).format(d);
-const parisHour = (d: Date) =>
+/** Heure de Paris, 0 à 23 (en-GB : « 09 », alors que fr-FR écrit « 09 h ») */
+export const parisHour = (d: Date) =>
   Number(
-    new Intl.DateTimeFormat("fr-FR", {
-      hour: "numeric",
+    new Intl.DateTimeFormat("en-GB", {
+      hour: "2-digit",
       hour12: false,
       timeZone: "Europe/Paris",
     }).format(d),
-  );
+  ) % 24;
 const parisDay = (d: Date) =>
   new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(d);
 const STROKES: Record<string, string> = {
@@ -139,10 +150,22 @@ interface Line {
 export async function notifyFollowers(
   deps: { db: Database; liveffn: LiveFfnClient; log?: (m: string) => void },
   send: PushSender,
-  { maxRequests = 30, now = new Date() }: { maxRequests?: number; now?: Date } = {},
+  {
+    maxRequests = 30,
+    now = new Date(),
+    dryRun = false,
+    everyType = false,
+  }: {
+    maxRequests?: number;
+    now?: Date;
+    /** Aperçu sans envoi : tous les comptes qui suivent, abonnés ou non, rien n'est marqué */
+    dryRun?: boolean;
+    /** Aperçu : tous les types activés, quel que soit le réglage des comptes */
+    everyType?: boolean;
+  } = {},
 ): Promise<NotifyReport> {
   const { db, liveffn } = deps;
-  const today = todayInParis();
+  const today = parisDay(now);
   const tomorrow = addDays(today, 1);
   const hour = parisHour(now);
   const report: NotifyReport = { swimmers: 0, sent: 0, requests: 0, skipped: 0 };
@@ -173,7 +196,9 @@ export async function notifyFollowers(
     .innerJoin(competitions, eq(competitions.id, competitionSwimmers.competitionId))
     .where(
       and(
-        sql`exists (select 1 from ${pushSubscriptions} where ${pushSubscriptions.userId} = ${follows.userId})`,
+        dryRun
+          ? sql`true`
+          : sql`exists (select 1 from ${pushSubscriptions} where ${pushSubscriptions.userId} = ${follows.userId})`,
         sql`${swimmers.hiddenAt} is null`,
         or(
           and(
@@ -195,7 +220,7 @@ export async function notifyFollowers(
     const pair = pairs.get(key) ?? {
       competitionId: r.competitionId,
       competitionName: r.competitionName,
-      place: r.location ? cap(r.location) : r.competitionName,
+      place: r.location ? capitalizePlace(r.location) : r.competitionName,
       status: r.status,
       startDate: r.startDate,
       endDate: r.endDate,
@@ -215,6 +240,9 @@ export async function notifyFollowers(
 
   const allUsers = [...new Set(rows.map((r) => r.userId))];
   const settings = await getNotificationSettings(db, allUsers);
+  if (everyType && dryRun) {
+    for (const id of allUsers) settings.set(id, resolveNotifications("swimmer", {}));
+  }
   const wants = (pair: Pair, type: keyof NonNullable<ReturnType<typeof settings.get>>) =>
     pair.users.map((u) => u.id).filter((id) => settings.get(id)?.[type]);
 
@@ -485,6 +513,15 @@ export async function notifyFollowers(
             ? `${pair.name} · ${event?.round ?? "finale"}, couloir ${entry.lane}`
             : `${pair.name} · ${where}`,
           body: `${l.race}${finalRound ? "" : event?.round ? ` · ${event.round}` : ""} · ${when}`,
+          group: {
+            key: `${pair.competitionId}|${finalRound ? "final" : "heats"}`,
+            title: () =>
+              finalRound ? `Finales composées · ${pair.place}` : `Séries publiées · ${pair.place}`,
+            line: `${pair.name} : ${l.race}${finalRound ? ` ${event?.round ?? ""}` : ""} · ${
+              finalRound ? `couloir ${entry.lane}` : where
+            } · ${when}`,
+            url: listUrl,
+          },
         });
         continue;
       }
@@ -532,7 +569,7 @@ export async function notifyFollowers(
             ...base,
             type: "qualified",
             key: `qualified:${event.id}:${pair.iuf}`,
-            title: `${pair.name} ${accord(pair.gender, "qualifié", "qualifiée")} en ${(target.round ?? "finale").toLowerCase()}`,
+            title: `${pair.name} ${accord(pair.gender, "qualifié", "qualifiée")} en ${lowerFirst(target.round ?? "finale")}`,
             body: [
               l.race,
               target.startsAt ? `${weekday(target.startsAt)} à ${clock(target.startsAt)}` : null,
@@ -577,6 +614,11 @@ export async function notifyFollowers(
     .filter((c) => c.users.length > 0);
 
   for (const out of composeMessages(fresh, settings, hour)) {
+    if (dryRun) {
+      report.preview ??= [];
+      report.preview.push({ userId: out.userId, ...out.message });
+      continue;
+    }
     const reserved = await reserveKeys(db, out.userId, out.keys);
     if (reserved.length === 0) continue;
     report.sent += await deliver(db, send, out.userId, out.message);
@@ -739,6 +781,9 @@ function categoryText(label: string): string {
   if (info.maxAge !== null) return `${info.maxAge} ans et moins`;
   return `${info.minAge} ans et plus`;
 }
+
+/** « Finale B » → « finale B » */
+const lowerFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 
 const signed = (deltaCs: number, label: string) =>
   `${deltaCs <= 0 ? "−" : "+"}${formatCs(Math.abs(deltaCs))} ${label}`;

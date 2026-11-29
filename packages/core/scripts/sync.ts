@@ -49,6 +49,10 @@ const { values } = parseArgs({
     "max-history": { type: "string" },
     force: { type: "boolean" },
     trigger: { type: "string" },
+    /** Aperçu des notifications de ce moment (rien n'est envoyé ni marqué), ex. --notify-preview 10 */
+    "notify-preview": { type: "string" },
+    /** Avec --notify-preview : heure simulée (ISO) et tous les types activés */
+    at: { type: "string" },
   },
 });
 
@@ -66,7 +70,16 @@ const { liveffn, extranat } = createFfnClient({
 const deps = { db, liveffn, extranat, log, requestCounts: () => ({ ...counts }) };
 const started = Date.now();
 
-if (values.list) {
+if (values["notify-preview"]) {
+  const report = await notifyFollowers(deps, async () => "ok", {
+    dryRun: true,
+    everyType: true,
+    maxRequests: Number(values["notify-preview"]) || 10,
+    ...(values.at ? { now: new Date(values.at) } : {}),
+  });
+  for (const m of report.preview ?? []) console.log(`\n— ${m.title}\n${m.body}\n→ ${m.url}`);
+  log(`${report.preview?.length ?? 0} messages, ${report.requests} requêtes LiveFFN`);
+} else if (values.list) {
   console.log(await syncCompetitionList(deps));
 } else if (values.index) {
   log(`${await indexCompetition(deps, values.index)} nageurs indexés`);

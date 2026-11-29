@@ -30,7 +30,10 @@ export function AuthForm({ next }: { next: string }) {
   const [step, setStep] = useState<Step>("signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [name, setName] = useState("");
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
+  // Nouveau compte : après la vérification, on demande s'il s'agit d'un nageur
+  const [created, setCreated] = useState(false);
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
@@ -47,7 +50,7 @@ export function AuthForm({ next }: { next: string }) {
   }
 
   const done = () => {
-    router.push(next);
+    router.push(created ? `/compte/profil?suite=${encodeURIComponent(next)}` : next);
     router.refresh();
   };
 
@@ -71,8 +74,10 @@ export function AuthForm({ next }: { next: string }) {
           if (error) throw new Error(explain(error));
           done();
         } else if (step === "signup") {
+          const name = `${firstName.trim()} ${lastName.trim()}`.trim();
           const { error } = await authClient.signUp.email({ email, password, name: name || email });
           if (error) throw new Error(explain(error));
+          setCreated(true);
           await sendCode("email-verification");
           setInfo(`Un code de vérification a été envoyé à ${email}.`);
           setStep("verify");
@@ -123,15 +128,28 @@ export function AuthForm({ next }: { next: string }) {
       )}
 
       {step === "signup" && (
-        <label className="flex flex-col gap-1 text-sm font-bold text-text-secondary">
-          Prénom (facultatif)
-          <input
-            className={input}
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            autoComplete="given-name"
-          />
-        </label>
+        <div className="grid grid-cols-2 gap-3">
+          <label className="flex flex-col gap-1 text-sm font-bold text-text-secondary">
+            Prénom
+            <input
+              className={input}
+              required
+              value={firstName}
+              onChange={(e) => setFirstName(e.target.value)}
+              autoComplete="given-name"
+            />
+          </label>
+          <label className="flex flex-col gap-1 text-sm font-bold text-text-secondary">
+            Nom
+            <input
+              className={input}
+              required
+              value={lastName}
+              onChange={(e) => setLastName(e.target.value)}
+              autoComplete="family-name"
+            />
+          </label>
+        </div>
       )}
 
       {step !== "verify" && step !== "reset" && (
