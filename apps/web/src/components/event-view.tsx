@@ -3,7 +3,6 @@
 import type { HeatsPage } from "@intothepool/ffn";
 import { matchLaneToResult } from "@intothepool/ffn/pure";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { levelStyle, Notice, StatusBadge } from "@/components/ui";
 import { formatTime, statusLabel } from "@/lib/format";
@@ -65,6 +64,8 @@ export function EventView({
   gender,
   isRelay,
   level,
+  highlight = null,
+  focusHeat = null,
 }: {
   eventId: string;
   swum: boolean;
@@ -72,15 +73,11 @@ export function EventView({
   gender: string;
   isRelay: boolean;
   level: string;
+  /** Nageur suivi (sa ligne surlignée) quand on vient de sa frise */
+  highlight?: Highlight | null;
+  /** Série à montrer d'abord */
+  focusHeat?: number | null;
 }) {
-  // Nageur suivi et série visée, transmis par la frise : ?nageur=NOM|Prénom|2011&serie=4
-  const params = useSearchParams();
-  const highlight = useMemo<Highlight | null>(() => {
-    const [lastName, firstName, year] = (params.get("nageur") ?? "").split("|");
-    if (!lastName || firstName === undefined) return null;
-    return { lastName, firstName, birthYear: year ? Number(year) : null };
-  }, [params]);
-  const focusHeat = params.get("serie") ? Number(params.get("serie")) : null;
   const tint = levelStyle(level).tint;
   const [heats, setHeats] = useState<HeatsPage | null>(null);
   const [results, setResults] = useState<LiveRoundResults | null>(null);
@@ -179,7 +176,7 @@ export function EventView({
 
   return (
     <div className="flex flex-col">
-      <div className="sticky top-14 z-10 flex flex-col gap-0.5 bg-surface pb-0.5">
+      <div className="sticky top-0 z-10 flex flex-col gap-0.5 bg-surface pb-0.5">
         <div className="grid grid-cols-4 gap-0.5">
           <ToggleTile active={view === "heats"} disabled={!heats} onClick={() => setView("heats")}>
             Séries
@@ -212,15 +209,8 @@ export function EventView({
 
       {view === "heats" && heats
         ? rows.map((h) => (
-            <section key={h.number} id={`serie-${h.number}`} className="scroll-mt-32">
-              <h2 className="label-band flex justify-between bg-tile-soft px-4 pt-2.5 pb-2">
-                <span>Série {h.number}</span>
-                {h.number === myHeat && highlight ? (
-                  <span className="text-xs text-text-secondary normal-case tracking-normal">
-                    {highlight.firstName} {highlight.lastName}
-                  </span>
-                ) : null}
-              </h2>
+            <section key={h.number} id={`serie-${h.number}`} className="scroll-mt-14 pt-5">
+              <h2 className="label-band bg-tile-soft px-4 pt-2.5 pb-2">Série {h.number}</h2>
               <div className="flex flex-col gap-0.5">
                 {h.lanes.map((l, i) => (
                   <LaneLine

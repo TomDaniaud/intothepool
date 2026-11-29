@@ -226,9 +226,6 @@ function archivedItems(results: SwimmerResult[]): TimelineItem[] {
         categoryLabel(r.category),
         r.relayLeg ? `relayeur ${r.relayLeg}` : null,
         r.points ? `${r.points} pts` : null,
-        r.splits.length > 1
-          ? r.splits.map((sp) => `${sp.distance} m ${formatTime(sp.cumulativeCs)}`).join(" · ")
-          : null,
       ]
         .filter(Boolean)
         .join(" · ") || undefined,

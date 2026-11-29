@@ -6,10 +6,11 @@ import {
   type Round,
   type RoundEvent,
 } from "@intothepool/ffn/pure";
-import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import { EventView } from "@/components/event-view";
+import { Sheet } from "@/components/sheet";
 import { ResultTime } from "@/components/timeline-row";
-import { formatTime, statusLabel } from "@/lib/format";
+import { categoryLabel, formatTime, raceLabel, statusLabel } from "@/lib/format";
 import type { LiveResult, LiveRoundResults } from "@/lib/live-results";
 
 /** Un tour d'épreuve, sérialisable (dates en ISO) */
@@ -122,7 +123,6 @@ export function useRoundResults(round: RoundData) {
 export function RaceCard({ root, swimmer, level }: CardProps) {
   const results = useRoundResults(root);
   const mine = useMemo(() => findMine(results, swimmer), [results, swimmer]);
-  void level;
   const r = mine?.result;
   const rank = r
     ? r.horsConcours
@@ -133,11 +133,7 @@ export function RaceCard({ root, swimmer, level }: CardProps) {
     : null;
   const time = r && r.status === "OK" ? r.timeCs : null;
   const delta = time !== null && root.entryTimeCs !== null ? time - root.entryTimeCs : null;
-  // Toutes les séries de l'épreuve, centrées sur celle du nageur
-  const href = `/competition/${root.competitionId}/epreuve/${root.eventId}?${new URLSearchParams({
-    nageur: [swimmer.lastName, swimmer.firstName, swimmer.birthYear ?? ""].join("|"),
-    ...(root.heat !== null ? { serie: String(root.heat) } : {}),
-  }).toString()}`;
+  const [open, setOpen] = useState(false);
   return (
     <div className="flex flex-col gap-1.5">
       {r && (
@@ -159,9 +155,6 @@ export function RaceCard({ root, swimmer, level }: CardProps) {
               mine.leg !== null && mine.legTimeCs !== null
                 ? `relayeur ${mine.leg} en ${formatTime(mine.legTimeCs)}`
                 : null,
-              r.splits.length > 1 && mine.leg === null
-                ? r.splits.map((s) => `${s.distance} m ${formatTime(s.cumulativeCs)}`).join(" · ")
-                : null,
               r.statusDetail,
             ]
               .filter(Boolean)
@@ -170,23 +163,52 @@ export function RaceCard({ root, swimmer, level }: CardProps) {
         </div>
       )}
       {root.heatsPublished && (
-        <Link href={href} className="flex items-center gap-1 self-start text-[13px] font-bold">
-          {root.heat !== null ? `Série ${root.heat}` : "La course"}
-          <span className="font-medium text-text-muted">· toutes les séries</span>
-          <svg
-            width="14"
-            height="14"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.6"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
+        <>
+          <button
+            type="button"
+            onClick={() => setOpen(true)}
+            className="flex items-center gap-1 self-start text-[13px] font-bold"
           >
-            <path d="M9 6l6 6-6 6" />
-          </svg>
-        </Link>
+            {root.heat !== null ? `Série ${root.heat}` : "La course"}
+            <span className="font-medium text-text-muted">· toutes les séries</span>
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.6"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M9 6l6 6-6 6" />
+            </svg>
+          </button>
+          <Sheet
+            open={open}
+            onClose={() => setOpen(false)}
+            title={raceLabel(root, true)}
+            subtitle={[root.round, categoryLabel(root.category), root.time?.replace(":", "h")]
+              .filter(Boolean)
+              .join(" · ")}
+          >
+            <EventView
+              eventId={root.eventId}
+              swum={root.swum}
+              heatsPublished={root.heatsPublished}
+              gender={root.gender}
+              isRelay={root.isRelay}
+              level={level}
+              highlight={{
+                lastName: swimmer.lastName,
+                firstName: swimmer.firstName,
+                birthYear: swimmer.birthYear,
+              }}
+              focusHeat={root.heat}
+            />
+          </Sheet>
+        </>
       )}
     </div>
   );
