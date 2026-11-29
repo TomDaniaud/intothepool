@@ -97,19 +97,29 @@ export interface ClubMedals {
   bronze: number;
 }
 
+export interface CompetitionMedals {
+  clubs: ClubMedals[];
+  /** Tours qui attribuent des médailles, au programme */
+  rounds: number;
+  /** Parmi eux, ceux dont un classement est en base */
+  ranked: number;
+}
+
 /**
- * Tableau des médailles par club d'une compétition archivée (résultats en base) : podiums des
- * tours qui attribuent les médailles (voir `medalRounds`), individuels et relais.
+ * Tableau des médailles par club : podiums des tours qui attribuent les médailles (voir
+ * `medalRounds`), individuels et relais, d'après les résultats en base. Avant l'archivage, seuls
+ * les tours déjà consultés y sont : le tableau est alors provisoire (`ranked` < `rounds`).
  * Le club d'un nageur est celui de l'index : le dernier connu.
  */
 export async function getCompetitionMedals(
   db: Database,
   competitionId: string,
-): Promise<ClubMedals[]> {
+): Promise<CompetitionMedals> {
   const rounds = medalRounds(await getCompetitionEvents(db, competitionId));
-  if (rounds.length === 0) return [];
+  if (rounds.length === 0) return { clubs: [], rounds: 0, ranked: 0 };
   const rows = await db
     .select({
+      eventId: results.eventId,
       rank: results.rank,
       clubId: sql<string | null>`coalesce(${relayTeams.structureId}, ${swimmers.structureId})`,
       clubName: sql<string | null>`coalesce(${structures.name}, ${relayTeams.name})`,
@@ -132,7 +142,11 @@ export async function getCompetitionMedals(
         eq(results.horsConcours, false),
       ),
     );
-  return tallyMedals(rows);
+  return {
+    clubs: tallyMedals(rows),
+    rounds: rounds.length,
+    ranked: new Set(rows.map((r) => r.eventId)).size,
+  };
 }
 
 /** Compte les podiums par club (exporté pour les tests) */

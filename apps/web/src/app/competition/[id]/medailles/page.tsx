@@ -1,13 +1,19 @@
-import { getCompetition, getCompetitionMedals, listCompetitionSwimmers } from "@intothepool/core";
+import {
+  getCompetition,
+  getCompetitionMedals,
+  listCompetitionSwimmers,
+  todayInParis,
+} from "@intothepool/core";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Notice } from "@/components/ui";
+import { Notice, StatusBadge } from "@/components/ui";
 import { titleCase } from "@/lib/format";
 import { getDb } from "@/lib/server";
 import { CompetitionHeader } from "../header";
 
-export const revalidate = 3600;
+// Pendant la compétition, le tableau se complète au fil des résultats consultés
+export const revalidate = 300;
 export function generateStaticParams() {
   return [];
 }
@@ -45,10 +51,14 @@ export default async function CompetitionMedalsPage({
   const competition = await getCompetition(db, id);
   if (!competition) notFound();
   const frozen = competition.status === "frozen";
-  const [clubs, swimmers] = await Promise.all([
-    frozen ? getCompetitionMedals(db, id) : Promise.resolve([]),
+  const started = competition.startDate <= todayInParis();
+  const [medals, swimmers] = await Promise.all([
+    getCompetitionMedals(db, id),
     listCompetitionSwimmers(db, id),
   ]);
+  const { clubs } = medals;
+  // Avant l'archivage, seuls les tours déjà consultés sont en base
+  const partial = !frozen;
 
   // Rang partagé en cas d'égalité parfaite
   const ranks: number[] = [];
@@ -64,13 +74,24 @@ export default async function CompetitionMedalsPage({
   return (
     <main>
       <CompetitionHeader competition={competition} view="medailles" swimmers={swimmers.length} />
-      {!frozen ? (
-        <Notice>
-          Le tableau des médailles est établi quand la compétition est terminée et ses résultats
-          archivés.
-        </Notice>
+      {partial && started && (
+        <div className="flex items-start gap-3 bg-level-int-tint px-4 py-3">
+          <StatusBadge tone="partial">Résultats partiels</StatusBadge>
+          <p className="text-[13px] leading-snug text-ink">
+            Tableau provisoire : {medals.ranked} tour{medals.ranked > 1 ? "s" : ""} à médailles
+            classé{medals.ranked > 1 ? "s" : ""} sur {medals.rounds}. Il sera complet une fois la
+            compétition terminée et archivée.
+          </p>
+        </div>
+      )}
+      {!started && !frozen ? (
+        <Notice>Les médailles apparaîtront dès les premières finales.</Notice>
       ) : clubs.length === 0 ? (
-        <Notice>Aucun podium n'a été retrouvé dans les résultats archivés.</Notice>
+        <Notice>
+          {frozen
+            ? "Aucun podium n'a été retrouvé dans les résultats archivés."
+            : "Aucun podium n'est encore connu."}
+        </Notice>
       ) : (
         <>
           <table className="w-full table-fixed border-collapse">

@@ -1,5 +1,12 @@
-import { getArchivedEventResults, getEventResultsRef, roundKey } from "@intothepool/core";
+import {
+  getArchivedEventResults,
+  getCompetition,
+  getEventResultsRef,
+  roundKey,
+  storeResultGroups,
+} from "@intothepool/core";
 import { isFfnError } from "@intothepool/ffn";
+import { after } from "next/server";
 import { type LiveRoundResults, slimResult } from "@/lib/live-results";
 import { rateLimit } from "@/lib/rate-limit";
 import { getDb, getFfn } from "@/lib/server";
@@ -37,6 +44,9 @@ export async function GET(request: Request, { params }: { params: Promise<{ even
 
   try {
     const page = await getFfn().liveffn.getResults(event.competitionId, event.ffnEventId);
+    // La page lue contient tous les tours de l'épreuve : on les garde en base (provisoires,
+    // réécrits à l'archivage), sans requête de plus à LiveFFN et sans retarder la réponse
+    after(() => keepResults(event.competitionId, page));
     const key = roundKey(event.race, event.round, event.category, event.label);
     const group = page.groups.find(
       (g) => g.race && roundKey(g.race, g.round, g.category, g.label) === key,
@@ -60,5 +70,25 @@ export async function GET(request: Request, { params }: { params: Promise<{ even
       { error: blocked ? "source_paused" : "source_unavailable" },
       { status: 503, headers: { "Cache-Control": "public, s-maxage=30" } },
     );
+  }
+}
+
+/** Enregistre les tours d'une page de résultats lue en direct ; une erreur ne gêne pas l'affichage */
+async function keepResults(
+  competitionId: string,
+  page: Awaited<ReturnType<ReturnType<typeof getFfn>["liveffn"]["getResults"]>>,
+) {
+  try {
+    const db = getDb();
+    const competition = await getCompetition(db, competitionId);
+    if (!competition || competition.status !== "active") return;
+    await storeResultGroups(
+      db,
+      competitionId,
+      page.groups.map((group) => ({ eventId: page.eventId, group })),
+      "groups",
+    );
+  } catch (error) {
+    console.error(`Résultats ${competitionId}/${page.eventId} non enregistrés`, error);
   }
 }

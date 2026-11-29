@@ -248,6 +248,27 @@ export async function archiveCompetition(
     page.groups.map((group) => ({ eventId: page.eventId, group })),
   );
 
+  return storeResultGroups(db, competitionId, groups, "competition");
+}
+
+/** Une page de résultats LiveFFN : tous les tours d'une épreuve */
+type ResultsPage = Awaited<ReturnType<LiveFfnClient["getResults"]>>;
+export type ResultGroupInput = { eventId: string; group: ResultsPage["groups"][number] };
+
+/**
+ * Enregistre les classements lus sur LiveFFN, en remplaçant ceux déjà en base.
+ * - "competition" (archivage) : remplace les résultats de tous les tours de la compétition ;
+ * - "groups" (lecture en direct) : remplace seulement les tours présents dans `groups`.
+ * Avant l'archivage, ces résultats sont provisoires : l'archive les réécrit tous à la fin.
+ */
+export async function storeResultGroups(
+  db: Database,
+  competitionId: string,
+  groups: ResultGroupInput[],
+  scope: "competition" | "groups",
+): Promise<ArchiveReport> {
+  // En direct, un tour sans résultat publié n'efface rien
+  if (scope === "groups") groups = groups.filter(({ group }) => group.results.length > 0);
   // 3. Tours absents du programme (hors-concours…) créés à partir des résultats
   const existing = await db.select().from(events).where(eq(events.competitionId, competitionId));
   const eventIdByKey = new Map(
@@ -320,8 +341,12 @@ export async function archiveCompetition(
   await upsertStructures(db, structureRows);
   await upsertSwimmers(db, swimmerRows);
 
-  // 5. Remplacement des résultats de la compétition (idempotent)
-  const eventIds = [...new Set(eventIdByKey.values())];
+  // 5. Remplacement des résultats (idempotent)
+  const touched = groups.flatMap(({ group }) => {
+    const id = eventIdByKey.get(roundKey(group.race, group.round, group.category, group.label));
+    return id ? [id] : [];
+  });
+  const eventIds = [...new Set(scope === "competition" ? eventIdByKey.values() : touched)];
   if (eventIds.length > 0) {
     await db.delete(results).where(inArray(results.eventId, eventIds));
     await db.delete(relayTeams).where(inArray(relayTeams.eventId, eventIds));

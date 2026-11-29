@@ -1,4 +1,4 @@
-import type { getCompetition } from "@intothepool/core";
+import { type getCompetition, todayInParis } from "@intothepool/core";
 import { LevelChip, PageHeader, SegmentedLinks } from "@/components/ui";
 import { formatShortRange } from "@/lib/format";
 
@@ -29,8 +29,8 @@ export function CompetitionHeader({
                 label: `Nageurs${swimmers ? ` (${swimmers})` : ""}`,
                 active: view === "nageurs",
               },
-              // Les podiums ne sont en base qu'une fois la compétition archivée
-              ...(competition.status === "frozen"
+              // Médailles dès le début de la compétition (provisoires jusqu'à l'archivage)
+              ...(competition.status === "frozen" || competition.startDate <= todayInParis()
                 ? [{ href: `${base}/medailles`, label: "Médailles", active: view === "medailles" }]
                 : []),
             ]}

@@ -40,6 +40,7 @@ export {
 export {
   type ClubMedals,
   type ClubSearchHit,
+  type CompetitionMedals,
   type CompetitionSearchHit,
   getCompetitionMedals,
   listSitemapEntries,
@@ -117,3 +118,4 @@ export {
 export { parisDateTime, todayInParis } from "./sync/dates";
 export { notifyFollowers } from "./sync/notify";
 export { type RaceFields, roundKey } from "./sync/rounds";
+export { type ResultGroupInput, storeResultGroups } from "./sync/sync";
