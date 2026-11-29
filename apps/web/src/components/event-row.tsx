@@ -1,6 +1,5 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Chevron } from "@/components/ui";
 
 /** Une épreuve du programme d'une compétition, vers sa page (toutes les séries) */
 export function EventRow({
@@ -26,14 +25,11 @@ export function EventRow({
       <span className={`display-xs text-right ${muted ? "text-text-secondary" : "text-ink"}`}>
         {time}
       </span>
-      <span className="flex min-w-0 flex-col gap-1">
-        <span className="display-xs truncate uppercase">{title}</span>
-        <span className="flex min-w-0 items-center gap-2">
-          {badge}
-          <span className="truncate text-[13px] text-text-muted">{subtitle}</span>
-        </span>
+      <span className="flex min-w-0 flex-col gap-0.5">
+        <span className="display-xs uppercase">{title}</span>
+        <span className="truncate text-[13px] text-text-muted">{subtitle}</span>
       </span>
-      <Chevron />
+      {badge ?? <span />}
     </Link>
   );
 }

@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { EventView } from "@/components/event-view";
 import { LevelChip, Notice, PageHeader } from "@/components/ui";
-import { formatClock, raceLabel } from "@/lib/format";
+import { categoryLabel, formatClock, raceLabel } from "@/lib/format";
 import { getDb } from "@/lib/server";
 import { eventPhase, PhaseBadge } from "../../phase";
 
@@ -42,7 +42,11 @@ export default async function EventPage({
         <LevelChip level={competition.level} />
         <h1 className="display-l mt-1 uppercase">{raceLabel(event, true)}</h1>
         <p className="pb-2 text-[15px] text-on-ink-secondary">
-          {[event.round, event.category, event.startsAt ? formatClock(event.startsAt) : null]
+          {[
+            event.round,
+            categoryLabel(event.category),
+            event.startsAt ? formatClock(event.startsAt) : null,
+          ]
             .filter(Boolean)
             .join(" · ")}
         </p>

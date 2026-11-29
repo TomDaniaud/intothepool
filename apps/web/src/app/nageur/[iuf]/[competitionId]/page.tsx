@@ -14,7 +14,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PotentialRow } from "@/components/potential-row";
 import { RaceCard, type RoundData, type SwimmerRef } from "@/components/race-card";
-import { Timeline, type TimelineItem, waitLabel } from "@/components/timeline";
+import { sessionStarts, Timeline, type TimelineItem, waitLabel } from "@/components/timeline";
 import {
   Chevron,
   LevelChip,
@@ -25,7 +25,14 @@ import {
   Tile,
   Tiles,
 } from "@/components/ui";
-import { accord, formatClock, formatShortRange, formatTime, statusLabel } from "@/lib/format";
+import {
+  accord,
+  categoryLabel,
+  formatClock,
+  formatShortRange,
+  formatTime,
+  statusLabel,
+} from "@/lib/format";
 import { getDb, getFfn } from "@/lib/server";
 
 // Engagements en direct : la page est régénérée au plus toutes les 2 minutes (cache CDN)
@@ -50,7 +57,12 @@ export default async function SwimmerCompetitionPage({ params }: { params: Param
   ]);
   if (!swimmer || !competition) notFound();
 
-  const results = await getSwimmerResults(db, iuf, competitionId);
+  const [results, programme] = await Promise.all([
+    getSwimmerResults(db, iuf, competitionId),
+    getCompetitionEvents(db, competitionId).catch(() => []),
+  ]);
+  // Heures d'ouverture des demi-journées, d'après tout le programme de la compétition
+  const starts = sessionStarts(programme.map((e) => e.startsAt));
   const level = levelStyle(competition.level);
   const swimmerRef: SwimmerRef = {
     iuf,
@@ -124,7 +136,7 @@ export default async function SwimmerCompetitionPage({ params }: { params: Param
 
       <div className="pt-0.5">
         {results.length > 0 ? (
-          <Timeline items={archivedItems(results)} level={level} />
+          <Timeline items={archivedItems(results)} level={level} starts={starts} />
         ) : competition.status === "frozen" ? (
           <Notice>Aucun résultat enregistré pour ce nageur sur cette compétition.</Notice>
         ) : live && !live.ok ? (
@@ -132,7 +144,7 @@ export default async function SwimmerCompetitionPage({ params }: { params: Param
         ) : live && live.items.length === 0 ? (
           <Notice>Aucun engagement publié pour l'instant.</Notice>
         ) : live ? (
-          <Timeline items={live.items} level={level} />
+          <Timeline items={live.items} level={level} starts={starts} />
         ) : null}
       </div>
 
@@ -211,7 +223,7 @@ function archivedItems(results: SwimmerResult[]): TimelineItem[] {
     title: [raceName(r.distance, r.stroke, r.isRelay, true), r.round].filter(Boolean).join(" · "),
     detail:
       [
-        r.category,
+        categoryLabel(r.category),
         r.relayLeg ? `relayeur ${r.relayLeg}` : null,
         r.points ? `${r.points} pts` : null,
         r.splits.length > 1
@@ -319,7 +331,7 @@ async function loadLive(
         : e.label,
       detail:
         [
-          event?.category ?? null,
+          categoryLabel(event?.category),
           e.heat ? `série ${e.heat}` : null,
           e.lane ? `couloir ${e.lane}` : null,
           e.relayLeg ? `relayeur ${e.relayLeg}` : null,
@@ -339,7 +351,7 @@ async function loadLive(
         state === "next" && event
           ? {
               race: raceName(event.distance, event.stroke, event.isRelay, false),
-              round: [event.round, event.category].filter(Boolean).join(" · "),
+              round: [event.round, categoryLabel(event.category)].filter(Boolean).join(" · "),
               entry: e.entryTimeCs ? formatTime(e.entryTimeCs) : "—",
               lane: e.lane ? `couloir ${e.lane}` : e.heat ? `série ${e.heat}` : "",
               at: startsAt ? formatClock(startsAt).replace(":", "h") : "",

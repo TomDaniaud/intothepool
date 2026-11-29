@@ -1,3 +1,4 @@
+import { parseCategory } from "@intothepool/ffn/pure";
 /** 12531 → "2:05.31" ; 2904 → "29.04" */
 export function formatTime(cs: number | null | undefined): string {
   if (cs == null) return "—";
@@ -106,4 +107,17 @@ export function raceLabel(
   const stroke = STROKE_LABEL[race.stroke] ?? race.stroke;
   const gender = withGender && race.gender ? ` ${GENDER_LABEL[race.gender] ?? ""}` : "";
   return `${race.isRelay ? "Relais " : ""}${race.distance} ${stroke}${gender}`.trim();
+}
+
+/**
+ * Catégorie lisible : « U15 » → « 15 ans et moins », « U16 et + » → « 16 ans et plus »,
+ * « 6-15 ans » tel quel. Les catégories FFN nommées (Juniors, Seniors, Maîtres…) restent.
+ */
+export function categoryLabel(label: string | null | undefined): string | null {
+  if (!label) return null;
+  const info = parseCategory(label);
+  if (!info || (info.minAge === null && info.maxAge === null)) return label;
+  if (info.minAge !== null && info.maxAge !== null) return `${info.minAge}-${info.maxAge} ans`;
+  if (info.maxAge !== null) return `${info.maxAge} ans et moins`;
+  return `${info.minAge} ans et plus`;
 }

@@ -31,6 +31,6 @@ export function PhaseBadge({ phase }: { phase: EventPhase }) {
   return phase === "live" ? (
     <StatusBadge tone="live">En cours</StatusBadge>
   ) : (
-    <StatusBadge tone="done">Terminé</StatusBadge>
+    <StatusBadge tone="done">Résultats</StatusBadge>
   );
 }

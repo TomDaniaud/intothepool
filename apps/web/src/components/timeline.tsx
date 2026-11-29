@@ -52,6 +52,24 @@ function slot(d: Date | null) {
   };
 }
 
+/** Clé d'une demi-journée (« Samedi 28 nov.|Après-midi ») pour retrouver l'heure d'ouverture */
+export function sessionKey(d: Date): string {
+  const { day, half } = slot(d);
+  return `${day}|${half}`;
+}
+
+/** Heure d'ouverture de chaque demi-journée de la compétition (première épreuve), en « 16h30 » */
+export function sessionStarts(dates: Array<Date | null>): Record<string, string> {
+  const first = new Map<string, Date>();
+  for (const d of dates) {
+    if (!d) continue;
+    const key = sessionKey(d);
+    const known = first.get(key);
+    if (!known || d < known) first.set(key, d);
+  }
+  return Object.fromEntries([...first].map(([k, d]) => [k, formatClock(d).replace(":", "h")]));
+}
+
 const INK = "bg-ink";
 const GREY = "bg-line-strong";
 
@@ -59,11 +77,14 @@ export function Timeline({
   items,
   level,
   now = new Date(),
+  starts = {},
 }: {
   items: TimelineItem[];
   level: LevelStyle;
   /** Heure de génération de la page (bille « Maintenant ») */
   now?: Date;
+  /** Heures d'ouverture des demi-journées de la compétition (voir sessionStarts) */
+  starts?: Record<string, string>;
 }) {
   const segment = (a: TimelineItem | undefined, b: TimelineItem | undefined) =>
     a && b && a.state === "done" && b.state !== "later" ? INK : GREY;
@@ -81,7 +102,11 @@ export function Timeline({
           className="relative flex items-baseline justify-between gap-3 bg-tile-soft pt-2.5 pr-4 pb-2 pl-[102px]"
         >
           <span className="label-band">{here.day}</span>
-          <span className="text-xs font-bold text-text-secondary">{here.half}</span>
+          <span className="text-xs font-bold text-text-secondary">
+            {starts[`${here.day}|${here.half}`]
+              ? `${here.half === "Matin" ? "Ouverture" : "Reprise"} ${starts[`${here.day}|${here.half}`]}`
+              : here.half}
+          </span>
         </div>,
       );
     } else if (before.half !== here.half) {
@@ -95,8 +120,12 @@ export function Timeline({
             aria-hidden="true"
             className={`absolute inset-y-0 left-[79.5px] w-[5px] ${segment(previous, item)}`}
           />
-          <span className="eyebrow text-text-secondary">{here.half}</span>
           <span className="flex-1 border-t-4 border-dashed border-line-strong" />
+          <span className="eyebrow text-text-secondary">
+            {starts[`${here.day}|${here.half}`]
+              ? `Reprise ${starts[`${here.day}|${here.half}`]}`
+              : here.half}
+          </span>
         </div>,
       );
     }
