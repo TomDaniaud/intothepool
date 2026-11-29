@@ -126,7 +126,15 @@ function Ranking({ data, gender }: { data: LiveRoundResults; gender: string }) {
         const stripe = i % 2 === 0;
         return (
           <li
-            key={`${r.swimmer.lastName}-${r.swimmer.firstName}-${r.structureName}-${i}`}
+            key={[
+              r.rank,
+              r.swimmer.iuf,
+              r.swimmer.lastName,
+              r.swimmer.firstName,
+              r.structureName,
+              r.timeCs,
+              r.status,
+            ].join("|")}
             className={`grid grid-cols-[44px_minmax(0,1fr)_auto] ${stripe ? "bg-surface-sunken" : "bg-surface"}`}
           >
             <span
