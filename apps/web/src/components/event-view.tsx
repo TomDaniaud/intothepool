@@ -459,7 +459,7 @@ function LaneLine({
 function SplitTable({ splits, iuf }: { splits: LiveResult["splits"]; iuf: string | null }) {
   const sorted = [...splits].sort((a, b) => a.distance - b.distance);
   return (
-    <div className="flex flex-col gap-2 border-t border-line px-4 py-3">
+    <div className="border-t border-line px-4 py-3">
       <div className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-x-4 gap-y-1">
         {sorted.map((s, i) => {
           const lap = s.cumulativeCs - (sorted[i - 1]?.cumulativeCs ?? 0);
@@ -474,12 +474,13 @@ function SplitTable({ splits, iuf }: { splits: LiveResult["splits"]; iuf: string
             </span>
           );
         })}
+        {/* Dans la case libre qui suit le dernier passage */}
+        {iuf ? (
+          <Link href={`/nageur/${iuf}`} className="text-[13px] font-bold underline">
+            Voir le nageur
+          </Link>
+        ) : null}
       </div>
-      {iuf ? (
-        <Link href={`/nageur/${iuf}`} className="text-[13px] font-bold underline">
-          Fiche du nageur
-        </Link>
-      ) : null}
     </div>
   );
 }
