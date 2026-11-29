@@ -11,8 +11,9 @@ import {
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import type { ReactNode } from "react";
 import { FollowButton, ShareButton } from "@/components/follow-button";
-import { Chevron, CompetitionRow, LiveBand, PageHeader, SectionTitle } from "@/components/ui";
+import { Chevron, CompetitionRow, LiveStrip, PageHeader, SectionTitle } from "@/components/ui";
 import { formatIsoDate, formatShortRange, formatTime, raceLabel } from "@/lib/format";
 import { getDb } from "@/lib/server";
 
@@ -91,8 +92,8 @@ export default async function SwimmerPage({ params }: { params: Promise<{ iuf: s
       </PageHeader>
 
       {live && (
-        <section className="flex flex-col gap-0.5 pt-0.5">
-          <LiveBand>En compétition · {live.location ?? live.name}</LiveBand>
+        <section>
+          <SectionTitle>En cours</SectionTitle>
           <CompetitionRow
             href={`/nageur/${iuf}/${live.id}`}
             level={live.level}
@@ -101,6 +102,7 @@ export default async function SwimmerPage({ params }: { params: Promise<{ iuf: s
             dates={formatShortRange(live.startDate, live.endDate)}
             striped
           />
+          <LiveStrip>En compétition</LiveStrip>
         </section>
       )}
 
@@ -159,7 +161,29 @@ function CompetitionList({
 
 const MAX_MOMENTS = 8;
 
-/** Moments de la saison : records battus, podiums, finales ; chacun mène à sa carte à partager */
+/** Ligne cliquable vers la carte quand elle existe (course en base), simple ligne sinon */
+function MomentLink({
+  href,
+  className,
+  children,
+}: {
+  href: string | null;
+  className: string;
+  children: ReactNode;
+}) {
+  return href ? (
+    <Link href={href} className={className}>
+      {children}
+    </Link>
+  ) : (
+    <div className={className}>{children}</div>
+  );
+}
+
+/**
+ * Moments de la saison : records battus, podiums, finales. Ceux d'une course en base mènent à
+ * leur carte à partager ; les records connus seulement d'Extranat n'ont pas de carte.
+ */
 function Moments({ moments, gender }: { moments: Moment[]; gender: string | null }) {
   const shown = moments.slice(0, MAX_MOMENTS);
   return (
@@ -171,10 +195,12 @@ function Moments({ moments, gender }: { moments: Moment[]; gender: string | null
       </SectionTitle>
       <ul className="flex flex-col border-t border-line">
         {shown.map(({ race, kinds, previousBestCs }) => (
-          <li key={race.resultId}>
-            <Link
-              href={`/carte/${race.resultId}`}
-              className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-3 border-b border-line py-3 pr-3 pl-4"
+          <li
+            key={race.resultId ?? `${race.poolSize}-${race.stroke}-${race.distance}-${race.date}`}
+          >
+            <MomentLink
+              href={race.resultId ? `/carte/${race.resultId}` : null}
+              className="grid grid-cols-[minmax(0,1fr)_auto_24px] items-center gap-3 border-b border-line py-3 pr-3 pl-4"
             >
               <span className="flex min-w-0 flex-col gap-1">
                 <span className="flex flex-wrap gap-1">
@@ -206,7 +232,13 @@ function Moments({ moments, gender }: { moments: Moment[]; gender: string | null
                   {raceLabel({ ...race, isRelay: false })}
                 </span>
                 <span className="truncate text-[13px] text-text-muted">
-                  {[race.location ?? race.competitionName, formatIsoDate(race.date)].join(" · ")}
+                  {[
+                    race.location ?? race.competitionName,
+                    race.poolSize ? `${race.poolSize} m` : null,
+                    formatIsoDate(race.date),
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
                 </span>
               </span>
               <span className="flex flex-col items-end">
@@ -217,8 +249,8 @@ function Moments({ moments, gender }: { moments: Moment[]; gender: string | null
                   </span>
                 )}
               </span>
-              <Chevron />
-            </Link>
+              {race.resultId ? <Chevron /> : <span />}
+            </MomentLink>
           </li>
         ))}
       </ul>

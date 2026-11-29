@@ -36,12 +36,19 @@ export interface HistoryTime {
   poolSize: "25" | "50";
   timeCs: number;
   performedOn: string;
+  city?: string | null;
 }
 
 export type MomentKind = "record" | "podium" | "final";
 
+/** Course d'un moment : en base (avec sa carte), ou seulement connue d'Extranat (resultId null) */
+export type MomentRace = Omit<RaceRecord, "resultId" | "competitionId"> & {
+  resultId: string | null;
+  competitionId: string | null;
+};
+
 export interface Moment {
-  race: RaceRecord;
+  race: MomentRace;
   kinds: MomentKind[];
   /** Record précédent, quand la course en bat un */
   previousBestCs: number | null;
@@ -53,7 +60,8 @@ const sameEvent = (
 ) => a.distance === b.distance && a.stroke === b.stroke && a.poolSize === b.poolSize;
 
 /** Ordre chronologique d'une course : son heure, sinon son jour */
-const instant = (r: RaceRecord) => r.startsAt?.getTime() ?? Date.parse(`${r.date}T00:00:00Z`);
+const instant = (r: { startsAt: Date | null; date: string }) =>
+  r.startsAt?.getTime() ?? Date.parse(`${r.date}T00:00:00Z`);
 
 /**
  * Meilleur temps connu avant cette course, sur la même épreuve et le même bassin.
@@ -123,7 +131,61 @@ export function computeMoments(
       moments.push({ race, kinds, previousBestCs: kinds.includes("record") ? previous : null });
     }
   }
+  moments.push(...historyRecords(races, history, since));
   return moments.sort((a, b) => instant(b.race) - instant(a.race));
+}
+
+/**
+ * Records battus connus seulement d'Extranat (compétition absente de la base, ou pas encore
+ * figée) : le meilleur temps du jour sur chaque épreuve, s'il bat tout ce qui précède.
+ */
+function historyRecords(races: RaceRecord[], history: HistoryTime[], since: string): Moment[] {
+  const bestOfDay = new Map<string, HistoryTime>();
+  for (const h of history) {
+    if (h.performedOn < since) continue;
+    const key = `${h.poolSize}|${h.stroke}|${h.distance}|${h.performedOn}`;
+    const known = bestOfDay.get(key);
+    if (!known || h.timeCs < known.timeCs) bestOfDay.set(key, h);
+  }
+  const moments: Moment[] = [];
+  for (const h of bestOfDay.values()) {
+    // Déjà jugée depuis la base (avec sa place et sa carte)
+    if (races.some((r) => sameEvent(r, h) && r.date === h.performedOn && r.timeCs === h.timeCs)) {
+      continue;
+    }
+    let previous = Number.POSITIVE_INFINITY;
+    for (const o of history) {
+      if (sameEvent(o, h) && o.performedOn < h.performedOn) previous = Math.min(previous, o.timeCs);
+    }
+    for (const r of races) {
+      if (sameEvent(r, h) && r.date < h.performedOn) previous = Math.min(previous, r.timeCs);
+    }
+    if (!Number.isFinite(previous) || h.timeCs >= previous) continue;
+    moments.push({
+      race: {
+        resultId: null,
+        competitionId: null,
+        competitionName: "",
+        location: h.city ? capitalizePlace(h.city) : null,
+        level: "",
+        poolSize: h.poolSize,
+        startsAt: null,
+        date: h.performedOn,
+        distance: h.distance,
+        stroke: h.stroke,
+        gender: "",
+        round: null,
+        category: null,
+        rank: null,
+        timeCs: h.timeCs,
+        points: null,
+        hasLaterRound: false,
+      },
+      kinds: ["record"],
+      previousBestCs: previous,
+    });
+  }
+  return moments;
 }
 
 /** Début de la saison sportive (1er septembre) qui contient ce jour */
@@ -204,5 +266,23 @@ export function personalRecords(
 
 /** « SAINT-MALO » → « Saint-Malo » (Extranat écrit les villes en capitales) */
 function capitalizePlace(city: string): string {
-  return city.toLowerCase().replace(/(^|[\s'-])\p{L}/gu, (m) => m.toUpperCase());
+  const small = new Set([
+    "sur",
+    "sous",
+    "en",
+    "de",
+    "des",
+    "du",
+    "la",
+    "le",
+    "les",
+    "lès",
+    "et",
+    "aux",
+  ]);
+  return city
+    .toLowerCase()
+    .replace(/\p{L}+/gu, (w, offset: number) =>
+      offset > 0 && small.has(w) ? w : w.charAt(0).toUpperCase() + w.slice(1),
+    );
 }

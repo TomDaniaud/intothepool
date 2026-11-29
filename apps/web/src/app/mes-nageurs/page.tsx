@@ -55,10 +55,7 @@ export default async function MySwimmersPage() {
             const live = next ? next.startDate <= today : false;
             return (
               <li key={s.iuf} className="border-b border-line">
-                <Link
-                  href={next ? `/nageur/${s.iuf}/${next.id}` : `/nageur/${s.iuf}`}
-                  className="flex items-center gap-3 px-4 py-3"
-                >
+                <Link href={`/nageur/${s.iuf}`} className="flex items-center gap-3 px-4 py-3">
                   <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                     <span className="display-xs truncate uppercase">
                       {displayName(s.lastName, s.firstName)}
@@ -66,22 +63,36 @@ export default async function MySwimmersPage() {
                     <span className="truncate text-[13px] text-text-muted">
                       {[s.birthYear, s.clubName].filter(Boolean).join(" · ")}
                     </span>
-                    <span className="flex items-center gap-1.5 text-[13px] text-text-secondary">
-                      {live && (
-                        <span className="live-dot scale-75" role="img" aria-label="En direct" />
-                      )}
-                      {next
-                        ? `${live ? "En compétition" : "Prochaine"} : ${next.location ?? next.name}`
-                        : "Aucune compétition à venir référencée"}
-                    </span>
+                    {!live && (
+                      <span className="truncate text-[13px] text-text-secondary">
+                        {next
+                          ? `Prochaine : ${next.location ?? next.name}`
+                          : "Aucune compétition à venir référencée"}
+                      </span>
+                    )}
                   </span>
-                  {next && (
+                  {next && !live && (
                     <span className="shrink-0 text-right text-[13px] font-bold">
                       {formatShortRange(next.startDate, next.endDate)}
                     </span>
                   )}
                   <Chevron />
                 </Link>
+                {live && next && (
+                  <Link
+                    href={`/nageur/${s.iuf}/${next.id}`}
+                    className="flex items-center gap-2 bg-live py-1 pr-3 pl-4 text-ink"
+                  >
+                    <span className="live-dot scale-75" role="img" aria-label="En direct" />
+                    <span className="eyebrow min-w-0 flex-1 truncate">
+                      En compétition · {next.location ?? next.name}
+                    </span>
+                    <span className="shrink-0 text-xs font-bold">
+                      {formatShortRange(next.startDate, next.endDate)}
+                    </span>
+                    <Chevron className="text-ink" />
+                  </Link>
+                )}
               </li>
             );
           })}

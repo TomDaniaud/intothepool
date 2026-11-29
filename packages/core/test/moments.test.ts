@@ -132,3 +132,27 @@ describe("personalRecords", () => {
     ]);
   });
 });
+
+describe("computeMoments, historique Extranat", () => {
+  it("ajoute les records connus seulement d'Extranat, meilleur temps du jour, sans doublon", () => {
+    const inBase = race("2026-10-11", 6000);
+    const moments = computeMoments(
+      [inBase],
+      [
+        { ...hist("2026-06-01", 6100), city: "ANNECY" },
+        { ...hist("2026-10-11", 6000), city: "CLUSES" }, // déjà en base
+        { ...hist("2026-11-07", 5990), city: "VILLEFRANCHE-SUR-SAÔNE" },
+        { ...hist("2026-11-07", 5950), city: "VILLEFRANCHE-SUR-SAÔNE" },
+        { ...hist("2026-11-08", 5970), city: "LYON" }, // pas un record
+      ],
+      "2026-09-01",
+    );
+    expect(
+      moments.map((m) => [m.race.date, m.race.resultId, m.race.timeCs, m.previousBestCs]),
+    ).toEqual([
+      ["2026-11-07", null, 5950, 6000],
+      ["2026-10-11", inBase.resultId, 6000, 6100],
+    ]);
+    expect(moments[0]?.race.location).toBe("Villefranche-sur-Saône");
+  });
+});
