@@ -44,7 +44,7 @@
   --color-level-int-tint: #fff4cc;
 
   --color-danger: #b42318;
-  /* Sigles d'état (texte blanc dessus, 5:1 au moins) : en cours vert, à venir bleu, fini ardoise */
+  /* Sigles d'état (texte blanc dessus, 5:1 au moins) : en cours vert, à venir bleu, fini vert feuille */
   /* Podium du classement (texte encre dessus) */
   --color-medal-gold: #f2c230;
   --color-medal-silver: #c3ccd6;
@@ -52,7 +52,7 @@
   --color-signal-live: #12805c;
   --color-signal-soon: #1d4ed8;
   --color-signal-soon-tint: #dbe5fb;
-  --color-signal-done: #4b5d73;
+  --color-signal-done: #3f7d3a;
   /* Soulignement d'un résultat : plus rapide (vert) ou plus lent (rouge) que l'engagement */
   --color-better: #a8e6bd;
   --color-worse: #f4b0a0;
