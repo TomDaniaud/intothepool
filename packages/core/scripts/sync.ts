@@ -15,8 +15,9 @@ import { resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { createFfnClient, EXTRANAT_ORIGIN, LIVEFFN_ORIGIN } from "@intothepool/ffn";
 import webpush from "web-push";
+import { listSyncAlertRecipients } from "../src/accounts";
 import { createDb } from "../src/db/client";
-import type { PushSender } from "../src/push";
+import { type PushSender, pushOnce } from "../src/push";
 import {
   archiveCompetition,
   finishRun,
@@ -97,18 +98,22 @@ if (values.list) {
     ...(values["max-archive"] ? { maxArchive: Number(values["max-archive"]) } : {}),
     ...(values["max-history"] ? { maxHistory: Number(values["max-history"]) } : {}),
   });
-  // Notifications des nageurs suivis (budget à part), si les clés VAPID sont configurées
-  if (
-    !report.blocked &&
-    process.env.VAPID_PRIVATE_KEY &&
-    process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY
-  ) {
+  // Notifications push (clés VAPID configurées) : nageurs suivis, puis alerte aux administrateurs
+  const vapid =
+    process.env.VAPID_PRIVATE_KEY && process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY
+      ? {
+          publicKey: process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY,
+          privateKey: process.env.VAPID_PRIVATE_KEY,
+        }
+      : null;
+  let send: PushSender | null = null;
+  if (vapid) {
     webpush.setVapidDetails(
       process.env.VAPID_SUBJECT ?? "https://intothepool.vercel.app",
-      process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY,
-      process.env.VAPID_PRIVATE_KEY,
+      vapid.publicKey,
+      vapid.privateKey,
     );
-    const send: PushSender = async (subscription, message) => {
+    send = async (subscription, message) => {
       try {
         await webpush.sendNotification(subscription, JSON.stringify(message), { TTL: 3600 });
         return "ok";
@@ -118,6 +123,8 @@ if (values.list) {
         throw error;
       }
     };
+  }
+  if (send && !report.blocked) {
     try {
       await notifyFollowers(deps, send);
     } catch (error) {
@@ -127,6 +134,32 @@ if (values.list) {
   for (const e of report.errors) log(`ERREUR ${e.step} ${e.id} : ${e.message}`);
   log(`requêtes : LiveFFN ${counts.liveffn}, Extranat ${counts.extranat}`);
   await finishRun(db, runId, report.errors.length === 0, report);
+  if (send) {
+    const failed = report.errors.length > 0 || report.blocked;
+    const recipients = await listSyncAlertRecipients(db, failed);
+    const sent = await pushOnce(db, send, recipients, `sync:${runId}`, {
+      title: report.blocked
+        ? "Synchro : LiveFFN a bloqué"
+        : failed
+          ? `Synchro : ${report.errors.length} erreur${report.errors.length > 1 ? "s" : ""}`
+          : "Synchro terminée",
+      body: [
+        `${report.indexed.length} indexées`,
+        `${report.archived.length} archivées`,
+        `${report.deferred} reportées`,
+        `${counts.liveffn} requêtes`,
+        report.errors[0]
+          ? `${report.errors[0].step} ${report.errors[0].id} : ${report.errors[0].message}`
+          : null,
+      ]
+        .filter(Boolean)
+        .join(" · ")
+        .slice(0, 240),
+      url: "/compte/admin",
+      tag: "sync",
+    });
+    log(`alerte de synchro : ${sent} appareil${sent > 1 ? "s" : ""} (${recipients.length} admin)`);
+  }
   if (report.errors.length > 0) process.exitCode = 1;
 }
 log(`terminé en ${((Date.now() - started) / 1000).toFixed(1)} s`);

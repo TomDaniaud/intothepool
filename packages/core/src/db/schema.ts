@@ -440,3 +440,19 @@ export const pushSent = pgTable(
   },
   (t) => [primaryKey({ columns: [t.userId, t.key] })],
 );
+
+// ---------------------------------------------------------------------------
+// Comptes : niveau d'accès et réglages
+// ---------------------------------------------------------------------------
+
+export const ACCOUNT_ROLES = ["classic", "premium", "admin", "superadmin"] as const;
+export const SYNC_ALERTS = ["off", "errors", "all"] as const;
+
+/** Niveau d'un compte et ses réglages ; sans ligne, un compte est « classic » */
+export const accountSettings = pgTable("account_settings", {
+  userId: text("user_id").primaryKey(),
+  role: text("role", { enum: ACCOUNT_ROLES }).notNull().default("classic"),
+  /** Notifications de synchro (administrateurs) : aucune, en cas d'erreur, à chaque passage */
+  syncAlerts: text("sync_alerts", { enum: SYNC_ALERTS }).notNull().default("errors"),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});

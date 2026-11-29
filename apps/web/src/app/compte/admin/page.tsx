@@ -1,6 +1,7 @@
 import {
   getAccountStats,
   getIndexStats,
+  listAccounts,
   listRecentSyncRuns,
   type SyncRunSummary,
   todayInParis,
@@ -8,8 +9,9 @@ import {
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
+import { RoleSetting } from "@/components/account-settings";
 import { Notice, PageHeader, SectionTitle, StatusBadge, Tile, Tiles } from "@/components/ui";
-import { isAdmin } from "@/lib/auth/admin";
+import { getUserAccount, isAdminAccount } from "@/lib/auth/admin";
 import { getCurrentUser } from "@/lib/auth/server";
 import { formatClock } from "@/lib/format";
 import { getDb } from "@/lib/server";
@@ -123,13 +125,16 @@ function StatTiles({ items }: { items: Array<{ big: ReactNode; small: string }> 
 
 export default async function AdminPage() {
   const user = await getCurrentUser();
-  if (!isAdmin(user)) notFound();
+  const account = await getUserAccount(user);
+  if (!user || !isAdminAccount(account)) notFound();
+  const superadmin = account?.role === "superadmin";
 
   const db = getDb();
-  const [runs, index, accounts] = await Promise.all([
+  const [runs, index, accounts, accountList] = await Promise.all([
     listRecentSyncRuns(db, RUNS_SHOWN),
     getIndexStats(db, todayInParis()),
     getAccountStats(db),
+    listAccounts(db),
   ]);
   const now = Date.now();
   const last = runs.find((r) => r.finishedAt);
@@ -187,6 +192,26 @@ export default async function AdminPage() {
           { big: fmt(accounts.pushAccounts), small: "Comptes notifiés" },
         ]}
       />
+
+      <SectionTitle aside={`${accountList.length}`}>Niveaux des comptes</SectionTitle>
+      <ul className="border-t border-line">
+        {accountList.map((a) => (
+          <li key={a.userId} className="flex flex-col gap-2 border-b border-line px-4 py-3">
+            <span className="flex flex-col gap-0.5">
+              <span className="truncate text-[15px] font-semibold">{a.email}</span>
+              <span className="text-[13px] text-text-muted">
+                {a.name ?? "—"}
+                {a.userId === user.id ? " · vous" : ""}
+              </span>
+            </span>
+            {superadmin && a.userId !== user.id ? (
+              <RoleSetting userId={a.userId} initial={a.role} />
+            ) : (
+              <span className="text-[13px] font-bold uppercase">{a.role}</span>
+            )}
+          </li>
+        ))}
+      </ul>
 
       <SectionTitle aside={`${runs.length} derniers`}>Passages de synchro</SectionTitle>
       {runs.length === 0 ? (

@@ -7,6 +7,22 @@ export {
   type Viewer,
 } from "./access";
 export {
+  ACCOUNT_ROLES,
+  type Account,
+  type AccountRole,
+  type AccountRow,
+  getAccount,
+  isAccountRole,
+  isSyncAlerts,
+  listAccounts,
+  listSyncAlertRecipients,
+  roleAtLeast,
+  SYNC_ALERTS,
+  type SyncAlerts,
+  setAccountRole,
+  setSyncAlerts,
+} from "./accounts";
+export {
   type AccountStats,
   getAccountStats,
   getIndexStats,
