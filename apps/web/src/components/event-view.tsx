@@ -4,6 +4,7 @@ import type { HeatsPage } from "@intothepool/ffn";
 import { matchLaneToResult } from "@intothepool/ffn/pure";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import { ResultTime } from "@/components/timeline-row";
 import { levelStyle, Notice, StatusBadge } from "@/components/ui";
 import { formatTime, statusLabel } from "@/lib/format";
 import type { LiveResult, LiveRoundResults } from "@/lib/live-results";
@@ -145,6 +146,14 @@ export function EventView({
     }));
   }, [heats, results, isRelay, highlight]);
 
+  // Temps d'engagement de chaque résultat (le classement n'en porte pas)
+  const entryOf = useMemo(() => {
+    const m = new Map<LiveResult, number | null>();
+    for (const h of rows)
+      for (const l of h.lanes) if (l.result) m.set(l.result, l.lane.entryTimeCs);
+    return m;
+  }, [rows]);
+
   const totalLanes = rows.reduce((n, h) => n + h.lanes.length, 0);
   const partial = hasResults && results !== null && results.results.length < totalLanes;
   const myHeat = rows.find((h) => h.lanes.some((l) => l.mine))?.number ?? focusHeat;
@@ -210,7 +219,7 @@ export function EventView({
       {view === "heats" && heats
         ? rows.map((h) => (
             <section key={h.number} id={`serie-${h.number}`} className="scroll-mt-14 pt-5">
-              <h2 className="label-band bg-tile-soft px-4 pt-2.5 pb-2">Série {h.number}</h2>
+              <h2 className="display-s px-4 pb-2 uppercase">Série {h.number}</h2>
               <div className="flex flex-col gap-0.5">
                 {h.lanes.map((l, i) => (
                   <LaneLine
@@ -236,6 +245,8 @@ export function EventView({
                     note={
                       shownMode === "result" && l.result?.rank ? `${l.result.rank}e` : undefined
                     }
+                    delta={shownMode === "result" ? gap(l.result, l.lane.entryTimeCs) : null}
+                    splits={shownMode === "result" ? (l.result?.splits ?? []) : []}
                   />
                 ))}
               </div>
@@ -266,6 +277,7 @@ export function EventView({
                       r.swimmer.firstName === highlight.firstName
                     }
                     badge={r.rank ? String(r.rank) : "–"}
+                    medal={r.rank !== null && r.rank <= 3 ? MEDALS[r.rank - 1] : undefined}
                     iuf={relay ? null : r.swimmer.iuf}
                     name={
                       relay
@@ -278,6 +290,8 @@ export function EventView({
                         : [r.swimmer.birthYear, r.structureName].filter(Boolean).join(" · ")
                     }
                     time={r.status === "OK" ? formatTime(r.timeCs) : statusLabel(r.status, gender)}
+                    delta={gap(r, entryOf.get(r) ?? null)}
+                    splits={r.splits}
                     note={
                       [r.points ? `${r.points} pts` : null, r.qualification]
                         .filter(Boolean)
@@ -318,8 +332,18 @@ export function EventView({
   );
 }
 
+/** Écart au temps d'engagement, en centièmes (négatif : plus rapide) */
+function gap(result: LiveResult | null, entryCs: number | null): number | null {
+  if (!result || result.status !== "OK" || result.timeCs === null || !entryCs) return null;
+  return result.timeCs - entryCs;
+}
+
+/** Or, argent, bronze sur la case du rang */
+const MEDALS = ["bg-medal-gold", "bg-medal-silver", "bg-medal-bronze"];
+
 function LaneLine({
   tint,
+  medal,
   stripe,
   mine,
   badge,
@@ -328,8 +352,11 @@ function LaneLine({
   meta,
   time,
   note,
+  delta = null,
+  splits = [],
 }: {
   tint: string;
+  medal?: string;
   stripe: boolean;
   mine: boolean;
   badge: string;
@@ -338,7 +365,12 @@ function LaneLine({
   meta: string;
   time: string;
   note?: string;
+  /** Écart à l'engagement en centièmes */
+  delta?: number | null;
+  splits?: LiveResult["splits"];
 }) {
+  const [open, setOpen] = useState(false);
+  const expandable = splits.length > 1;
   const body = (
     <>
       <span className={`truncate text-[15px] ${mine ? "font-extrabold" : "font-semibold"}`}>
@@ -347,33 +379,108 @@ function LaneLine({
       <span className="truncate text-xs text-text-muted">{meta}</span>
     </>
   );
-  return (
-    <div
-      className={`grid grid-cols-[44px_minmax(0,1fr)_auto] ${
-        mine ? tint : stripe ? "bg-surface-sunken" : "bg-surface"
+  const tone = delta === null ? null : delta < 0 ? "better" : delta > 0 ? "worse" : "neutral";
+  const right = (
+    <span className="flex flex-col items-end justify-center py-2 pr-4">
+      {tone ? (
+        <ResultTime text={time} tone={tone} size="display-s" />
+      ) : (
+        <span className="display-s">{time}</span>
+      )}
+      {note || delta !== null ? (
+        <span className="text-[11px] text-text-muted">
+          {delta !== null ? (
+            <span
+              className={`font-bold ${
+                delta < 0 ? "text-better-text" : delta > 0 ? "text-worse-text" : ""
+              }`}
+            >
+              {delta <= 0 ? "−" : "+"}
+              {formatTime(Math.abs(delta))}
+            </span>
+          ) : null}
+          {delta !== null && note ? " · " : null}
+          {note}
+        </span>
+      ) : null}
+    </span>
+  );
+  const rowBg = mine ? tint : stripe ? "bg-surface-sunken" : "bg-surface";
+  const badgeCell = (
+    <span
+      className={`display-s grid place-items-center ${
+        mine ? "bg-ink text-on-ink" : medal ? medal : stripe ? "bg-tile-strong" : "bg-tile-soft"
       }`}
     >
-      <span
-        className={`display-s grid place-items-center ${
-          mine ? "bg-ink text-on-ink" : stripe ? "bg-tile-strong" : "bg-tile-soft"
-        }`}
+      {badge}
+    </span>
+  );
+
+  if (!expandable)
+    return (
+      <div className={`grid grid-cols-[44px_minmax(0,1fr)_auto] ${rowBg}`}>
+        {badgeCell}
+        {iuf ? (
+          <Link
+            href={`/nageur/${iuf}`}
+            className="flex min-w-0 flex-col justify-center gap-0.5 px-3 py-2"
+          >
+            {body}
+          </Link>
+        ) : (
+          <span className="flex min-w-0 flex-col justify-center gap-0.5 px-3 py-2">{body}</span>
+        )}
+        {right}
+      </div>
+    );
+
+  // Un toucher déplie les temps de passage (et le lien vers la fiche)
+  return (
+    <div className={rowBg}>
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+        className="grid w-full grid-cols-[44px_minmax(0,1fr)_auto] text-left"
       >
-        {badge}
-      </span>
-      {iuf ? (
-        <Link
-          href={`/nageur/${iuf}`}
-          className="flex min-w-0 flex-col justify-center gap-0.5 px-3 py-2"
-        >
-          {body}
-        </Link>
-      ) : (
+        {badgeCell}
         <span className="flex min-w-0 flex-col justify-center gap-0.5 px-3 py-2">{body}</span>
-      )}
-      <span className="flex flex-col items-end justify-center py-2 pr-4">
-        <span className="display-s">{time}</span>
-        {note ? <span className="text-[11px] text-text-muted">{note}</span> : null}
-      </span>
+        {right}
+      </button>
+      {open ? <SplitTable splits={splits} iuf={iuf} /> : null}
+    </div>
+  );
+}
+
+/**
+ * Temps de passage façon LiveFFN : distance, temps cumulé, temps du tronçon entre parenthèses.
+ * En colonnes pour qu'un 1500 (30 passages) reste lisible sans défiler longtemps.
+ */
+function SplitTable({ splits, iuf }: { splits: LiveResult["splits"]; iuf: string | null }) {
+  const sorted = [...splits].sort((a, b) => a.distance - b.distance);
+  return (
+    <div className="border-t border-line px-4 py-3">
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-x-4 gap-y-1">
+        {sorted.map((s, i) => {
+          const lap = s.cumulativeCs - (sorted[i - 1]?.cumulativeCs ?? 0);
+          return (
+            <span
+              key={s.distance}
+              className="grid grid-cols-[44px_auto_1fr] items-baseline gap-x-2 text-[13px] tabular-nums"
+            >
+              <span className="text-right text-text-muted">{s.distance} m</span>
+              <span className="font-bold">{formatTime(s.cumulativeCs)}</span>
+              <span className="text-text-muted">({formatTime(lap)})</span>
+            </span>
+          );
+        })}
+        {/* Dans la case libre qui suit le dernier passage */}
+        {iuf ? (
+          <Link href={`/nageur/${iuf}`} className="text-[13px] font-bold underline">
+            Voir le nageur
+          </Link>
+        ) : null}
+      </div>
     </div>
   );
 }

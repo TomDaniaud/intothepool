@@ -11,6 +11,7 @@ export function EventRow({
   subtitle,
   badge,
   muted,
+  border = true,
   event,
 }: {
   time: string;
@@ -18,6 +19,8 @@ export function EventRow({
   subtitle: string;
   badge?: ReactNode;
   muted: boolean;
+  /** Filet en bas (retiré avant un séparateur de demi-journée) */
+  border?: boolean;
   event: {
     id: string;
     swum: boolean;
@@ -33,7 +36,7 @@ export function EventRow({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="grid w-full grid-cols-[56px_minmax(0,1fr)_auto] items-center gap-x-3 border-b border-line py-3 pr-4 pl-1.5 text-left"
+        className={`grid w-full grid-cols-[56px_minmax(0,1fr)_auto] items-center gap-x-3 py-3 ${border ? "border-b border-line" : ""} pr-4 pl-1.5 text-left`}
       >
         <span className={`display-xs text-right ${muted ? "text-text-secondary" : "text-ink"}`}>
           {time}

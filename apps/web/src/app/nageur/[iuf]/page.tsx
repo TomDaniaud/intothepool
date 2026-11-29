@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { FollowButton, ShareButton } from "@/components/follow-button";
-import { Chevron, CompetitionRow, LiveBand, PageHeader, SectionTitle } from "@/components/ui";
+import { CompetitionRow, LiveBand, PageHeader, SectionTitle } from "@/components/ui";
 import { formatShortRange } from "@/lib/format";
 import { getDb } from "@/lib/server";
 
@@ -44,7 +44,7 @@ export default async function SwimmerPage({ params }: { params: Promise<{ iuf: s
   return (
     <main>
       <PageHeader
-        back={{ href: "/recherche", label: "Recherche" }}
+        back={{ href: "/", label: "Accueil" }}
         tiles={
           <div className={`grid gap-0.5 ${ffn ? "grid-cols-[1.3fr_1fr_1fr]" : "grid-cols-1"}`}>
             {ffn && <FollowButton iuf={iuf} gender={swimmer.gender} />}
@@ -88,21 +88,6 @@ export default async function SwimmerPage({ params }: { params: Promise<{ iuf: s
             striped
           />
         </section>
-      )}
-
-      {ffn && (
-        <Link
-          href={`/nageur/${iuf}/progression`}
-          className="flex items-center justify-between gap-3 border-b border-line px-4 py-4"
-        >
-          <span className="flex flex-col gap-0.5">
-            <span className="display-xs uppercase">Records et progression</span>
-            <span className="text-[13px] text-text-muted">
-              Meilleurs temps et évolution par épreuve (avec un compte)
-            </span>
-          </span>
-          <Chevron />
-        </Link>
       )}
 
       <CompetitionList
