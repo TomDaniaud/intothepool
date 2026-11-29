@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Barlow, Barlow_Condensed } from "next/font/google";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { ServiceWorkerRegister } from "@/components/sw-register";
 import { TopNav } from "@/components/top-nav";
 import "./globals.css";
 
@@ -22,6 +23,8 @@ export const metadata: Metadata = {
   title: { default: "Intothepool", template: "%s · Intothepool" },
   description:
     "Engagements, séries et résultats de natation, à partir des données publiques de la FFN.",
+  // Installée sur l'écran d'accueil iOS : plein écran, barre d'état sur le fond encre
+  appleWebApp: { capable: true, title: "Intothepool", statusBarStyle: "black-translucent" },
 };
 
 export const viewport: Viewport = { themeColor: "#0e1f33", viewportFit: "cover" };
@@ -31,6 +34,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang="fr" className={`${barlow.variable} ${barlowCondensed.variable}`}>
       <body className="min-h-dvh bg-tile-soft antialiased">
         {/* Colonne mobile : sur grand écran, l'app reste centrée à la largeur d'un téléphone large */}
+        <ServiceWorkerRegister />
         <div className="mx-auto flex min-h-dvh w-full max-w-xl flex-col bg-surface">
           <TopNav />
           {/* Le pied de page commence au plus haut à 90 % de l'écran (barre de navigation comprise) */}

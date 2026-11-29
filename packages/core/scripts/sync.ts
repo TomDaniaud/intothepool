@@ -14,7 +14,9 @@ import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { createFfnClient, EXTRANAT_ORIGIN, LIVEFFN_ORIGIN } from "@intothepool/ffn";
+import webpush from "web-push";
 import { createDb } from "../src/db/client";
+import type { PushSender } from "../src/push";
 import {
   archiveCompetition,
   finishRun,
@@ -30,6 +32,7 @@ import {
   syncCompetitionList,
   syncProgramme,
 } from "../src/sync";
+import { notifyFollowers } from "../src/sync/notify";
 
 const rootEnv = resolve(import.meta.dirname, "../../../.env");
 if (existsSync(rootEnv)) process.loadEnvFile(rootEnv);
@@ -94,6 +97,33 @@ if (values.list) {
     ...(values["max-archive"] ? { maxArchive: Number(values["max-archive"]) } : {}),
     ...(values["max-history"] ? { maxHistory: Number(values["max-history"]) } : {}),
   });
+  // Notifications des nageurs suivis (budget à part), si les clés VAPID sont configurées
+  if (
+    !report.blocked &&
+    process.env.VAPID_PRIVATE_KEY &&
+    process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY
+  ) {
+    webpush.setVapidDetails(
+      process.env.VAPID_SUBJECT ?? "https://intothepool.vercel.app",
+      process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY,
+      process.env.VAPID_PRIVATE_KEY,
+    );
+    const send: PushSender = async (subscription, message) => {
+      try {
+        await webpush.sendNotification(subscription, JSON.stringify(message), { TTL: 3600 });
+        return "ok";
+      } catch (error) {
+        const status = (error as { statusCode?: number }).statusCode;
+        if (status === 404 || status === 410) return "gone";
+        throw error;
+      }
+    };
+    try {
+      await notifyFollowers(deps, send);
+    } catch (error) {
+      report.errors.push({ id: "-", step: "notify", message: String(error) });
+    }
+  }
   for (const e of report.errors) log(`ERREUR ${e.step} ${e.id} : ${e.message}`);
   log(`requêtes : LiveFFN ${counts.liveffn}, Extranat ${counts.extranat}`);
   await finishRun(db, runId, report.errors.length === 0, report);

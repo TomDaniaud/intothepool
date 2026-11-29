@@ -1,6 +1,7 @@
 import { listFollowedSwimmers, MAX_FOLLOWS_PER_USER, todayInParis } from "@intothepool/core";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { PushToggle } from "@/components/push-toggle";
 import { Chevron, PageHeader } from "@/components/ui";
 import { getCurrentUser } from "@/lib/auth/server";
 import { displayName, formatShortRange } from "@/lib/format";
@@ -49,43 +50,46 @@ export default async function MySwimmersPage() {
           </Link>
         </div>
       ) : (
-        <ul className="flex flex-col">
-          {swimmers.map((s) => {
-            const next = s.nextCompetition;
-            const live = next ? next.startDate <= today : false;
-            return (
-              <li key={s.iuf} className="border-b border-line">
-                <Link
-                  href={next ? `/nageur/${s.iuf}/${next.id}` : `/nageur/${s.iuf}`}
-                  className="flex items-center gap-3 px-4 py-3"
-                >
-                  <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                    <span className="display-xs truncate uppercase">
-                      {displayName(s.lastName, s.firstName)}
+        <>
+          <PushToggle />
+          <ul className="flex flex-col">
+            {swimmers.map((s) => {
+              const next = s.nextCompetition;
+              const live = next ? next.startDate <= today : false;
+              return (
+                <li key={s.iuf} className="border-b border-line">
+                  <Link
+                    href={next ? `/nageur/${s.iuf}/${next.id}` : `/nageur/${s.iuf}`}
+                    className="flex items-center gap-3 px-4 py-3"
+                  >
+                    <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                      <span className="display-xs truncate uppercase">
+                        {displayName(s.lastName, s.firstName)}
+                      </span>
+                      <span className="truncate text-[13px] text-text-muted">
+                        {[s.birthYear, s.clubName].filter(Boolean).join(" · ")}
+                      </span>
+                      <span className="flex items-center gap-1.5 text-[13px] text-text-secondary">
+                        {live && (
+                          <span className="live-dot scale-75" role="img" aria-label="En direct" />
+                        )}
+                        {next
+                          ? `${live ? "En compétition" : "Prochaine"} : ${next.location ?? next.name}`
+                          : "Aucune compétition à venir référencée"}
+                      </span>
                     </span>
-                    <span className="truncate text-[13px] text-text-muted">
-                      {[s.birthYear, s.clubName].filter(Boolean).join(" · ")}
-                    </span>
-                    <span className="flex items-center gap-1.5 text-[13px] text-text-secondary">
-                      {live && (
-                        <span className="live-dot scale-75" role="img" aria-label="En direct" />
-                      )}
-                      {next
-                        ? `${live ? "En compétition" : "Prochaine"} : ${next.location ?? next.name}`
-                        : "Aucune compétition à venir référencée"}
-                    </span>
-                  </span>
-                  {next && (
-                    <span className="shrink-0 text-right text-[13px] font-bold">
-                      {formatShortRange(next.startDate, next.endDate)}
-                    </span>
-                  )}
-                  <Chevron />
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
+                    {next && (
+                      <span className="shrink-0 text-right text-[13px] font-bold">
+                        {formatShortRange(next.startDate, next.endDate)}
+                      </span>
+                    )}
+                    <Chevron />
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </>
       )}
       {user && (
         <p className="px-4 pt-4 text-xs text-text-muted">

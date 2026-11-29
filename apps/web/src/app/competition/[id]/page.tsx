@@ -1,6 +1,12 @@
-import { getCompetition, getCompetitionEvents, listCompetitionSwimmers } from "@intothepool/core";
+import {
+  getCompetition,
+  getCompetitionEvents,
+  listCompetitionSwimmers,
+  todayInParis,
+} from "@intothepool/core";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { AutoRefresh } from "@/components/auto-refresh";
 import { EventRow } from "@/components/event-row";
 import { Notice } from "@/components/ui";
 import { categoryLabel, formatClock, raceLabel } from "@/lib/format";
@@ -96,8 +102,15 @@ export default async function CompetitionPage({ params }: { params: Promise<{ id
     previous = here;
   }
 
+  const today = todayInParis();
+  const ongoing =
+    competition.status !== "frozen" &&
+    competition.startDate <= today &&
+    (competition.endDate ?? competition.startDate) >= today;
+
   return (
     <main>
+      <AutoRefresh active={ongoing} />
       <CompetitionHeader competition={competition} view="programme" swimmers={swimmers.length} />
       {events.length === 0 ? (
         <Notice>Le programme n'est pas encore publié sur LiveFFN.</Notice>

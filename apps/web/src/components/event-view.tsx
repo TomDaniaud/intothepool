@@ -4,6 +4,7 @@ import type { HeatsPage } from "@intothepool/ffn";
 import { matchLaneToResult } from "@intothepool/ffn/pure";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import { useLiveTick } from "@/components/auto-refresh";
 import { ResultTime } from "@/components/timeline-row";
 import { levelStyle, Notice, StatusBadge } from "@/components/ui";
 import { formatTime, statusLabel } from "@/lib/format";
@@ -85,8 +86,12 @@ export function EventView({
   const [state, setState] = useState<"loading" | "ready" | "error">("loading");
   const [view, setView] = useState<View>("heats");
   const [mode, setMode] = useState<Mode | null>(null);
+  // Résultats incomplets d'un tour nagé : relus chaque minute tant que la fenêtre est ouverte
+  const [complete, setComplete] = useState(false);
+  const tick = useLiveTick(swum && !complete);
 
   useEffect(() => {
+    void tick;
     const controller = new AbortController();
     const get = async <T,>(url: string): Promise<T | null> => {
       const res = await fetch(url, { signal: controller.signal });
@@ -100,12 +105,15 @@ export function EventView({
         setHeats(h);
         setResults(r);
         setState("ready");
+        const lanes = h?.heats.reduce((n, x) => n + x.lanes.length, 0) ?? 0;
+        if (r && lanes > 0 && r.results.length >= lanes) setComplete(true);
       })
       .catch(() => {
-        if (!controller.signal.aborted) setState("error");
+        // Une relecture ratée garde ce qui est affiché
+        if (!controller.signal.aborted) setState((st) => (st === "ready" ? st : "error"));
       });
     return () => controller.abort();
-  }, [eventId, swum, heatsPublished]);
+  }, [eventId, swum, heatsPublished, tick]);
 
   const hasResults = (results?.results.length ?? 0) > 0;
   const shownMode: Mode = mode ?? (hasResults ? "result" : "entry");

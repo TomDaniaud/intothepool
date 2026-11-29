@@ -408,3 +408,35 @@ export const syncRuns = pgTable(
   },
   (t) => [index("sync_runs_started").on(t.startedAt)],
 );
+
+// ---------------------------------------------------------------------------
+// Notifications push
+// ---------------------------------------------------------------------------
+
+/** Un appareil abonné aux notifications d'un compte (Web Push) */
+export const pushSubscriptions = pgTable(
+  "push_subscriptions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id").notNull(),
+    endpoint: text("endpoint").notNull(),
+    p256dh: text("p256dh").notNull(),
+    auth: text("auth").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("push_subscriptions_endpoint").on(t.endpoint),
+    index("push_subscriptions_user").on(t.userId),
+  ],
+);
+
+/** Notification déjà envoyée à un compte : jamais deux fois la même (clé métier) */
+export const pushSent = pgTable(
+  "push_sent",
+  {
+    userId: text("user_id").notNull(),
+    key: text("key").notNull(),
+    sentAt: timestamp("sent_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.key] })],
+);

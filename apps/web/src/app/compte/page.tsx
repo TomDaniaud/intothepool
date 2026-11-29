@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { SignOutButton } from "@/components/sign-out-button";
 import { Chevron, PageHeader } from "@/components/ui";
+import { isAdmin } from "@/lib/auth/admin";
 import { getCurrentUser } from "@/lib/auth/server";
 
 export const dynamic = "force-dynamic";
@@ -22,6 +23,7 @@ export default async function AccountPage() {
           {[
             { href: "/mes-nageurs", label: "Mes nageurs" },
             { href: "/confidentialite", label: "Mentions légales et confidentialité" },
+            ...(isAdmin(user) ? [{ href: "/compte/admin", label: "Administration" }] : []),
           ].map((l) => (
             <Link
               key={l.href}

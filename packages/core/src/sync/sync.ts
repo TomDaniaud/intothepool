@@ -476,6 +476,8 @@ export interface SyncReport {
   blockedAfterRequests?: number;
   /** Compétitions à indexer laissées au passage suivant faute de budget */
   deferred: number;
+  /** Compétitions fermées sur LiveFFN : ignorées, ce n'est pas une erreur */
+  closed: string[];
 }
 
 const isBlocked = (error: unknown) => isFfnError(error) && error.code === "BLOCKED";
@@ -538,6 +540,7 @@ export async function runSync(deps: SyncDeps, options: SyncOptions = {}): Promis
     errors: [],
     blocked: false,
     deferred: 0,
+    closed: [],
   };
   const done = () => {
     if (deps.requestCounts) report.requests = deps.requestCounts();
@@ -604,7 +607,9 @@ export async function runSync(deps: SyncDeps, options: SyncOptions = {}): Promis
         if (plan.withProgramme) await syncProgramme(deps, candidate.id);
         report.indexed.push({ id: candidate.id, swimmers });
       } catch (error) {
-        if (failed(candidate.id, "index", error)) return false;
+        if (isFfnError(error) && error.code === "COMPETITION_CLOSED")
+          report.closed.push(candidate.id);
+        else if (failed(candidate.id, "index", error)) return false;
         // Une compétition fermée ou en erreur n'est pas retentée immédiatement
         await deps.db
           .update(competitions)
@@ -637,7 +642,7 @@ export async function runSync(deps: SyncDeps, options: SyncOptions = {}): Promis
   // 3. Compétitions à venir, avec le budget restant
   if (!(await indexAll(candidates.filter((c) => c.urgency > 0)))) return done();
   log(
-    `indexées : ${report.indexed.length}, reportées : ${report.deferred}, erreurs : ${report.errors.length}`,
+    `indexées : ${report.indexed.length}, reportées : ${report.deferred}, fermées : ${report.closed.length}, erreurs : ${report.errors.length}, archives en attente : ${report.list.toArchive.length - report.archived.length}`,
   );
 
   // Historique Extranat des nageurs suivis, au plus une fois par semaine chacun
