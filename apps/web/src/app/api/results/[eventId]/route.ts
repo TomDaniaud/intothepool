@@ -81,7 +81,7 @@ async function keepResults(
   try {
     const db = getDb();
     const competition = await getCompetition(db, competitionId);
-    if (!competition || competition.status !== "active") return;
+    if (competition?.status !== "active") return;
     await storeResultGroups(
       db,
       competitionId,
