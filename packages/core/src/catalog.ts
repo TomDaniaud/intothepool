@@ -7,7 +7,7 @@ import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import type { Database } from "./db/client";
 import { competitions, relayTeams, results, structures, swimmers } from "./db/schema";
 import { getCompetitionEvents, medalRounds } from "./events";
-import { normalizeSearchText } from "./search";
+import { containsEvery, normalizeSearchText, searchScore } from "./search";
 import { MIN_SEARCH_LENGTH } from "./swimmers";
 
 const ACCENTED = "àáâäãåçèéêëìíîïñòóôöõùúûüýÿ";
@@ -18,43 +18,35 @@ function normalized(column: AnyPgColumn): SQL<string> {
   return sql<string>`trim(regexp_replace(translate(lower(${column}), ${ACCENTED}, ${PLAIN}), '[^a-z0-9]+', ' ', 'g'))`;
 }
 
-function prepare(query: string) {
+/** Recherche normalisée, ou null si elle est trop courte */
+function prepare(query: string): string | null {
   const q = normalizeSearchText(query);
-  if (q.length < MIN_SEARCH_LENGTH) return null;
-  const escapeLike = (v: string) => v.replace(/[\\%_]/g, "\\$&");
-  const escaped = escapeLike(q);
-  return {
-    /** Chaque mot doit apparaître, dans n'importe quel ordre */
-    every: (text: SQL) =>
-      and(...q.split(" ").map((w) => sql`${text} like ${`%${escapeLike(w)}%`}`)) as SQL,
-    prefix: `${escaped}%`,
-    word: `% ${escaped}%`,
-  };
+  return q.length < MIN_SEARCH_LENGTH ? null : q;
 }
 
 export interface ClubSearchHit {
   id: string;
   name: string;
   region: string | null;
+  /** Pertinence, comparable entre nageurs, clubs et compétitions (voir `searchScore`) */
+  score: number;
 }
 
-/** Clubs dont le nom contient la recherche ; début de nom, puis début de mot, d'abord */
+/** Clubs dont le nom contient tous les mots de la recherche, les plus pertinents d'abord */
 export async function searchClubs(
   db: Database,
   query: string,
   limit = 5,
 ): Promise<ClubSearchHit[]> {
-  const p = prepare(query);
-  if (!p) return [];
+  const q = prepare(query);
+  if (!q) return [];
   const name = normalized(structures.name);
+  const score = searchScore(name, q);
   return db
-    .select({ id: structures.id, name: structures.name, region: structures.region })
+    .select({ id: structures.id, name: structures.name, region: structures.region, score })
     .from(structures)
-    .where(and(p.every(name), ne(structures.kind, "other")))
-    .orderBy(
-      sql`case when ${name} like ${p.prefix} then 0 when ${name} like ${p.word} then 1 else 2 end`,
-      structures.name,
-    )
+    .where(and(containsEvery(name, q), ne(structures.kind, "other")))
+    .orderBy(desc(score), structures.name)
     .limit(Math.min(Math.max(limit, 1), 10));
 }
 
@@ -65,17 +57,21 @@ export interface CompetitionSearchHit {
   level: string;
   startDate: string;
   endDate: string | null;
+  score: number;
 }
 
-/** Compétitions dont le nom ou le lieu contient la recherche, les plus récentes d'abord */
+/** Compétitions dont le lieu et le nom contiennent tous les mots, les plus pertinentes d'abord */
 export async function searchCompetitions(
   db: Database,
   query: string,
   limit = 5,
 ): Promise<CompetitionSearchHit[]> {
-  const p = prepare(query);
-  if (!p) return [];
-  const text = sql`coalesce(${normalized(competitions.location)}, '') || ' ' || ${normalized(competitions.name)}`;
+  const q = prepare(query);
+  if (!q) return [];
+  const location = sql`coalesce(${normalized(competitions.location)}, '')`;
+  const name = normalized(competitions.name);
+  const text = sql`${location} || ' ' || ${name}`;
+  const score = sql<number>`greatest(${searchScore(location, q)}, ${searchScore(name, q)}, ${searchScore(text, q)})`;
   return db
     .select({
       id: competitions.id,
@@ -84,13 +80,11 @@ export async function searchCompetitions(
       level: competitions.level,
       startDate: competitions.startDate,
       endDate: competitions.endDate,
+      score,
     })
     .from(competitions)
-    .where(and(p.every(text), ne(competitions.status, "removed")))
-    .orderBy(
-      sql`case when ${text} like ${p.prefix} then 0 when ${text} like ${p.word} then 1 else 2 end`,
-      desc(competitions.startDate),
-    )
+    .where(and(containsEvery(text, q), ne(competitions.status, "removed")))
+    .orderBy(desc(score), desc(competitions.startDate))
     .limit(Math.min(Math.max(limit, 1), 10));
 }
 

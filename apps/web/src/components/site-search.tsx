@@ -1,52 +1,66 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useId, useState } from "react";
-import { Chevron, CompetitionRow } from "@/components/ui";
+import { useRouter } from "next/navigation";
+import { useEffect, useId, useRef, useState } from "react";
+import { Chevron } from "@/components/ui";
 import { formatShortRange } from "@/lib/format";
+import type { SearchHit } from "@/lib/search";
 
-interface Results {
-  swimmers: Array<{
-    iuf: string;
-    lastName: string;
-    firstName: string;
-    birthYear: number | null;
-    clubName: string | null;
-  }>;
-  competitions: Array<{
-    id: string;
-    name: string;
-    location: string | null;
-    level: string;
-    startDate: string;
-    endDate: string | null;
-  }>;
-  clubs: Array<{ id: string; name: string; region: string | null }>;
-}
-
-const EMPTY: Results = { swimmers: [], competitions: [], clubs: [] };
 const MIN = 3;
 
-function Group({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <li>
-      <h2 className="label-band bg-tile-soft px-4 pt-2.5 pb-2">{title}</h2>
-      <ul className="flex flex-col">{children}</ul>
-    </li>
-  );
+/** Sigle du type de suggestion, à droite de la ligne */
+const TYPES: Record<SearchHit["type"], { label: string; className: string }> = {
+  swimmer: { label: "Nageur", className: "bg-ink text-on-ink" },
+  competition: { label: "Compétition", className: "bg-signal-soon-tint text-signal-soon" },
+  club: { label: "Club", className: "bg-tile-strong text-ink" },
+};
+
+function describe(hit: SearchHit): { href: string; title: string; meta: string } {
+  switch (hit.type) {
+    case "swimmer":
+      return {
+        href: `/nageur/${hit.iuf}`,
+        title: `${hit.lastName} ${hit.firstName}`,
+        meta: [hit.birthYear, hit.clubName].filter(Boolean).join(" · "),
+      };
+    case "competition":
+      return {
+        href: `/competition/${hit.id}`,
+        title: hit.location ?? hit.name,
+        meta: [formatShortRange(hit.startDate, hit.endDate), hit.location ? hit.name : null]
+          .filter(Boolean)
+          .join(" · "),
+      };
+    case "club":
+      return {
+        href: `/club/${encodeURIComponent(hit.id)}`,
+        title: hit.name,
+        meta: hit.region ?? "",
+      };
+  }
 }
 
-/** Champ de recherche principal (nageurs, compétitions, clubs), posé dans un en-tête sombre */
+/**
+ * Champ de recherche principal, posé dans un en-tête sombre. Les suggestions (nageurs,
+ * compétitions, clubs mêlés par pertinence) s'ouvrent par-dessus la page, en liste déroulante.
+ */
 export function SiteSearch() {
+  const router = useRouter();
   const inputId = useId();
+  const listId = useId();
+  const rootRef = useRef<HTMLDivElement>(null);
   const [query, setQuery] = useState("");
-  const [hits, setHits] = useState<Results>(EMPTY);
+  const [hits, setHits] = useState<SearchHit[]>([]);
   const [state, setState] = useState<"idle" | "loading" | "done" | "error" | "limited">("idle");
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(-1);
 
   useEffect(() => {
     const q = query.trim();
+    setActive(-1);
     if (q.length < MIN) {
-      setHits(EMPTY);
+      setHits([]);
       setState("idle");
       return;
     }
@@ -58,12 +72,12 @@ export function SiteSearch() {
           signal: controller.signal,
         });
         if (res.status === 429) {
-          setHits(EMPTY);
+          setHits([]);
           setState("limited");
           return;
         }
         if (!res.ok) throw new Error(String(res.status));
-        setHits((await res.json()) as Results);
+        setHits(((await res.json()) as { hits?: SearchHit[] }).hits ?? []);
         setState("done");
       } catch {
         if (!controller.signal.aborted) setState("error");
@@ -75,10 +89,54 @@ export function SiteSearch() {
     };
   }, [query]);
 
-  const short = query.trim().length > 0 && query.trim().length < MIN;
-  const total = hits.swimmers.length + hits.competitions.length + hits.clubs.length;
+  // Un clic ou une tabulation hors du champ et de la liste referme les suggestions
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: Event) => {
+      if (!rootRef.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("pointerdown", close);
+    document.addEventListener("focusin", close);
+    return () => {
+      document.removeEventListener("pointerdown", close);
+      document.removeEventListener("focusin", close);
+    };
+  }, [open]);
+
+  const q = query.trim();
+  const short = q.length > 0 && q.length < MIN;
+  const message = short
+    ? `Encore ${MIN - q.length} lettre${MIN - q.length > 1 ? "s" : ""}…`
+    : state === "error"
+      ? "La recherche est momentanément indisponible."
+      : state === "limited"
+        ? "Beaucoup de recherches d'affilée : patientez une minute avant de réessayer."
+        : state === "done" && hits.length === 0
+          ? "Rien trouvé. Seuls les nageurs inscrits à une compétition suivie sur LiveFFN sont référencés."
+          : null;
+  const expanded = open && (hits.length > 0 || message !== null);
+
+  function onKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
+    if (e.key === "Escape") {
+      setOpen(false);
+      return;
+    }
+    if (hits.length === 0) return;
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      setOpen(true);
+      const step = e.key === "ArrowDown" ? 1 : -1;
+      // -1 : retour au champ, sans suggestion choisie
+      setActive((i) => ((i + 1 + step + hits.length + 1) % (hits.length + 1)) - 1);
+    } else if (e.key === "Enter" && active >= 0 && hits[active]) {
+      e.preventDefault();
+      setOpen(false);
+      router.push(describe(hits[active]).href);
+    }
+  }
+
   return (
-    <div className="flex flex-col gap-2.5">
+    <div ref={rootRef} className="flex flex-col gap-2.5">
       <label htmlFor={inputId} className="text-sm font-semibold text-on-ink-secondary">
         Nageur, compétition ou club
       </label>
@@ -101,94 +159,75 @@ export function SiteSearch() {
         <input
           id={inputId}
           type="search"
+          role="combobox"
+          aria-expanded={expanded}
+          aria-controls={listId}
+          aria-autocomplete="list"
+          aria-activedescendant={active >= 0 ? `${listId}-${active}` : undefined}
           autoComplete="off"
           placeholder="Ex. Vernay Léa, Lyon, Dauphins"
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
+          onChange={(e) => {
+            setQuery(e.target.value);
+            setOpen(true);
+          }}
+          onFocus={() => setOpen(true)}
+          onKeyDown={onKeyDown}
           className="h-[68px] w-full bg-on-ink pr-[18px] pl-[58px] text-[21px] font-semibold text-ink shadow-[inset_0_-5px_0_var(--color-live)] outline-offset-[-3px] placeholder:font-medium placeholder:text-text-muted"
         />
-      </div>
-      <div aria-live="polite" className="-mx-4">
-        {short && (
-          <p className="px-4 pb-1 text-sm text-on-ink-secondary">
-            Encore {MIN - query.trim().length} lettre{MIN - query.trim().length > 1 ? "s" : ""}…
+
+        {/* Par-dessus la page, de bord à bord de la colonne, sous le champ */}
+        <div
+          className={`absolute inset-x-[-16px] top-full z-40 max-h-[min(70dvh,560px)] overflow-y-auto bg-surface text-ink shadow-[0_16px_32px_rgba(14,31,51,0.35)] ${
+            expanded ? "" : "hidden"
+          }`}
+        >
+          <p
+            aria-live="polite"
+            className={message ? "px-4 py-3 text-sm text-text-secondary" : "sr-only"}
+          >
+            {message ??
+              (state === "done" ? `${hits.length} suggestion${hits.length > 1 ? "s" : ""}` : "")}
           </p>
-        )}
-        {state === "error" && (
-          <p className="px-4 pb-1 text-sm text-on-ink-secondary">
-            La recherche est momentanément indisponible.
-          </p>
-        )}
-        {state === "limited" && (
-          <p className="px-4 pb-1 text-sm text-on-ink-secondary">
-            Beaucoup de recherches d'affilée : patientez une minute avant de réessayer.
-          </p>
-        )}
-        {state === "done" && total === 0 && (
-          <p className="px-4 pb-1 text-sm text-on-ink-secondary">
-            Rien trouvé. Seuls les nageurs inscrits à une compétition suivie sur LiveFFN sont
-            référencés.
-          </p>
-        )}
-        {total > 0 && (
-          <ul className="flex flex-col bg-surface text-ink">
-            {hits.swimmers.length > 0 && (
-              <Group title="Nageurs">
-                {hits.swimmers.map((h) => (
-                  <li key={h.iuf} className="border-b border-line">
-                    <Link href={`/nageur/${h.iuf}`} className="flex items-center gap-3 px-4 py-3">
-                      <span className="flex min-w-0 flex-1 flex-col">
-                        <span className="display-xs truncate uppercase">
-                          {h.lastName} {h.firstName}
-                        </span>
-                        <span className="truncate text-[13px] text-text-muted">
-                          {[h.birthYear, h.clubName].filter(Boolean).join(" · ")}
-                        </span>
-                      </span>
-                      <Chevron />
-                    </Link>
-                  </li>
-                ))}
-              </Group>
-            )}
-            {hits.competitions.length > 0 && (
-              <Group title="Compétitions">
-                {hits.competitions.map((c, i) => (
-                  <li key={c.id}>
-                    <CompetitionRow
-                      href={`/competition/${c.id}`}
-                      level={c.level}
-                      title={c.location ?? c.name}
-                      subtitle={c.name}
-                      dates={formatShortRange(c.startDate, c.endDate)}
-                      striped={i % 2 === 1}
-                    />
-                  </li>
-                ))}
-              </Group>
-            )}
-            {hits.clubs.length > 0 && (
-              <Group title="Clubs">
-                {hits.clubs.map((c) => (
-                  <li key={c.id} className="border-b border-line">
+          {hits.length > 0 && (
+            <div id={listId} role="listbox" aria-label="Suggestions" className="flex flex-col">
+              {hits.map((hit, i) => {
+                const d = describe(hit);
+                const type = TYPES[hit.type];
+                return (
+                  <div
+                    key={`${hit.type}-${d.href}`}
+                    id={`${listId}-${i}`}
+                    role="option"
+                    tabIndex={-1}
+                    aria-selected={i === active}
+                    className={`border-b border-line ${i === active ? "bg-tile-soft" : ""}`}
+                  >
                     <Link
-                      href={`/club/${encodeURIComponent(c.id)}`}
-                      className="flex items-center gap-3 px-4 py-3"
+                      href={d.href}
+                      tabIndex={-1}
+                      onClick={() => setOpen(false)}
+                      className="flex items-center gap-3 px-4 py-3 hover:bg-tile-soft"
                     >
                       <span className="flex min-w-0 flex-1 flex-col">
-                        <span className="display-xs truncate uppercase">{c.name}</span>
-                        {c.region && (
-                          <span className="truncate text-[13px] text-text-muted">{c.region}</span>
+                        <span className="display-xs truncate uppercase">{d.title}</span>
+                        {d.meta && (
+                          <span className="truncate text-[13px] text-text-muted">{d.meta}</span>
                         )}
+                      </span>
+                      <span
+                        className={`shrink-0 px-1.5 py-px text-[10px] font-extrabold uppercase tracking-wider ${type.className}`}
+                      >
+                        {type.label}
                       </span>
                       <Chevron />
                     </Link>
-                  </li>
-                ))}
-              </Group>
-            )}
-          </ul>
-        )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );
