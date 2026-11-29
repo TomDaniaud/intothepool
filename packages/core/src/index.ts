@@ -12,6 +12,8 @@ export {
   type AccountRole,
   type AccountRow,
   getAccount,
+  getNotificationSettings,
+  isAccountProfile,
   isAccountRole,
   isSyncAlerts,
   listAccounts,
@@ -19,7 +21,9 @@ export {
   roleAtLeast,
   SYNC_ALERTS,
   type SyncAlerts,
+  setAccountProfile,
   setAccountRole,
+  setNotificationChoice,
   setSyncAlerts,
 } from "./accounts";
 export {
@@ -90,6 +94,17 @@ export {
   type StoredPerformance,
   type SwimmerHistory,
 } from "./history";
+export { type Candidate, composeMessages, joinNames } from "./notifications/compose";
+export {
+  type AccountProfile,
+  allowedAt,
+  defaultEnabled,
+  isNotificationType,
+  NOTIFICATION_INFO,
+  NOTIFICATION_TYPES,
+  type NotificationType,
+  resolveNotifications,
+} from "./notifications/types";
 export {
   deletePushSubscription,
   type PushMessage,
