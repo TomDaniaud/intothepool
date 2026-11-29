@@ -90,34 +90,29 @@ describe("addDays", () => {
 describe("pauseUntil", () => {
   const at = (iso: string) => new Date(iso);
   const run = (iso: string, blocked: boolean) => ({ finishedAt: at(iso), blocked });
+  const blocked = (n: number) => Array.from({ length: n }, () => run("2026-11-29T04:00:00Z", true));
+  const now = at("2026-11-29T04:10:00Z");
 
-  it("pas de pause sans blocage récent", () => {
-    expect(pauseUntil([], at("2026-11-29T02:00:00Z"))).toBeNull();
-    expect(pauseUntil([run("2026-11-29T01:00:00Z", false)], at("2026-11-29T01:10:00Z"))).toBeNull();
+  it("pas de pause sans blocage, ni après un blocage isolé", () => {
+    expect(pauseUntil([], now)).toBeNull();
+    expect(pauseUntil([run("2026-11-29T04:00:00Z", false)], now)).toBeNull();
+    expect(pauseUntil(blocked(1), now)).toBeNull();
   });
 
-  it("2 h après un premier blocage", () => {
-    const runs = [run("2026-11-29T00:22:00Z", true), run("2026-11-28T23:22:00Z", false)];
-    expect(pauseUntil(runs, at("2026-11-29T01:41:00Z"))).toEqual(at("2026-11-29T02:22:00Z"));
-    expect(pauseUntil(runs, at("2026-11-29T02:30:00Z"))).toBeNull();
-  });
-
-  it("doublée à chaque blocage consécutif, 12 h au plus", () => {
-    const now = at("2026-11-29T05:00:00Z");
-    const blocked = (n: number) =>
-      Array.from({ length: n }, () => run("2026-11-29T04:00:00Z", true));
-    expect(pauseUntil(blocked(2), now)).toEqual(at("2026-11-29T08:00:00Z"));
-    expect(pauseUntil(blocked(3), now)).toEqual(at("2026-11-29T12:00:00Z"));
-    expect(pauseUntil(blocked(5), now)).toEqual(at("2026-11-29T16:00:00Z"));
+  it("1 h après deux blocages consécutifs, doublée ensuite, 4 h au plus", () => {
+    expect(pauseUntil(blocked(2), now)).toEqual(at("2026-11-29T05:00:00Z"));
+    expect(pauseUntil(blocked(3), now)).toEqual(at("2026-11-29T06:00:00Z"));
+    expect(pauseUntil(blocked(6), now)).toEqual(at("2026-11-29T08:00:00Z"));
+    expect(pauseUntil(blocked(2), at("2026-11-29T05:30:00Z"))).toBeNull();
   });
 
   it("un passage réussi remet le compteur à zéro", () => {
     const runs = [
       run("2026-11-29T04:00:00Z", true),
-      run("2026-11-29T01:00:00Z", false),
-      run("2026-11-29T00:00:00Z", true),
+      run("2026-11-29T03:00:00Z", false),
+      run("2026-11-29T02:00:00Z", true),
     ];
-    expect(pauseUntil(runs, at("2026-11-29T05:00:00Z"))).toEqual(at("2026-11-29T06:00:00Z"));
+    expect(pauseUntil(runs, now)).toBeNull();
   });
 });
 
