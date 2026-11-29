@@ -1,7 +1,14 @@
 /**
  * Tours d'épreuve d'une compétition et rattachement d'un engagement à son tour.
  */
-import { type AgeCategory, parseCategory, parseRound, type Round } from "@intothepool/ffn/pure";
+import {
+  type AgeCategory,
+  laterRounds,
+  parseCategory,
+  parseRound,
+  type Round,
+  sameRaceSameDay,
+} from "@intothepool/ffn/pure";
 import { asc, eq } from "drizzle-orm";
 import type { Database } from "./db/client";
 import { events } from "./db/schema";
@@ -124,3 +131,33 @@ export async function getEventResultsRef(db: Database, eventId: string) {
 }
 
 export { laterRounds, roundsForQualification, sameRaceSameDay } from "@intothepool/ffn/pure";
+
+/**
+ * Tours qui attribuent les médailles : finales A (ou finale sans lettre), et tout tour classant
+ * qui n'a pas de tour à qualification après lui (finale directe, séries par catégorie
+ * d'interclubs, série finale des 800/1500 m). Les « premières séries » d'un 800/1500 m
+ * comptent seulement s'il n'y a pas de série finale ce jour-là. Hors-concours et barrages exclus.
+ */
+export function medalRounds<E extends EventSummary>(list: E[]): E[] {
+  return list.filter((e) => {
+    const r = e.roundInfo;
+    if (!r) return laterRounds(e, list).length === 0;
+    switch (r.kind) {
+      case "final":
+        return r.letter === null || r.letter === "A";
+      case "heats":
+      case "timed_final":
+      case "other":
+        return laterRounds(e, list).length === 0;
+      case "slow_heats":
+        return !list.some(
+          (o) =>
+            o.roundInfo?.kind === "timed_final" &&
+            o.category === e.category &&
+            sameRaceSameDay(o, e),
+        );
+      default:
+        return false;
+    }
+  });
+}

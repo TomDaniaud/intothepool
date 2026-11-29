@@ -121,3 +121,30 @@ export function categoryLabel(label: string | null | undefined): string | null {
   if (info.maxAge !== null) return `${info.maxAge} ans et moins`;
   return `${info.minAge} ans et plus`;
 }
+
+const LINK_WORDS = new Set([
+  "de",
+  "du",
+  "des",
+  "la",
+  "le",
+  "les",
+  "en",
+  "sur",
+  "sous",
+  "et",
+  "aux",
+  "lès",
+  "lez",
+]);
+
+/** « CHERBOURG-EN-COTENTIN » → « Cherbourg-en-Cotentin » (lieux écrits en capitales par LiveFFN) */
+export function titleCase(value: string): string {
+  return value
+    .toLowerCase()
+    .split(/([\s'-]+)/)
+    .map((part, i) =>
+      i > 0 && LINK_WORDS.has(part) ? part : part.charAt(0).toUpperCase() + part.slice(1),
+    )
+    .join("");
+}

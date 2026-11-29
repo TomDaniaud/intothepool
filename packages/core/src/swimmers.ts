@@ -15,7 +15,7 @@ import {
   structures,
   swimmers,
 } from "./db/schema";
-import { normalizeSearchText } from "./search";
+import { containsEvery, normalizeSearchText, searchScore } from "./search";
 
 /** En dessous, une recherche renverrait trop de monde (et ressemblerait à un annuaire) */
 export const MIN_SEARCH_LENGTH = 3;
@@ -26,6 +26,8 @@ export interface SwimmerSearchHit {
   firstName: string;
   birthYear: number | null;
   clubName: string | null;
+  /** Pertinence, comparable entre nageurs, clubs et compétitions (voir `searchScore`) */
+  score: number;
 }
 
 /**
@@ -40,7 +42,7 @@ export async function searchSwimmers(
   const q = normalizeSearchText(query);
   if (q.length < MIN_SEARCH_LENGTH) return [];
   const safeLimit = Math.min(Math.max(limit, 1), 20);
-  const contains = `%${q.replace(/[\\%_]/g, "\\$&")}%`;
+  const score = searchScore(sql`${swimmers.searchName}`, q);
 
   const rows = await db
     .select({
@@ -49,21 +51,17 @@ export async function searchSwimmers(
       firstName: swimmers.firstName,
       birthYear: swimmers.birthYear,
       clubName: structures.name,
+      score,
     })
     .from(swimmers)
     .leftJoin(structures, eq(structures.id, swimmers.structureId))
     .where(
       and(
-        sql`(${swimmers.searchName} like ${contains} or ${swimmers.searchName} % ${q})`,
+        sql`(${containsEvery(sql`${swimmers.searchName}`, q)} or ${swimmers.searchName} % ${q})`,
         isNull(swimmers.hiddenAt),
       ),
     )
-    .orderBy(
-      sql`case when ${swimmers.searchName} like ${`${q}%`} then 0
-               when ${swimmers.searchName} like ${`% ${q}%`} then 1 else 2 end`,
-      desc(sql`similarity(${swimmers.searchName}, ${q})`),
-      asc(swimmers.searchName),
-    )
+    .orderBy(desc(score), asc(swimmers.searchName))
     .limit(safeLimit);
   return rows;
 }
@@ -323,16 +321,19 @@ export interface ArchivedResult {
 
 /**
  * Classement complet d'un tour archivé (compétition figée), lu en base : la vue d'épreuve d'une
- * compétition terminée n'a plus besoin de LiveFFN. Vide si le tour n'est pas archivé.
+ * compétition terminée n'a plus besoin de LiveFFN. Null si la compétition n'est pas figée ou si
+ * le tour n'a pas de résultats.
  */
 export async function getArchivedEventResults(
   db: Database,
   eventId: string,
 ): Promise<{ label: string; rankedCount: number; results: ArchivedResult[] } | null> {
+  // Avant l'archivage, les résultats en base sont provisoires : on ne les sert pas comme définitifs
   const [event] = await db
     .select({ label: events.label })
     .from(events)
-    .where(eq(events.id, eventId));
+    .innerJoin(competitions, eq(competitions.id, events.competitionId))
+    .where(and(eq(events.id, eventId), eq(competitions.status, "frozen")));
   if (!event) return null;
   const rows = await db
     .select({

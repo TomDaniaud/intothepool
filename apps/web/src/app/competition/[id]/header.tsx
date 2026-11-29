@@ -1,17 +1,17 @@
-import type { getCompetition } from "@intothepool/core";
+import { type getCompetition, todayInParis } from "@intothepool/core";
 import { LevelChip, PageHeader, SegmentedLinks } from "@/components/ui";
 import { formatShortRange } from "@/lib/format";
 
 type Competition = NonNullable<Awaited<ReturnType<typeof getCompetition>>>;
 
-/** En-tête commun aux pages d'une compétition, avec le choix Programme / Nageurs */
+/** En-tête commun aux pages d'une compétition, avec le choix Programme / Nageurs / Médailles */
 export function CompetitionHeader({
   competition,
   view,
   swimmers,
 }: {
   competition: Competition;
-  view: "programme" | "nageurs";
+  view: "programme" | "nageurs" | "medailles";
   swimmers: number;
 }) {
   const base = `/competition/${competition.id}`;
@@ -29,6 +29,10 @@ export function CompetitionHeader({
                 label: `Nageurs${swimmers ? ` (${swimmers})` : ""}`,
                 active: view === "nageurs",
               },
+              // Médailles dès le début de la compétition (provisoires jusqu'à l'archivage)
+              ...(competition.status === "frozen" || competition.startDate <= todayInParis()
+                ? [{ href: `${base}/medailles`, label: "Médailles", active: view === "medailles" }]
+                : []),
             ]}
           />
         </div>

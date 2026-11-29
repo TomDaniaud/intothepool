@@ -61,7 +61,7 @@ export default async function SwimmerCompetitionPage({ params }: { params: Param
   if (!swimmer || !competition) notFound();
 
   const [results, programme] = await Promise.all([
-    getSwimmerResults(db, iuf, competitionId),
+    competition.status === "frozen" ? getSwimmerResults(db, iuf, competitionId) : [],
     getCompetitionEvents(db, competitionId).catch(() => []),
   ]);
   // Heures d'ouverture des demi-journées, d'après tout le programme de la compétition
@@ -73,7 +73,8 @@ export default async function SwimmerCompetitionPage({ params }: { params: Param
     firstName: swimmer.firstName,
     birthYear: swimmer.birthYear,
   };
-  const archived = results.length > 0 || competition.status === "frozen";
+  // Avant l'archivage, les résultats en base sont provisoires : on lit LiveFFN
+  const archived = competition.status === "frozen";
   const live = archived
     ? null
     : await loadLive(
@@ -145,7 +146,7 @@ export default async function SwimmerCompetitionPage({ params }: { params: Param
       </PageHeader>
 
       <div className="pt-0.5">
-        {results.length > 0 ? (
+        {archived && results.length > 0 ? (
           <Timeline
             items={archivedItems(
               results,

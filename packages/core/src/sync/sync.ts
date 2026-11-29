@@ -248,6 +248,27 @@ export async function archiveCompetition(
     page.groups.map((group) => ({ eventId: page.eventId, group })),
   );
 
+  return storeResultGroups(db, competitionId, groups, "competition");
+}
+
+/** Une page de résultats LiveFFN : tous les tours d'une épreuve */
+type ResultsPage = Awaited<ReturnType<LiveFfnClient["getResults"]>>;
+export type ResultGroupInput = { eventId: string; group: ResultsPage["groups"][number] };
+
+/**
+ * Enregistre les classements lus sur LiveFFN, en remplaçant ceux déjà en base.
+ * - "competition" (archivage) : remplace les résultats de tous les tours de la compétition ;
+ * - "groups" (lecture en direct) : remplace seulement les tours présents dans `groups`.
+ * Avant l'archivage, ces résultats sont provisoires : l'archive les réécrit tous à la fin.
+ */
+export async function storeResultGroups(
+  db: Database,
+  competitionId: string,
+  groups: ResultGroupInput[],
+  scope: "competition" | "groups",
+): Promise<ArchiveReport> {
+  // En direct, un tour sans résultat publié n'efface rien
+  if (scope === "groups") groups = groups.filter(({ group }) => group.results.length > 0);
   // 3. Tours absents du programme (hors-concours…) créés à partir des résultats
   const existing = await db.select().from(events).where(eq(events.competitionId, competitionId));
   const eventIdByKey = new Map(
@@ -320,11 +341,22 @@ export async function archiveCompetition(
   await upsertStructures(db, structureRows);
   await upsertSwimmers(db, swimmerRows);
 
-  // 5. Remplacement des résultats de la compétition (idempotent)
-  const eventIds = [...new Set(eventIdByKey.values())];
+  // 5. Remplacement des résultats (idempotent). Un résultat individuel déjà en base garde son
+  // identifiant (les cartes de partage y renvoient) ; les relais sont recréés.
+  const touched = groups.flatMap(({ group }) => {
+    const id = eventIdByKey.get(roundKey(group.race, group.round, group.category, group.label));
+    return id ? [id] : [];
+  });
+  const eventIds = [...new Set(scope === "competition" ? eventIdByKey.values() : touched)];
+  const existingIds = new Map<string, string>();
   if (eventIds.length > 0) {
-    await db.delete(results).where(inArray(results.eventId, eventIds));
     await db.delete(relayTeams).where(inArray(relayTeams.eventId, eventIds));
+    const existing = await db
+      .select({ id: results.id, eventId: results.eventId, swimmerIuf: results.swimmerIuf })
+      .from(results)
+      .where(inArray(results.eventId, eventIds));
+    for (const r of existing)
+      if (r.swimmerIuf) existingIds.set(`${r.eventId}|${r.swimmerIuf}`, r.id);
   }
 
   const resultRows: (typeof results.$inferInsert)[] = [];
@@ -377,14 +409,48 @@ export async function archiveCompetition(
     resultRows,
     (r) => `${r.eventId}|${r.swimmerIuf ?? r.relayTeamId}`,
   );
+  // Identifiants repris des résultats déjà en base
+  const reused = new Map<string, string>();
+  for (const r of uniqueResults) {
+    const previous = r.swimmerIuf ? existingIds.get(`${r.eventId}|${r.swimmerIuf}`) : undefined;
+    if (previous && r.id) {
+      reused.set(r.id, previous);
+      r.id = previous;
+    }
+  }
+  for (const sp of splitRows) sp.resultId = reused.get(sp.resultId) ?? sp.resultId;
   const keptIds = new Set(uniqueResults.map((r) => r.id));
+  const stale = [...existingIds.values()].filter((id) => !keptIds.has(id));
+  await inChunks(stale, 500, (chunk) => db.delete(results).where(inArray(results.id, chunk)));
+  await inChunks([...reused.values()], 500, (chunk) =>
+    db.delete(splits).where(inArray(splits.resultId, chunk)),
+  );
   await inChunks(teamRows, 500, (chunk) => db.insert(relayTeams).values(chunk));
   await inChunks(
     dedupeBy(legRows, (l) => `${l.relayTeamId}|${l.legOrder}`),
     500,
     (chunk) => db.insert(relayLegs).values(chunk),
   );
-  await inChunks(uniqueResults, 400, (chunk) => db.insert(results).values(chunk));
+  await inChunks(uniqueResults, 400, (chunk) =>
+    db
+      .insert(results)
+      .values(chunk)
+      .onConflictDoUpdate({
+        target: results.id,
+        set: {
+          status: sql`excluded.status`,
+          statusDetail: sql`excluded.status_detail`,
+          horsConcours: sql`excluded.hors_concours`,
+          rank: sql`excluded.rank`,
+          timeCs: sql`excluded.time_cs`,
+          points: sql`excluded.points`,
+          reactionCs: sql`excluded.reaction_cs`,
+          qualification: sql`excluded.qualification`,
+          remark: sql`excluded.remark`,
+          updatedAt: sql`now()`,
+        },
+      }),
+  );
   await inChunks(
     dedupeBy(
       splitRows.filter((s) => keptIds.has(s.resultId)),

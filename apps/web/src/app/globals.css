@@ -59,6 +59,13 @@
   /* Écart écrit (texte sur fond clair, 4.5:1 au moins) */
   --color-better-text: #12805c;
   --color-worse-text: #b42318;
+  /* Sigles de type dans la recherche (texte foncé sur teinte, 5:1 au moins) */
+  --color-kind-swimmer: #0f6e50;
+  --color-kind-swimmer-tint: #dcf3e7;
+  --color-kind-competition: #5b2fd9;
+  --color-kind-competition-tint: #ece6ff;
+  --color-kind-club: #a14a12;
+  --color-kind-club-tint: #fde8d7;
 
   --font-display: var(--font-barlow-condensed), "Arial Narrow", system-ui, sans-serif;
   --font-body: var(--font-barlow), system-ui, -apple-system, sans-serif;
