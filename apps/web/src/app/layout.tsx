@@ -45,7 +45,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
               aria-label="Pied de page"
               className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm font-semibold"
             >
-              <Link href="/recherche" className="text-on-ink">
+              <Link href="/#recherche" className="text-on-ink">
                 Rechercher un nageur
               </Link>
               <Link href="/mes-nageurs" className="text-on-ink">

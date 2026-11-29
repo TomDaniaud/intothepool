@@ -22,9 +22,9 @@ const icon = (path: ReactNode, filled: boolean) => (
 
 const TABS = [
   {
-    href: "/recherche",
+    href: "/#recherche",
     label: "Recherche",
-    match: (p: string) => p.startsWith("/recherche") || p.startsWith("/nageur"),
+    match: (p: string) => p === "/" || p.startsWith("/nageur"),
     path: (
       <>
         <circle cx="11" cy="11" r="7" />

@@ -42,7 +42,7 @@ export default async function MySwimmersPage() {
             fiche.
           </p>
           <Link
-            href="/recherche"
+            href="/#recherche"
             className="flex min-h-12 items-center justify-center bg-ink px-4 font-bold text-on-ink"
           >
             Chercher un nageur

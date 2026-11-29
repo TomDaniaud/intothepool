@@ -45,7 +45,7 @@ export default async function ClubPage({ params }: { params: Promise<{ id: strin
 
   return (
     <main>
-      <PageHeader back={{ href: "/recherche", label: "Recherche" }}>
+      <PageHeader back={{ href: "/", label: "Accueil" }}>
         <span className="eyebrow text-on-ink-muted">Club</span>
         <h1 className="display-l uppercase">{club.name}</h1>
         <p className="pb-2 text-[15px] text-on-ink-secondary">
