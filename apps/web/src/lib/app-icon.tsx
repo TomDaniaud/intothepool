@@ -1,14 +1,16 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { ImageResponse } from "next/og";
 
+/** Logo blanc (public/logo.svg), cadré sur son tracé */
+const LOGO = `data:image/svg+xml;base64,${readFileSync(join(process.cwd(), "public/logo.svg")).toString("base64")}`;
+
 /**
- * Icône de l'app : fond encre, trois lignes d'eau aux couleurs des niveaux, le nageur en tête.
+ * Icône de l'app : le logo en blanc sur le fond encre.
  * `safe` réduit le dessin dans la zone sûre d'une icône « maskable » (Android la rogne en rond).
  */
 export function appIcon(size: number, safe = false) {
-  const s = size / 100;
-  const inset = safe ? 0.72 : 0.86;
-  const w = size * inset;
-  const lane = 13 * s * inset;
+  const logo = size * (safe ? 0.58 : 0.74);
   return new ImageResponse(
     <div
       style={{
@@ -20,27 +22,8 @@ export function appIcon(size: number, safe = false) {
         justifyContent: "center",
       }}
     >
-      <div style={{ width: w, display: "flex", flexDirection: "column", gap: 9 * s * inset }}>
-        {["#00bfb3", "#1f5bff", "#f5b700"].map((c, i) => (
-          <div key={c} style={{ display: "flex", alignItems: "center", height: lane }}>
-            <div style={{ height: lane, flex: 1, background: c }} />
-            {i === 1 ? (
-              // Le nageur en tête de sa ligne
-              <div
-                style={{
-                  width: lane * 2.1,
-                  height: lane * 2.1,
-                  marginLeft: lane * 0.5,
-                  borderRadius: "50%",
-                  background: "#ffffff",
-                }}
-              />
-            ) : (
-              <div style={{ width: lane * 2.6 }} />
-            )}
-          </div>
-        ))}
-      </div>
+      {/* biome-ignore lint/performance/noImgElement: rendu d'image côté serveur (next/og) */}
+      <img src={LOGO} width={logo} height={(logo * 640) / 620} alt="" />
     </div>,
     { width: size, height: size },
   );
