@@ -25,9 +25,6 @@ export default async function Home() {
   return (
     <main>
       <header className="flex flex-col gap-4 bg-ink px-4 pt-4 pb-7 text-on-ink">
-        <span className="font-display text-lg font-extrabold uppercase tracking-wider">
-          Intothepool
-        </span>
         <h1 className="display-l mt-1 uppercase">
           Qui nage
           <br />

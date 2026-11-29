@@ -62,28 +62,20 @@ export function Timeline({ items, level }: { items: TimelineItem[]; level: Level
           key={`day-${item.key}`}
           className="relative flex items-baseline justify-between gap-3 bg-tile-soft pt-2.5 pr-4 pb-2 pl-[102px]"
         >
-          {previous && (
-            <span
-              aria-hidden="true"
-              className={`absolute inset-y-0 left-[81px] w-[3px] ${segment(previous, item)}`}
-            />
-          )}
           <span className="label-band">{here.day}</span>
           <span className="text-xs font-bold text-text-secondary">{here.half}</span>
         </div>,
       );
     } else if (before.half !== here.half) {
       rows.push(
-        <div key={`half-${item.key}`} className="relative flex items-center gap-2.5 px-4 py-3">
+        <div key={`half-${item.key}`} className="relative flex items-center gap-3 px-4 py-4">
           <span
             aria-hidden="true"
-            className={`absolute inset-y-0 left-[81px] w-[3px] ${segment(previous, item)}`}
+            className={`absolute inset-y-0 left-[79.5px] w-[5px] ${segment(previous, item)}`}
           />
-          <span className="relative flex-1 border-t-4 border-dashed border-text-disabled" />
-          <span className="relative font-display text-[15px] font-extrabold uppercase tracking-wider text-text-secondary">
-            {here.half}
-          </span>
-          <span className="relative flex-1 border-t-4 border-dashed border-text-disabled" />
+          <span className="relative flex-1 border-t-[6px] border-dashed border-text-disabled" />
+          <span className="label-band relative bg-surface px-1 text-ink">{here.half}</span>
+          <span className="relative flex-1 border-t-[6px] border-dashed border-text-disabled" />
         </div>,
       );
     }
@@ -101,10 +93,10 @@ export function Timeline({ items, level }: { items: TimelineItem[]; level: Level
         </span>
         <span className="flex flex-col items-center self-stretch" aria-hidden="true">
           <span
-            className={`h-3 w-[3px] ${previous ? segment(previous, item) : "bg-transparent"}`}
+            className={`h-3 w-[5px] ${previous ? segment(previous, item) : "bg-transparent"}`}
           />
           <span
-            className={`size-3.5 rounded-full border-[3px] ${
+            className={`size-[18px] shrink-0 rounded-full border-4 ${
               item.state === "done"
                 ? "border-ink bg-ink"
                 : item.state === "next"
@@ -112,7 +104,7 @@ export function Timeline({ items, level }: { items: TimelineItem[]; level: Level
                   : "border-line-strong bg-surface"
             }`}
           />
-          <span className={`w-[3px] flex-1 ${next ? segment(item, next) : "bg-transparent"}`} />
+          <span className={`w-[5px] flex-1 ${next ? segment(item, next) : "bg-transparent"}`} />
         </span>
         <div className="flex min-w-0 flex-col gap-1.5 pt-[11px] pb-3.5">
           <div className="flex items-start justify-between gap-2.5">

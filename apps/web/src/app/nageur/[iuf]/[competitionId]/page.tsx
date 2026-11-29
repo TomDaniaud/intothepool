@@ -8,12 +8,21 @@ import {
   type SwimmerResult,
 } from "@intothepool/core";
 import { isFfnError, liveffnUrls, type SwimmerEntry } from "@intothepool/ffn";
-import { laterRounds, parseRound, sameRaceSameDay } from "@intothepool/ffn/pure";
+import { laterRounds, sameRaceSameDay } from "@intothepool/ffn/pure";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { RaceCard, type RoundData, type SwimmerRef } from "@/components/race-card";
 import { Timeline, type TimelineItem, waitLabel } from "@/components/timeline";
-import { LevelChip, LiveBand, levelStyle, Notice, PageHeader, Tile, Tiles } from "@/components/ui";
+import {
+  Chevron,
+  LevelChip,
+  LiveBand,
+  levelStyle,
+  Notice,
+  PageHeader,
+  Tile,
+  Tiles,
+} from "@/components/ui";
 import { accord, formatClock, formatShortRange, formatTime, statusLabel } from "@/lib/format";
 import { getDb, getFfn } from "@/lib/server";
 
@@ -125,17 +134,18 @@ export default async function SwimmerCompetitionPage({ params }: { params: Param
         ) : null}
       </div>
 
-      <p className="px-4 pt-4 text-xs text-text-muted">
-        Source :{" "}
-        <a
-          className="underline"
-          href={liveffnUrls.swimmerEntries(competitionId, iuf)}
-          target="_blank"
-          rel="noreferrer"
-        >
-          fiche LiveFFN
-        </a>
-      </p>
+      <a
+        href={liveffnUrls.swimmerEntries(competitionId, iuf)}
+        target="_blank"
+        rel="noreferrer"
+        className="mt-2 flex items-center justify-between gap-3 border-y border-line px-4 py-3.5"
+      >
+        <span className="flex flex-col gap-0.5">
+          <span className="display-xs uppercase">Voir sur LiveFFN</span>
+          <span className="text-[13px] text-text-muted">La fiche officielle des engagements</span>
+        </span>
+        <Chevron />
+      </a>
     </main>
   );
 }
@@ -181,80 +191,26 @@ function shownTime(r: SwimmerResult) {
     : statusLabel(r.status, r.gender);
 }
 
-/** Compétition archivée : une ligne par épreuve, les tours suivants (finale…) dessous */
+/** Compétition archivée : une ligne par tour, chacun à son heure (la finale l'après-midi) */
 function archivedItems(results: SwimmerResult[]): TimelineItem[] {
-  const rounds = results.map((r) => ({
-    result: r,
-    event: {
-      id: `${r.eventLabel}|${r.relayLeg ?? 0}`,
-      distance: r.distance,
-      stroke: r.stroke,
-      gender: r.gender,
-      isRelay: r.isRelay,
-      roundInfo: parseRound(r.round),
-      categoryInfo: null,
-      startsAt: r.startsAt,
-    },
+  return results.map((r) => ({
+    key: `${r.eventLabel}|${r.relayLeg ?? 0}`,
+    startsAt: r.startsAt,
+    title: [raceName(r.distance, r.stroke, r.isRelay, true), r.round].filter(Boolean).join(" · "),
+    detail:
+      [
+        r.category,
+        r.relayLeg ? `relayeur ${r.relayLeg}` : null,
+        r.points ? `${r.points} pts` : null,
+        r.splits.length > 1
+          ? r.splits.map((sp) => `${sp.distance} m ${formatTime(sp.cumulativeCs)}`).join(" · ")
+          : null,
+      ]
+        .filter(Boolean)
+        .join(" · ") || undefined,
+    result: { big: shownTime(r), small: rankLine(r) },
+    state: "done" as const,
   }));
-  const nestedIds = new Set<string>();
-  const items: TimelineItem[] = [];
-  for (const root of rounds) {
-    if (nestedIds.has(root.event.id)) continue;
-    const later = laterRounds(
-      root.event,
-      rounds.map((x) => x.event),
-    ).map((e) => rounds.find((x) => x.event.id === e.id) as (typeof rounds)[number]);
-    for (const l of later) nestedIds.add(l.event.id);
-    const r = root.result;
-    items.push({
-      key: root.event.id,
-      startsAt: r.startsAt,
-      title: [raceName(r.distance, r.stroke, r.isRelay, true), r.round].filter(Boolean).join(" · "),
-      detail:
-        [
-          r.category,
-          r.relayLeg ? `relayeur ${r.relayLeg}` : null,
-          r.points ? `${r.points} pts` : null,
-          r.splits.length > 1
-            ? r.splits.map((sp) => `${sp.distance} m ${formatTime(sp.cumulativeCs)}`).join(" · ")
-            : null,
-        ]
-          .filter(Boolean)
-          .join(" · ") || undefined,
-      result: { big: shownTime(r), small: rankLine(r) },
-      state: "done",
-      body:
-        later.length > 0 ? (
-          <div className="flex flex-col">
-            {later.map(({ result: l }) => (
-              <div
-                key={l.eventLabel}
-                className="flex items-start justify-between gap-2.5 border-t border-line pt-2.5"
-              >
-                <div className="flex min-w-0 flex-col gap-0.5">
-                  <span className="display-xs uppercase">
-                    {[l.round, l.category].filter(Boolean).join(" · ")}
-                  </span>
-                  <span className="text-[13px] text-text-muted">
-                    {[
-                      l.startsAt ? formatClock(l.startsAt) : null,
-                      l.points ? `${l.points} pts` : null,
-                    ]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  </span>
-                </div>
-                <div className="flex shrink-0 flex-col items-end">
-                  <span className="display-s">{shownTime(l)}</span>
-                  <span className="text-xs font-semibold text-text-secondary">{rankLine(l)}</span>
-                </div>
-              </div>
-            ))}
-          </div>
-        ) : undefined,
-    });
-  }
-  return items;
 }
 
 // ---------------------------------------------------------------------------
@@ -322,27 +278,24 @@ async function loadLive(
     }))
     .sort((a, b) => (a.event?.startsAt?.getTime() ?? 0) - (b.event?.startsAt?.getTime() ?? 0));
 
-  // Une ligne par épreuve : le premier tour ; les tours suivants des engagements s'y imbriquent
-  type Card = { entry: SwimmerEntry; event: CompetitionEvent | null; nested: typeof rows };
-  const cards: Card[] = [];
-  for (const row of rows) {
-    const parent = row.event
-      ? cards.find(
-          (c) =>
-            c.event !== null &&
-            row.event !== null &&
-            sameRaceSameDay(c.event, row.event) &&
-            (row.event.roundInfo?.stage ?? 1) > (c.event.roundInfo?.stage ?? 1),
-        )
-      : undefined;
-    if (parent) parent.nested.push(row);
-    else cards.push({ ...row, nested: [] });
-  }
+  // Une ligne par tour : la finale a sa propre ligne, à son heure (souvent l'après-midi).
+  // Un tour suivant déjà dans les engagements n'est pas déduit une seconde fois de la qualification.
+  const cards = rows.map((row) => ({
+    ...row,
+    hasLaterEntry: rows.some(
+      (other) =>
+        other !== row &&
+        other.event !== null &&
+        row.event !== null &&
+        sameRaceSameDay(row.event, other.event) &&
+        (other.event.roundInfo?.stage ?? 1) > (row.event.roundInfo?.stage ?? 1),
+    ),
+  }));
   const age = swimmer.birthYear ? year - swimmer.birthYear : null;
   const now = Date.now();
   let nextFound = false;
 
-  const items = cards.map(({ entry: e, event, nested }): LiveItem => {
+  const items = cards.map(({ entry: e, event, hasLaterEntry }): LiveItem => {
     const startsAt = event?.startsAt ?? parisDateTime(e.date, e.time);
     const started = startsAt !== null && startsAt.getTime() <= now;
     let state: LiveItem["state"] = started ? "done" : "later";
@@ -392,8 +345,10 @@ async function loadLive(
       body: event ? (
         <RaceCard
           root={toRoundData(event, e)}
-          entryRounds={nested.flatMap((n) => (n.event ? [toRoundData(n.event, n.entry)] : []))}
-          laterRounds={laterRounds(event, events).map((l) => toRoundData(l, null))}
+          entryRounds={[]}
+          laterRounds={
+            hasLaterEntry ? [] : laterRounds(event, events).map((l) => toRoundData(l, null))
+          }
           swimmer={swimmer}
           age={age}
           level={level}

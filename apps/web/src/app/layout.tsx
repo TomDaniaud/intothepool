@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Barlow, Barlow_Condensed } from "next/font/google";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { TabBar } from "@/components/tab-bar";
+import { TopNav } from "@/components/top-nav";
 import "./globals.css";
 
 const barlow = Barlow({
@@ -31,26 +31,48 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang="fr" className={`${barlow.variable} ${barlowCondensed.variable}`}>
       <body className="min-h-dvh bg-tile-soft antialiased">
         {/* Colonne mobile : sur grand écran, l'app reste centrée à la largeur d'un téléphone large */}
-        <div className="mx-auto flex min-h-dvh w-full max-w-xl flex-col bg-surface pb-[96px]">
+        <div className="mx-auto flex min-h-dvh w-full max-w-xl flex-col bg-surface">
+          <TopNav />
           <div className="flex-1">{children}</div>
-          <footer className="px-4 pt-8 pb-4 text-xs text-text-muted">
-            Données issues de{" "}
-            <a
-              className="underline"
-              href="https://www.liveffn.com/cgi-bin/liste_live.php"
-              target="_blank"
-              rel="noreferrer"
+          <footer className="mt-10 flex flex-col gap-5 bg-ink px-4 pt-6 pb-[max(24px,env(safe-area-inset-bottom))] text-on-ink-secondary">
+            <Link
+              href="/"
+              className="font-display text-lg font-extrabold uppercase tracking-wider text-on-ink"
             >
-              LiveFFN
-            </a>
-            . Intothepool n'est pas affilié à la Fédération Française de Natation.{" "}
-            <Link className="underline" href="/confidentialite">
-              Mentions légales et confidentialité
+              Intothepool
             </Link>
-            .
+            <nav
+              aria-label="Pied de page"
+              className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm font-semibold"
+            >
+              <Link href="/recherche" className="text-on-ink">
+                Rechercher un nageur
+              </Link>
+              <Link href="/mes-nageurs" className="text-on-ink">
+                Mes nageurs
+              </Link>
+              <Link href="/compte" className="text-on-ink">
+                Compte
+              </Link>
+              <Link href="/confidentialite" className="text-on-ink">
+                Mentions légales
+              </Link>
+            </nav>
+            <p className="text-xs leading-relaxed">
+              Engagements, séries et résultats issus de{" "}
+              <a
+                className="underline"
+                href="https://www.liveffn.com/cgi-bin/liste_live.php"
+                target="_blank"
+                rel="noreferrer"
+              >
+                LiveFFN
+              </a>{" "}
+              ; historiques issus d'Extranat. Intothepool n'est pas affilié à la Fédération
+              Française de Natation.
+            </p>
           </footer>
         </div>
-        <TabBar />
       </body>
     </html>
   );

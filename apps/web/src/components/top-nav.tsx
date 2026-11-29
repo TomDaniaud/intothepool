@@ -22,13 +22,6 @@ const icon = (path: ReactNode, filled: boolean) => (
 
 const TABS = [
   {
-    href: "/",
-    label: "Accueil",
-    match: (p: string) => p === "/",
-    path: <path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />,
-    fillable: true,
-  },
-  {
     href: "/recherche",
     label: "Recherche",
     match: (p: string) => p.startsWith("/recherche") || p.startsWith("/nageur"),
@@ -61,30 +54,39 @@ const TABS = [
   },
 ];
 
-/** Barre de navigation en cases, collée en bas de l'écran */
-export function TabBar() {
+/** Barre de navigation en haut : la marque (accueil) à gauche, trois cases à droite */
+export function TopNav() {
   const pathname = usePathname();
   return (
     <nav
       aria-label="Navigation principale"
-      className="fixed inset-x-0 bottom-0 z-20 mx-auto grid max-w-xl grid-cols-4 gap-0.5 bg-ink pt-0.5 pb-[max(16px,env(safe-area-inset-bottom))]"
+      className="sticky top-0 z-20 flex items-stretch justify-between gap-0.5 bg-ink pt-[env(safe-area-inset-top)] text-on-ink"
     >
-      {TABS.map((t) => {
-        const active = t.match(pathname);
-        return (
-          <Link
-            key={t.href}
-            href={t.href}
-            aria-current={active ? "page" : undefined}
-            className={`label-tab flex min-h-14 flex-col items-center gap-1 px-1 pt-2.5 pb-2 ${
-              active ? "bg-on-ink font-extrabold text-ink" : "bg-ink-raised text-on-ink-secondary"
-            }`}
-          >
-            {icon(t.path, active && t.fillable)}
-            {t.label}
-          </Link>
-        );
-      })}
+      <Link
+        href="/"
+        aria-current={pathname === "/" ? "page" : undefined}
+        className="flex items-center px-4 font-display text-lg font-extrabold uppercase tracking-wider"
+      >
+        Intothepool
+      </Link>
+      <div className="grid grid-cols-3 gap-0.5">
+        {TABS.map((t) => {
+          const active = t.match(pathname);
+          return (
+            <Link
+              key={t.href}
+              href={t.href}
+              aria-current={active ? "page" : undefined}
+              className={`label-tab flex min-h-14 w-[76px] flex-col items-center justify-center gap-1 px-1 text-[12px] ${
+                active ? "bg-on-ink font-extrabold text-ink" : "bg-ink-raised text-on-ink-secondary"
+              }`}
+            >
+              {icon(t.path, active && t.fillable)}
+              {t.label}
+            </Link>
+          );
+        })}
+      </div>
     </nav>
   );
 }
