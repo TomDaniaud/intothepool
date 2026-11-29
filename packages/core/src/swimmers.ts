@@ -408,3 +408,46 @@ export async function getArchivedEventResults(
     results: list,
   };
 }
+
+/** Fiche d'un club (structure LiveFFN) */
+export async function getClub(db: Database, id: string) {
+  const [row] = await db.select().from(structures).where(eq(structures.id, id));
+  return row ?? null;
+}
+
+/** Nageurs d'un club connus de l'index, par ordre alphabétique */
+export async function listClubSwimmers(db: Database, clubId: string) {
+  return db
+    .select({
+      iuf: swimmers.iuf,
+      lastName: swimmers.lastName,
+      firstName: swimmers.firstName,
+      birthYear: swimmers.birthYear,
+    })
+    .from(swimmers)
+    .where(and(eq(swimmers.structureId, clubId), isNull(swimmers.hiddenAt)))
+    .orderBy(asc(swimmers.lastName), asc(swimmers.firstName));
+}
+
+/** Compétitions où le club engage des nageurs, les plus récentes d'abord, avec leur nombre */
+export async function listClubCompetitions(db: Database, clubId: string, limit = 30) {
+  return db
+    .select({
+      id: competitions.id,
+      name: competitions.name,
+      location: competitions.location,
+      level: competitions.level,
+      poolSize: competitions.poolSize,
+      startDate: competitions.startDate,
+      endDate: competitions.endDate,
+      status: competitions.status,
+      swimmers: sql<number>`count(*)::int`,
+    })
+    .from(competitionSwimmers)
+    .innerJoin(swimmers, eq(swimmers.iuf, competitionSwimmers.swimmerIuf))
+    .innerJoin(competitions, eq(competitions.id, competitionSwimmers.competitionId))
+    .where(eq(swimmers.structureId, clubId))
+    .groupBy(competitions.id)
+    .orderBy(desc(competitions.startDate))
+    .limit(limit);
+}

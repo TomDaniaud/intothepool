@@ -31,7 +31,7 @@ export default async function CompetitionSwimmersPage({
         <Notice>La liste des engagés n'est pas encore connue.</Notice>
       ) : (
         <SwimmerFilter
-          competitionId={id}
+          suffix={`/${id}`}
           swimmers={swimmers.map((s) => ({
             iuf: s.iuf,
             name: `${s.lastName} ${s.firstName}`,

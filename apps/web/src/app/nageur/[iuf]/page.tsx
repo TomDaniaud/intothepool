@@ -66,7 +66,13 @@ export default async function SwimmerPage({ params }: { params: Promise<{ iuf: s
           {capitalize(swimmer.lastName)}
         </h1>
         <p className="pb-1 text-[15px] text-on-ink-secondary">
-          {[swimmer.birthYear, swimmer.club?.name].filter(Boolean).join(" · ")}
+          {swimmer.birthYear}
+          {swimmer.birthYear && swimmer.club ? " · " : ""}
+          {swimmer.club ? (
+            <Link href={`/club/${encodeURIComponent(swimmer.club.id)}`} className="underline">
+              {swimmer.club.name}
+            </Link>
+          ) : null}
         </p>
       </PageHeader>
 
