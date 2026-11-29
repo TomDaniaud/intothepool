@@ -66,7 +66,7 @@ export function cardSummary(c: CardData): string {
   return [
     `${name} : ${formatTime(c.race.timeCs)} au ${raceLabel({ ...c.race, isRelay: false })}`,
     c.race.round,
-    place ? `${place} sur ${c.rankedCount}` : null,
+    place ? `${place} sur ${c.rankedCount}${c.race.provisional ? " (provisoire)" : ""}` : null,
     c.personalBest ? "record personnel" : null,
   ]
     .filter(Boolean)
@@ -211,7 +211,9 @@ export async function cardImage(c: CardData): Promise<ImageResponse> {
               }}
             >
               <span style={{ ...condensed, fontSize: 96, lineHeight: 1 }}>{place}</span>
-              <span style={{ fontSize: 32 }}>sur {c.rankedCount}</span>
+              <span style={{ fontSize: 32 }}>
+                {c.race.provisional ? "classement provisoire" : `sur ${c.rankedCount}`}
+              </span>
             </div>
           ) : null}
           {c.race.points ? (
@@ -283,8 +285,11 @@ export async function cardImage(c: CardData): Promise<ImageResponse> {
       height: CARD_HEIGHT,
       fonts: await loadFonts(),
       headers: {
-        // Résultat figé : l'image est gardée un jour par le CDN
-        "Cache-Control": "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800",
+        // Compétition archivée : image figée, gardée un jour par le CDN ; sinon la place peut
+        // encore changer, l'image est régénérée au plus toutes les 5 minutes
+        "Cache-Control": c.race.provisional
+          ? "public, max-age=60, s-maxage=300"
+          : "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800",
       },
     },
   );

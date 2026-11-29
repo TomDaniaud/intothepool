@@ -57,8 +57,26 @@ export default async function MySwimmersPage() {
               <li key={s.iuf} className="border-b border-line">
                 <Link href={`/nageur/${s.iuf}`} className="flex items-center gap-3 px-4 py-3">
                   <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                    <span className="display-xs truncate uppercase">
-                      {displayName(s.lastName, s.firstName)}
+                    <span className="flex min-w-0 items-baseline gap-2">
+                      <span className="display-xs truncate uppercase">
+                        {displayName(s.lastName, s.firstName)}
+                      </span>
+                      <span
+                        className="flex shrink-0 items-center gap-1 text-xs font-bold text-text-muted"
+                        title={`Suivi par ${s.followerCount} compte${s.followerCount > 1 ? "s" : ""}`}
+                      >
+                        <svg
+                          width="12"
+                          height="12"
+                          viewBox="0 0 24 24"
+                          fill="currentColor"
+                          aria-hidden="true"
+                        >
+                          <path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z" />
+                        </svg>
+                        <span className="sr-only">Suivi par </span>
+                        {s.followerCount}
+                      </span>
                     </span>
                     <span className="truncate text-[13px] text-text-muted">
                       {[s.birthYear, s.clubName].filter(Boolean).join(" · ")}

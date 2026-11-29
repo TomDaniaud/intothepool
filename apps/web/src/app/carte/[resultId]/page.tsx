@@ -12,8 +12,9 @@ import {
   loadCard,
 } from "@/lib/result-card";
 
-// Résultat figé : page régénérée au plus une fois par heure
-export const revalidate = 3600;
+// Régénérée au plus toutes les 5 min : la place reste provisoire tant que la compétition
+// n'est pas archivée (résultats enregistrés au fil des lectures)
+export const revalidate = 300;
 export function generateStaticParams() {
   return [];
 }

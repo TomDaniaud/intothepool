@@ -27,6 +27,11 @@ export interface RaceRecord {
   points: number | null;
   /** Un tour à qualification (demi-finale, finale) suit ce tour le même jour */
   hasLaterRound: boolean;
+  /**
+   * Compétition pas encore archivée : le temps est acquis, mais la place peut encore changer
+   * (résultats enregistrés au fil des lectures, avant la fin des séries)
+   */
+  provisional: boolean;
 }
 
 /** Temps de l'historique Extranat (dates seulement) */
@@ -98,9 +103,13 @@ export function isFinal(race: RaceRecord): boolean {
 
 /**
  * Podium : place 1 à 3 d'un classement définitif. Finale A (ou finale sans lettre), ou tour
- * sans tour qualificatif ensuite (série finale, classement au temps). Une finale B n'en est pas un.
+ * sans tour qualificatif ensuite (série finale, classement au temps). Une finale B n'en est pas un,
+ * ni une place provisoire (compétition pas encore archivée).
  */
-export function isPodium(race: RaceRecord): boolean {
+export function isPodium(
+  race: Pick<RaceRecord, "rank" | "round" | "hasLaterRound" | "provisional">,
+): boolean {
+  if (race.provisional) return false;
   if (race.rank === null || race.rank < 1 || race.rank > 3) return false;
   const round = parseRound(race.round);
   if (round?.kind === "final") return round.letter === null || round.letter === "A";
@@ -180,6 +189,7 @@ function historyRecords(races: RaceRecord[], history: HistoryTime[], since: stri
         timeCs: h.timeCs,
         points: null,
         hasLaterRound: false,
+        provisional: false,
       },
       kinds: ["record"],
       previousBestCs: previous,

@@ -53,6 +53,8 @@ export async function listFollowedSwimmers(db: Database, userId: string, today: 
       firstName: swimmers.firstName,
       birthYear: swimmers.birthYear,
       clubName: structures.name,
+      /** Nombre de comptes qui suivent ce nageur (le compte courant compris) */
+      followerCount: sql<number>`(select count(*)::int from ${follows} as f where f.swimmer_iuf = ${swimmers.iuf})`,
     })
     .from(follows)
     .innerJoin(swimmers, eq(swimmers.iuf, follows.swimmerIuf))

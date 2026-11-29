@@ -28,6 +28,7 @@ const race = (date: string, timeCs: number, extra: Partial<RaceRecord> = {}): Ra
   timeCs,
   points: null,
   hasLaterRound: false,
+  provisional: false,
   ...extra,
 });
 const hist = (performedOn: string, timeCs: number, extra: Partial<HistoryTime> = {}) => ({
@@ -77,6 +78,12 @@ describe("isPodium", () => {
     expect(isPodium(race("2026-11-28", 1, { rank: 1, hasLaterRound: true }))).toBe(false);
     expect(isPodium(race("2026-11-28", 1, { round: "Demi-finale 1", rank: 1 }))).toBe(false);
     expect(isPodium(race("2026-11-28", 1, { rank: 4 }))).toBe(false);
+  });
+
+  it("jamais sur une place provisoire (compétition pas encore archivée)", () => {
+    expect(isPodium(race("2026-11-28", 1, { round: "Finale A", rank: 1, provisional: true }))).toBe(
+      false,
+    );
   });
 });
 

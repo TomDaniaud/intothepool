@@ -41,6 +41,7 @@ const raceColumns = {
   timeCs: results.timeCs,
   points: results.points,
   hasLaterRound: laterRound,
+  provisional: sql<boolean>`${competitions.status} <> 'frozen'`,
 };
 
 type RaceRow = {
