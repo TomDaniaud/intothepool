@@ -5,6 +5,7 @@ import {
   parseCategory,
   parseQualification,
   parseRound,
+  potentialRounds,
 } from "../src/liveffn/rounds";
 
 describe("parseRound", () => {
@@ -129,5 +130,48 @@ describe("matchLaneToResult", () => {
     const lane = { name: "X", birthYear: null, structureName: "CN Annecy", isRelay: true };
     expect(matchLaneToResult(lane, results, id, used)?.timeCs).toBe(14000);
     expect(matchLaneToResult(lane, results, id, used)).toBeNull();
+  });
+});
+
+describe("potentialRounds", () => {
+  const day = (h: number) => new Date(Date.UTC(2026, 10, 28, h, 0));
+  const ev = (id: string, round: string, h: number, category: string | null = null) => ({
+    id,
+    distance: 200,
+    stroke: "DOS",
+    gender: "F",
+    isRelay: false,
+    roundInfo: parseRound(round),
+    categoryInfo: parseCategory(category),
+    startsAt: day(h),
+  });
+  const heats = ev("s", "Séries", 9);
+
+  it("finales A et B par catégorie : un seul squelette, la finale A de la bonne catégorie", () => {
+    const events = [
+      heats,
+      ev("a15", "Finale A", 16, "U15"),
+      ev("b15", "Finale B", 15, "U15"),
+      ev("a16", "Finale A", 17, "U16 et +"),
+    ];
+    const [final] = potentialRounds(heats, events, 15);
+    expect(final?.skeleton.id).toBe("a15");
+    expect(final?.candidates.map((e) => e.id)).toEqual(["a15", "b15"]);
+    expect(potentialRounds(heats, events, 15)).toHaveLength(1);
+  });
+
+  it("demi-finale puis finale : deux étapes", () => {
+    const events = [heats, ev("d", "Demi-finales", 14), ev("f", "Finale", 18)];
+    expect(potentialRounds(heats, events, null).map((p) => p.skeleton.id)).toEqual(["d", "f"]);
+  });
+
+  it("depuis une demi-finale, seule la finale reste", () => {
+    const semi = ev("d", "Demi-finales", 14);
+    const events = [heats, semi, ev("f", "Finale", 18)];
+    expect(potentialRounds(semi, events, null).map((p) => p.skeleton.id)).toEqual(["f"]);
+  });
+
+  it("aucun tour suivant : rien", () => {
+    expect(potentialRounds(heats, [heats], 15)).toEqual([]);
   });
 });

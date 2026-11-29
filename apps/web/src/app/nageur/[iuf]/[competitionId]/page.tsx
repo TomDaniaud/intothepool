@@ -8,9 +8,10 @@ import {
   type SwimmerResult,
 } from "@intothepool/core";
 import { isFfnError, liveffnUrls, type SwimmerEntry } from "@intothepool/ffn";
-import { laterRounds, sameRaceSameDay } from "@intothepool/ffn/pure";
+import { potentialRounds, sameRaceSameDay } from "@intothepool/ffn/pure";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { PotentialRow } from "@/components/potential-row";
 import { RaceCard, type RoundData, type SwimmerRef } from "@/components/race-card";
 import { Timeline, type TimelineItem, waitLabel } from "@/components/timeline";
 import {
@@ -278,24 +279,13 @@ async function loadLive(
     }))
     .sort((a, b) => (a.event?.startsAt?.getTime() ?? 0) - (b.event?.startsAt?.getTime() ?? 0));
 
-  // Une ligne par tour : la finale a sa propre ligne, à son heure (souvent l'après-midi).
-  // Un tour suivant déjà dans les engagements n'est pas déduit une seconde fois de la qualification.
-  const cards = rows.map((row) => ({
-    ...row,
-    hasLaterEntry: rows.some(
-      (other) =>
-        other !== row &&
-        other.event !== null &&
-        row.event !== null &&
-        sameRaceSameDay(row.event, other.event) &&
-        (other.event.roundInfo?.stage ?? 1) > (row.event.roundInfo?.stage ?? 1),
-    ),
-  }));
+  // Une ligne par tour engagé ; les tours suivants possibles sont ajoutés plus bas (potentiels)
+  const cards = rows;
   const age = swimmer.birthYear ? year - swimmer.birthYear : null;
   const now = Date.now();
   let nextFound = false;
 
-  const items = cards.map(({ entry: e, event, hasLaterEntry }): LiveItem => {
+  const items = cards.map(({ entry: e, event }): LiveItem => {
     const startsAt = event?.startsAt ?? parisDateTime(e.date, e.time);
     const started = startsAt !== null && startsAt.getTime() <= now;
     let state: LiveItem["state"] = started ? "done" : "later";
@@ -343,18 +333,52 @@ async function loadLive(
             }
           : undefined,
       body: event ? (
-        <RaceCard
-          root={toRoundData(event, e)}
-          entryRounds={[]}
-          laterRounds={
-            hasLaterEntry ? [] : laterRounds(event, events).map((l) => toRoundData(l, null))
-          }
-          swimmer={swimmer}
-          age={age}
-          level={level}
-        />
+        <RaceCard root={toRoundData(event, e)} swimmer={swimmer} level={level} />
       ) : undefined,
     };
   });
-  return { ok: true, items };
+  // Tours potentiels (finale, demi-finale…) affichés dès le départ, résolus dans le navigateur
+  // selon la qualification ; une étape déjà dans les engagements n'est pas dupliquée
+  const potentials: LiveItem[] = [];
+  for (const { entry: e, event } of cards) {
+    if (!event) continue;
+    const listed = (stage: number) =>
+      cards.some(
+        (c) =>
+          c.event !== null &&
+          sameRaceSameDay(c.event, event) &&
+          (c.event.roundInfo?.stage ?? 1) === stage,
+      );
+    let source = toRoundData(event, e);
+    for (const step of potentialRounds(event, events, age)) {
+      if (listed(step.stage)) break;
+      const skeleton = toRoundData(step.skeleton, null);
+      const from = source;
+      const fromAt = from.time ?? "";
+      potentials.push({
+        key: `potential-${step.skeleton.id}-${e.label}`,
+        startsAt: step.skeleton.startsAt,
+        title: "",
+        state: "later",
+        render: (lines) => (
+          <PotentialRow
+            source={from}
+            sourceLabel={`${(from.round ?? "tour").toLowerCase()} de ${fromAt}`}
+            skeleton={skeleton}
+            candidates={step.candidates.map((c) => toRoundData(c, null))}
+            race={raceName(event.distance, event.stroke, event.isRelay, true)}
+            swimmer={swimmer}
+            age={age}
+            level={level}
+            {...lines}
+          />
+        ),
+      });
+      source = skeleton;
+    }
+  }
+  const all = [...items, ...potentials].sort(
+    (a, b) => (a.startsAt?.getTime() ?? 0) - (b.startsAt?.getTime() ?? 0),
+  );
+  return { ok: true, items: all };
 }

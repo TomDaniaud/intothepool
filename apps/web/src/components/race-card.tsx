@@ -6,11 +6,10 @@ import {
   matchLaneToResult,
   type Round,
   type RoundEvent,
-  roundsForQualification,
 } from "@intothepool/ffn/pure";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { type LevelStyle, levelStyle } from "@/components/ui";
-import { accord, formatTime, statusLabel } from "@/lib/format";
+import { formatTime, statusLabel } from "@/lib/format";
 import type { LiveResult, LiveRoundResults } from "@/lib/live-results";
 
 /** Un tour d'épreuve, sérialisable (dates en ISO) */
@@ -42,17 +41,12 @@ export interface SwimmerRef {
 
 interface CardProps {
   root: RoundData;
-  /** Tours suivants présents dans les engagements du nageur */
-  entryRounds: RoundData[];
-  /** Tous les tours à qualification qui suivent (pour déduire la finale d'un qualifié) */
-  laterRounds: RoundData[];
   swimmer: SwimmerRef;
-  age: number | null;
   /** Niveau de la compétition (couleur du nageur suivi dans la série) */
   level: string;
 }
 
-const toEvent = (r: RoundData): RoundEvent & { data: RoundData } => ({
+export const toEvent = (r: RoundData): RoundEvent & { data: RoundData } => ({
   id: r.eventId,
   distance: r.distance,
   stroke: r.stroke,
@@ -76,7 +70,7 @@ function ordinal(n: number, gender: string) {
 }
 
 /** Résultat du nageur dans un tour (individuel ou relais) */
-function findMine(round: LiveRoundResults | null, swimmer: SwimmerRef) {
+export function findMine(round: LiveRoundResults | null, swimmer: SwimmerRef) {
   if (!round) return null;
   const me = {
     lastName: swimmer.lastName,
@@ -107,7 +101,7 @@ function findMine(round: LiveRoundResults | null, swimmer: SwimmerRef) {
   return null;
 }
 
-function useRoundResults(round: RoundData) {
+export function useRoundResults(round: RoundData) {
   const [results, setResults] = useState<LiveRoundResults | null>(null);
   useEffect(() => {
     if (!round.swum) return;
@@ -121,108 +115,20 @@ function useRoundResults(round: RoundData) {
   return results;
 }
 
-/** Carte d'une épreuve : le premier tour, puis les tours suivants imbriqués */
-export function RaceCard(props: CardProps) {
-  return <Chain round={props.root} nested={false} {...props} />;
-}
-
-function Chain({ round, nested, ...props }: CardProps & { round: RoundData; nested: boolean }) {
-  const results = useRoundResults(round);
-  const mine = useMemo(() => findMine(results, props.swimmer), [results, props.swimmer]);
-
-  // Tour suivant : celui des engagements s'il y est, sinon celui que vise la qualification
-  const stage = round.roundInfo?.stage ?? 1;
-  const fromEntries = props.entryRounds.find((r) => (r.roundInfo?.stage ?? 1) > stage) ?? null;
-  const candidates = useMemo(() => {
-    if (fromEntries || !mine?.result.qualification) return [];
-    return roundsForQualification(
-      toEvent(round),
-      props.laterRounds.map(toEvent),
-      mine.result.qualification,
-      props.age,
-    ).map((e) => ({ ...e.data, ageMatch: e.ageMatch }));
-  }, [fromEntries, mine, round, props.laterRounds, props.age]);
-
+/** Résultat du nageur dans un tour et accès à sa série (les tours suivants ont leur propre ligne) */
+export function RaceCard({ root, swimmer, level }: CardProps) {
+  const results = useRoundResults(root);
+  const mine = useMemo(() => findMine(results, swimmer), [results, swimmer]);
   return (
-    <>
-      <RoundBlock
-        round={round}
-        results={results}
-        mine={mine}
-        nested={nested}
-        swimmer={props.swimmer}
-        level={levelStyle(props.level)}
-      />
-      {fromEntries ? (
-        <Chain {...props} round={fromEntries} nested />
-      ) : candidates.length > 0 ? (
-        <QualifiedRound {...props} candidates={candidates} />
-      ) : null}
-    </>
+    <RoundBlock
+      round={root}
+      results={results}
+      mine={mine}
+      nested={false}
+      swimmer={swimmer}
+      level={levelStyle(level)}
+    />
   );
-}
-
-/**
- * Plusieurs tours possibles (ex. une finale A par catégorie d'âge) : on garde celui où le nageur
- * figure (résultats ou composition) ; à défaut celui que désigne l'âge ; sinon une simple mention.
- */
-function QualifiedRound({
-  candidates,
-  ...props
-}: CardProps & { candidates: Array<RoundData & { ageMatch: boolean | null }> }) {
-  const [chosen, setChosen] = useState<RoundData | null>(
-    candidates.length === 1 ? (candidates[0] ?? null) : null,
-  );
-  const [settled, setSettled] = useState(candidates.length === 1);
-
-  useEffect(() => {
-    if (candidates.length <= 1) return;
-    let cancelled = false;
-    (async () => {
-      for (const c of candidates) {
-        const found = c.swum
-          ? findMine(
-              await fetch(`/api/results/${c.eventId}`).then((r) => (r.ok ? r.json() : null)),
-              props.swimmer,
-            )
-          : c.heatsPublished
-            ? locate(
-                await fetch(`/api/heats/${c.eventId}`).then((r) => (r.ok ? r.json() : null)),
-                null,
-                null,
-                props.swimmer,
-              ).lane
-            : null;
-        if (found && !cancelled) {
-          setChosen(c);
-          setSettled(true);
-          return;
-        }
-      }
-      if (!cancelled) {
-        setChosen(candidates.find((c) => c.ageMatch === true) ?? null);
-        setSettled(true);
-      }
-    })().catch(() => setSettled(true));
-    return () => {
-      cancelled = true;
-    };
-  }, [candidates, props.swimmer]);
-
-  if (!settled) return null;
-  if (!chosen) {
-    const first = candidates[0];
-    return (
-      <p className="border-t border-line pt-2.5 text-[13px] font-bold">
-        {accord(first?.gender, "Qualifié", "Qualifiée")} pour la {first?.round ?? "suite"}
-        <span className="font-medium text-text-muted">
-          {" "}
-          — tour exact à confirmer à la publication
-        </span>
-      </p>
-    );
-  }
-  return <Chain {...props} entryRounds={[]} round={chosen} nested />;
 }
 
 function RoundBlock({
@@ -295,7 +201,7 @@ function RoundBlock({
 }
 
 /** Série à afficher : celle de l'engagement, sinon celle où figure le nageur */
-function locate(
+export function locate(
   page: HeatsPage | null,
   heat: number | null,
   lane: number | null,
@@ -342,6 +248,8 @@ function HeatPanel({
 }) {
   const [page, setPage] = useState<HeatsPage | null>(null);
   const [state, setState] = useState<"idle" | "loading" | "error">("idle");
+  const dialog = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
 
   async function load() {
     if (page || state === "loading") return;
@@ -357,9 +265,17 @@ function HeatPanel({
   }
 
   const { heat, lane } = locate(page, round.heat, round.lane, swimmer);
+  const label = round.heat !== null ? `Série ${round.heat}` : "La course";
   return (
-    <details className="group" onToggle={(e) => (e.currentTarget.open ? load() : undefined)}>
-      <summary className="flex min-h-9 cursor-pointer list-none items-center gap-1.5 text-[15px] font-bold [&::-webkit-details-marker]:hidden">
+    <>
+      <button
+        type="button"
+        className="flex min-h-9 items-center gap-1.5 self-start text-[15px] font-bold"
+        onClick={() => {
+          dialog.current?.showModal();
+          load();
+        }}
+      >
         {round.heat !== null ? `Voir la série ${round.heat}` : "Voir la course"}
         <svg
           width="16"
@@ -371,33 +287,80 @@ function HeatPanel({
           strokeLinecap="round"
           strokeLinejoin="round"
           aria-hidden="true"
-          className="transition-transform group-open:rotate-180"
         >
-          <path d="M6 9l6 6 6-6" />
+          <path d="M6 15l6-6 6 6" />
         </svg>
-      </summary>
-      {/* La série prend toute la largeur de l'écran : on sort de la colonne de la frise
-          (102 px à gauche : marge, heure, point ; 16 px à droite) */}
-      <div className="relative mt-1 mr-[-16px] ml-[-102px] bg-surface">
-        {state === "loading" && <p className="text-[13px] text-text-muted">Chargement…</p>}
-        {state === "error" && (
-          <p className="text-[13px] text-text-secondary">LiveFFN est momentanément indisponible.</p>
-        )}
-        {page &&
-          (heat ? (
-            <HeatTable
-              heat={heat}
-              lane={lane}
-              results={results?.results ?? []}
-              isRelay={round.isRelay}
-              gender={round.gender}
-              level={level}
-            />
-          ) : (
-            <p className="text-[13px] text-text-muted">Série introuvable.</p>
-          ))}
-      </div>
-    </details>
+      </button>
+      {/* Panneau qui monte du bas et couvre 80 % de l'écran ; Échap ou le fond le ferment */}
+      <dialog
+        ref={dialog}
+        aria-labelledby={titleId}
+        onClick={(e) => {
+          if (e.target === e.currentTarget) e.currentTarget.close();
+        }}
+        onKeyDown={(e) => {
+          if (e.key === "Escape") e.currentTarget.close();
+        }}
+        className="mx-auto mt-auto mb-0 h-[80dvh] max-h-none w-full max-w-xl bg-surface p-0 text-ink backdrop:bg-ink/60 open:animate-[itp-sheet_220ms_ease-out]"
+      >
+        <div className="flex h-full flex-col">
+          <div className="flex items-center justify-between gap-3 bg-ink px-4 py-3 text-on-ink">
+            <div className="flex min-w-0 flex-col">
+              <span id={titleId} className="display-s truncate uppercase">
+                {label}
+              </span>
+              <span className="truncate text-[13px] text-on-ink-secondary">
+                {[round.round, round.category, round.time?.replace(":", "h")]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </span>
+            </div>
+            <button
+              type="button"
+              aria-label="Fermer"
+              className="grid size-11 shrink-0 place-items-center bg-ink-raised"
+              onClick={() => dialog.current?.close()}
+            >
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.4"
+                strokeLinecap="round"
+                aria-hidden="true"
+              >
+                <path d="M6 6l12 12M18 6L6 18" />
+              </svg>
+            </button>
+          </div>
+          <div className="flex-1 overflow-y-auto pb-[env(safe-area-inset-bottom)]">
+            {state === "loading" && (
+              <p className="px-4 py-3 text-[15px] text-text-muted">Chargement…</p>
+            )}
+            {state === "error" && (
+              <p className="px-4 py-3 text-[15px] text-text-secondary">
+                LiveFFN est momentanément indisponible.
+              </p>
+            )}
+            {page &&
+              (heat ? (
+                <HeatTable
+                  heat={heat}
+                  lane={lane}
+                  results={results?.results ?? []}
+                  isRelay={round.isRelay}
+                  gender={round.gender}
+                  level={level}
+                />
+              ) : (
+                <p className="px-4 py-3 text-[15px] text-text-muted">Série introuvable.</p>
+              ))}
+          </div>
+        </div>
+      </dialog>
+    </>
   );
 }
 

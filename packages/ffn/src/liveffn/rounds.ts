@@ -239,3 +239,51 @@ export function roundsForQualification<E extends RoundEvent>(
     .filter((e) => e.ageMatch !== false)
     .sort((a, b) => Number(b.ageMatch === true) - Number(a.ageMatch === true));
 }
+
+/** Une étape à venir (quarts, demies ou finale) que le nageur peut encore nager */
+export interface PotentialRound<E extends RoundEvent> {
+  stage: number;
+  /** Tour qui représente l'étape tant qu'on ne sait pas lequel le nageur nagera (finale A d'abord) */
+  skeleton: E;
+  /** Tours réels de l'étape que peut désigner la qualification (finales A, B, C…), dans l'ordre */
+  candidates: E[];
+}
+
+/**
+ * Tours que le nageur peut encore nager après ce tour : une entrée par étape (quarts, demies,
+ * finale), barrages exclus. Les tours d'une autre catégorie d'âge sont écartés quand l'âge le
+ * permet. Le squelette est la finale A (ou la première lettre) de la bonne catégorie ; les
+ * candidats servent à résoudre le tour réel une fois la qualification connue.
+ */
+export function potentialRounds<E extends RoundEvent>(
+  event: E,
+  events: E[],
+  age: number | null,
+): PotentialRound<E>[] {
+  const later = laterRounds(event, events).filter(
+    (e) => e.roundInfo?.kind !== "swim_off" && categoryIncludesAge(e.categoryInfo, age) !== false,
+  );
+  const byStage = new Map<number, E[]>();
+  for (const e of later) {
+    const stage = e.roundInfo?.stage ?? 99;
+    byStage.set(stage, [...(byStage.get(stage) ?? []), e]);
+  }
+  const rank = (e: E) => [
+    categoryIncludesAge(e.categoryInfo, age) === true ? 0 : 1,
+    e.roundInfo?.letter ?? "",
+    e.startsAt?.getTime() ?? 0,
+  ];
+  const compare = (a: E, b: E) => {
+    const [x, y] = [rank(a), rank(b)];
+    for (let i = 0; i < x.length; i++) {
+      if (x[i] !== y[i]) return (x[i] as number | string) < (y[i] as number | string) ? -1 : 1;
+    }
+    return 0;
+  };
+  return [...byStage.entries()]
+    .sort(([a], [b]) => a - b)
+    .map(([stage, list]) => {
+      const candidates = [...list].sort(compare);
+      return { stage, skeleton: candidates[0] as E, candidates };
+    });
+}
