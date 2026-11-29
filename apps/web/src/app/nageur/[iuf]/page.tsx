@@ -1,10 +1,19 @@
-import { getSwimmer, getSwimmerCompetitions, todayInParis } from "@intothepool/core";
+import {
+  computeMoments,
+  getStoredHistory,
+  getSwimmer,
+  getSwimmerCompetitions,
+  getSwimmerRaces,
+  type Moment,
+  seasonStart,
+  todayInParis,
+} from "@intothepool/core";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { FollowButton, ShareButton } from "@/components/follow-button";
-import { CompetitionRow, LiveBand, PageHeader, SectionTitle } from "@/components/ui";
-import { formatShortRange } from "@/lib/format";
+import { Chevron, CompetitionRow, LiveBand, PageHeader, SectionTitle } from "@/components/ui";
+import { formatIsoDate, formatShortRange, formatTime, raceLabel } from "@/lib/format";
 import { getDb } from "@/lib/server";
 
 export const revalidate = 300;
@@ -28,8 +37,13 @@ export default async function SwimmerPage({ params }: { params: Promise<{ iuf: s
   const db = getDb();
   const swimmer = await getSwimmer(db, iuf);
   if (!swimmer) notFound();
-  const competitions = await getSwimmerCompetitions(db, iuf);
   const today = todayInParis();
+  const [competitions, races, history] = await Promise.all([
+    getSwimmerCompetitions(db, iuf),
+    getSwimmerRaces(db, iuf),
+    getStoredHistory(db, iuf),
+  ]);
+  const moments = computeMoments(races, history, seasonStart(today));
   const isLive = (c: (typeof competitions)[number]) =>
     c.status !== "frozen" && c.startDate <= today && (c.endDate ?? c.startDate) >= today;
   const live = competitions.find(isLive) ?? null;
@@ -96,6 +110,8 @@ export default async function SwimmerPage({ params }: { params: Promise<{ iuf: s
         items={upcoming}
         empty="Aucune compétition à venir."
       />
+      {moments.length > 0 && <Moments moments={moments} gender={swimmer.gender} />}
+
       <CompetitionList
         title="Compétitions"
         iuf={iuf}
@@ -137,6 +153,75 @@ function CompetitionList({
           ))}
         </div>
       )}
+    </section>
+  );
+}
+
+const MAX_MOMENTS = 8;
+
+/** Moments de la saison : records battus, podiums, finales ; chacun mène à sa carte à partager */
+function Moments({ moments, gender }: { moments: Moment[]; gender: string | null }) {
+  const shown = moments.slice(0, MAX_MOMENTS);
+  return (
+    <section>
+      <SectionTitle
+        aside={moments.length > MAX_MOMENTS ? `${MAX_MOMENTS} plus récents` : undefined}
+      >
+        Moments de la saison
+      </SectionTitle>
+      <ul className="flex flex-col border-t border-line">
+        {shown.map(({ race, kinds, previousBestCs }) => (
+          <li key={race.resultId}>
+            <Link
+              href={`/carte/${race.resultId}`}
+              className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-3 border-b border-line py-3 pr-3 pl-4"
+            >
+              <span className="flex min-w-0 flex-col gap-1">
+                <span className="flex flex-wrap gap-1">
+                  {kinds.includes("record") && (
+                    <span className="eyebrow rounded bg-medal-gold px-1.5 py-0.5 text-ink">
+                      Record
+                    </span>
+                  )}
+                  {kinds.includes("podium") && race.rank && (
+                    <span
+                      className={`eyebrow rounded px-1.5 py-0.5 text-ink ${
+                        race.rank === 1
+                          ? "bg-medal-gold"
+                          : race.rank === 2
+                            ? "bg-medal-silver"
+                            : "bg-medal-bronze"
+                      }`}
+                    >
+                      {race.rank === 1 ? (gender === "F" ? "1re" : "1er") : `${race.rank}e`}
+                    </span>
+                  )}
+                  {kinds.includes("final") && (
+                    <span className="eyebrow rounded bg-tile-strong px-1.5 py-0.5 text-ink">
+                      {race.round}
+                    </span>
+                  )}
+                </span>
+                <span className="display-xs truncate uppercase">
+                  {raceLabel({ ...race, isRelay: false })}
+                </span>
+                <span className="truncate text-[13px] text-text-muted">
+                  {[race.location ?? race.competitionName, formatIsoDate(race.date)].join(" · ")}
+                </span>
+              </span>
+              <span className="flex flex-col items-end">
+                <span className="display-s">{formatTime(race.timeCs)}</span>
+                {previousBestCs !== null && (
+                  <span className="text-xs font-bold text-better-text">
+                    −{formatTime(previousBestCs - race.timeCs)}
+                  </span>
+                )}
+              </span>
+              <Chevron />
+            </Link>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

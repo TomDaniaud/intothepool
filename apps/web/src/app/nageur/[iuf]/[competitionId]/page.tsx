@@ -289,9 +289,21 @@ function archivedItems(results: SwimmerResult[], entries: ArchivedEntry[]): Time
         .filter(Boolean)
         .join(" · ") || undefined,
     result: { big: shownTime(r), small: rankLine(r), tone: archivedTone(r, entries) },
+    note: shareable(r) ? (
+      <Link
+        href={`/carte/${r.resultId}`}
+        className="flex min-h-9 items-center gap-1.5 self-start text-[13px] font-bold underline decoration-2 underline-offset-4"
+      >
+        Carte à partager
+      </Link>
+    ) : undefined,
     state: "done" as const,
   }));
 }
+
+/** Une carte de résultat n'existe que pour une course individuelle avec un temps */
+const shareable = (r: SwimmerResult) =>
+  !r.isRelay && r.status === "OK" && !r.horsConcours && r.timeCs !== null;
 
 /** Vert plus rapide que l'engagement, rouge plus lent (un relais n'a pas d'engagement individuel) */
 function archivedTone(r: SwimmerResult, entries: ArchivedEntry[]) {
