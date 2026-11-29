@@ -6,19 +6,24 @@
  *   pnpm --filter @intothepool/core sync --index 95053   indexe une compétition
  *   pnpm --filter @intothepool/core sync --archive 95039 archive et fige une compétition
  *
- * Options : --max-index N, --max-archive N. Variables : DATABASE_URL, FFN_USER_AGENT.
+ * Options : --max-requests N (budget LiveFFN, défaut 120), --max-index N, --max-archive N,
+ * --force (ignore la garde des 45 min et la pause après blocage), --trigger nom.
+ * Variables : DATABASE_URL, FFN_USER_AGENT.
  */
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { createFfnClient } from "@intothepool/ffn";
+import { createFfnClient, EXTRANAT_ORIGIN, LIVEFFN_ORIGIN } from "@intothepool/ffn";
 import { createDb } from "../src/db/client";
 import {
   archiveCompetition,
   finishRun,
   freezeCompetition,
   indexCompetition,
+  lastFinishedRuns,
   MIN_INTERVAL_BETWEEN_RUNS_MS,
+  pauseUntil,
+  type RequestCounts,
   recentRun,
   runSync,
   startRun,
@@ -34,6 +39,7 @@ const { values } = parseArgs({
     list: { type: "boolean" },
     index: { type: "string" },
     archive: { type: "string" },
+    "max-requests": { type: "string" },
     "max-index": { type: "string" },
     "max-archive": { type: "string" },
     "max-history": { type: "string" },
@@ -44,10 +50,16 @@ const { values } = parseArgs({
 
 const log = (message: string) => console.log(`[sync] ${message}`);
 const db = createDb();
+// Requêtes réellement envoyées, par source : budget du passage et seuil de blocage de LiveFFN
+const counts: RequestCounts = { liveffn: 0, extranat: 0 };
 const { liveffn, extranat } = createFfnClient({
   ...(process.env.FFN_USER_AGENT ? { userAgent: process.env.FFN_USER_AGENT } : {}),
+  onRequest: ({ url }) => {
+    if (url.startsWith(LIVEFFN_ORIGIN)) counts.liveffn++;
+    else if (url.startsWith(EXTRANAT_ORIGIN)) counts.extranat++;
+  },
 });
-const deps = { db, liveffn, extranat, log };
+const deps = { db, liveffn, extranat, log, requestCounts: () => ({ ...counts }) };
 const started = Date.now();
 
 if (values.list) {
@@ -69,13 +81,21 @@ if (values.list) {
     );
     process.exit(0);
   }
+  // La source a refusé l'accès aux derniers passages : on la laisse tranquille un moment
+  const paused = pauseUntil(await lastFinishedRuns(db));
+  if (paused && !values.force) {
+    log(`passage ignoré : pause après blocage de la source jusqu'à ${paused.toISOString()}`);
+    process.exit(0);
+  }
   const runId = await startRun(db, values.trigger ?? "manuel");
   const report = await runSync(deps, {
+    ...(values["max-requests"] ? { maxRequests: Number(values["max-requests"]) } : {}),
     ...(values["max-index"] ? { maxIndex: Number(values["max-index"]) } : {}),
     ...(values["max-archive"] ? { maxArchive: Number(values["max-archive"]) } : {}),
     ...(values["max-history"] ? { maxHistory: Number(values["max-history"]) } : {}),
   });
   for (const e of report.errors) log(`ERREUR ${e.step} ${e.id} : ${e.message}`);
+  log(`requêtes : LiveFFN ${counts.liveffn}, Extranat ${counts.extranat}`);
   await finishRun(db, runId, report.errors.length === 0, report);
   if (report.errors.length > 0) process.exitCode = 1;
 }

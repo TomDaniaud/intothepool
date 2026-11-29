@@ -41,6 +41,16 @@ export interface SyncDeps {
   /** Si fourni, l'historique Extranat des nageurs suivis est rafraîchi */
   extranat?: ExtranatClient;
   log?: (message: string) => void;
+  /**
+   * Requêtes envoyées aux sources depuis le début du passage (fourni par le client HTTP).
+   * Sans lui, le budget de requêtes ne s'applique pas : seuls les plafonds par nombre comptent.
+   */
+  requestCounts?: () => RequestCounts;
+}
+
+export interface RequestCounts {
+  liveffn: number;
+  extranat: number;
 }
 
 // ---------------------------------------------------------------------------
@@ -95,13 +105,18 @@ export async function syncCompetitionList({
 // Index d'une compétition : participants et clubs
 // ---------------------------------------------------------------------------
 
+/**
+ * Index d'une compétition. La liste des clubs (code FFN, région) ne change pas :
+ * `withClubs: false` l'omet lors des réindexations et économise une requête.
+ */
 export async function indexCompetition(
   { db, liveffn }: SyncDeps,
   competitionId: string,
+  { withClubs = true }: { withClubs?: boolean } = {},
 ): Promise<number> {
   const [participants, clubs] = await Promise.all([
     liveffn.getParticipants(competitionId),
-    liveffn.getStructures(competitionId),
+    withClubs ? liveffn.getStructures(competitionId) : Promise.resolve([]),
   ]);
 
   await upsertStructures(db, [
@@ -429,9 +444,14 @@ function dedupeBy<T>(rows: T[], key: (row: T) => string): T[] {
 // ---------------------------------------------------------------------------
 
 export interface SyncOptions {
-  /** Nombre maximal de compétitions indexées par passage (budget de requêtes) */
+  /**
+   * Budget de requêtes LiveFFN par passage. Au-delà d'environ 150 requêtes d'affilée
+   * (2 s d'écart), LiveFFN a répondu 403 : le budget reste en dessous.
+   */
+  maxRequests?: number;
+  /** Plafond de compétitions indexées par passage */
   maxIndex?: number;
-  /** Nombre maximal de compétitions archivées par passage */
+  /** Compétitions archivées par passage (une archive coûte 4 requêtes + 1 par épreuve) */
   maxArchive?: number;
   /**
    * Délai avant réindexation d'une compétition active, selon son urgence :
@@ -450,6 +470,12 @@ export interface SyncReport {
   errors: Array<{ id: string; step: string; message: string }>;
   /** La source a refusé l'accès : le passage s'est arrêté pour ne pas aggraver le blocage */
   blocked: boolean;
+  /** Requêtes envoyées aux sources pendant le passage */
+  requests?: RequestCounts;
+  /** Requêtes LiveFFN envoyées au moment du blocage (pour situer le seuil de la source) */
+  blockedAfterRequests?: number;
+  /** Compétitions à indexer laissées au passage suivant faute de budget */
+  deferred: number;
 }
 
 const isBlocked = (error: unknown) => isFfnError(error) && error.code === "BLOCKED";
@@ -463,14 +489,47 @@ export const DEFAULT_REINDEX_AFTER_MS = {
   later: 24 * HOUR_MS,
 };
 
+export const DEFAULT_MAX_REQUESTS = 120;
+
+/** Budget minimal restant pour entamer une archive (une compétition compte souvent 30 à 80 épreuves) */
+const ARCHIVE_MIN_BUDGET = 40;
+
+/** Urgence d'une compétition active : 0 en cours, 1 dans la semaine, 2 plus tard */
+export type Urgency = 0 | 1 | 2;
+
+export interface IndexCandidate {
+  id: string;
+  urgency: Urgency;
+  neverIndexed: boolean;
+  hasProgramme: boolean;
+}
+
+/**
+ * Ce qu'il faut relire pour indexer une compétition : les participants toujours ; les clubs
+ * au premier passage seulement ; le programme s'il manque ou si la compétition est proche
+ * (séries publiées, horaires ajustés).
+ */
+export function indexPlan(c: IndexCandidate): {
+  withClubs: boolean;
+  withProgramme: boolean;
+  cost: number;
+} {
+  const withClubs = c.neverIndexed;
+  const withProgramme = c.neverIndexed || !c.hasProgramme || c.urgency < 2;
+  return { withClubs, withProgramme, cost: 1 + Number(withClubs) + Number(withProgramme) };
+}
+
 export async function runSync(deps: SyncDeps, options: SyncOptions = {}): Promise<SyncReport> {
   const {
-    maxIndex = 15,
-    maxArchive = 3,
+    maxRequests = DEFAULT_MAX_REQUESTS,
+    maxIndex = 60,
+    maxArchive = 1,
     reindexAfterMs = DEFAULT_REINDEX_AFTER_MS,
     maxHistory = 10,
   } = options;
   const log = deps.log ?? (() => {});
+  const spent = () => deps.requestCounts?.().liveffn ?? 0;
+  const remaining = () => maxRequests - spent();
   const report: SyncReport = {
     list: await syncCompetitionList(deps),
     indexed: [],
@@ -478,15 +537,92 @@ export async function runSync(deps: SyncDeps, options: SyncOptions = {}): Promis
     histories: 0,
     errors: [],
     blocked: false,
+    deferred: 0,
+  };
+  const done = () => {
+    if (deps.requestCounts) report.requests = deps.requestCounts();
+    return report;
+  };
+  /** Enregistre l'erreur ; renvoie true si la source bloque et qu'il faut tout arrêter */
+  const failed = (id: string, step: string, error: unknown) => {
+    report.errors.push({ id, step, message: errorMessage(error) });
+    if (!isBlocked(error)) return false;
+    report.blocked = true;
+    report.blockedAfterRequests = spent();
+    log(`source bloquée après ${spent()} requêtes : arrêt du passage`);
+    return true;
   };
   log(
     `liste : ${report.list.live} en cours/à venir, ${report.list.finished} terminées, ${report.list.removed} retirées`,
   );
 
-  // Archivage d'abord : les compétitions terminées ne bougeront plus
+  // Compétitions actives à (ré)indexer, par urgence ; à urgence égale, jamais indexées d'abord
+  const today = todayInParis();
+  const weekAhead = addDays(today, 7);
+  const now = Date.now();
+  const ongoing = sql`${competitions.startDate} <= ${today} and coalesce(${competitions.endDate}, ${competitions.startDate}) >= ${today}`;
+  const soon = sql`${competitions.startDate} <= ${weekAhead}`;
+  const staleSince = (ms: number) => sql`${competitions.lastSyncedAt} < ${new Date(now - ms)}`;
+  const candidates: IndexCandidate[] = (
+    await deps.db
+      .select({
+        id: competitions.id,
+        urgency: sql<number>`case when ${ongoing} then 0 when ${soon} then 1 else 2 end`,
+        neverIndexed: sql<boolean>`${competitions.lastSyncedAt} is null`,
+        // Noms qualifiés à la main : Drizzle ne préfixe pas les colonnes dans une sous-requête
+        hasProgramme: sql<boolean>`exists (select 1 from "events" as e where e.competition_id = "competitions"."id")`,
+      })
+      .from(competitions)
+      .where(
+        and(
+          eq(competitions.status, "active"),
+          sql`(${competitions.lastSyncedAt} is null
+            or (${ongoing} and ${staleSince(reindexAfterMs.ongoing)})
+            or (not (${ongoing}) and ${soon} and ${staleSince(reindexAfterMs.soon)})
+            or (not (${soon}) and ${staleSince(reindexAfterMs.later)}))`,
+        ),
+      )
+      .orderBy(
+        sql`case when ${ongoing} then 0 when ${soon} then 1 else 2 end`,
+        sql`${competitions.lastSyncedAt} asc nulls first`,
+        competitions.startDate,
+      )
+      .limit(maxIndex)
+  ).map((c) => ({ ...c, urgency: Number(c.urgency) as Urgency }));
+
+  /** Indexe tant que le budget le permet ; renvoie false si la source bloque */
+  const indexAll = async (list: IndexCandidate[]) => {
+    for (const [position, candidate] of list.entries()) {
+      const plan = indexPlan(candidate);
+      if (plan.cost > remaining()) {
+        report.deferred += list.length - position;
+        return true;
+      }
+      try {
+        const swimmers = await indexCompetition(deps, candidate.id, { withClubs: plan.withClubs });
+        // Programme en base : la page d'un nageur retrouve ses séries sans relire LiveFFN
+        if (plan.withProgramme) await syncProgramme(deps, candidate.id);
+        report.indexed.push({ id: candidate.id, swimmers });
+      } catch (error) {
+        if (failed(candidate.id, "index", error)) return false;
+        // Une compétition fermée ou en erreur n'est pas retentée immédiatement
+        await deps.db
+          .update(competitions)
+          .set({ lastSyncedAt: new Date() })
+          .where(eq(competitions.id, candidate.id));
+      }
+    }
+    return true;
+  };
+
+  // 1. Compétitions en cours : ce que les visiteurs consultent en ce moment
+  if (!(await indexAll(candidates.filter((c) => c.urgency === 0)))) return done();
+
+  // 2. Archivage : les compétitions terminées ne bougeront plus, mais une archive coûte cher
   for (const id of report.list.toArchive.slice(0, maxArchive)) {
+    if (remaining() < ARCHIVE_MIN_BUDGET) break;
     try {
-      await indexCompetition(deps, id);
+      await indexCompetition(deps, id, { withClubs: false });
       const archived = await archiveCompetition(deps, id);
       await freezeCompetition(deps.db, id);
       report.archived.push({ id, ...archived });
@@ -494,63 +630,16 @@ export async function runSync(deps: SyncDeps, options: SyncOptions = {}): Promis
         `archivée ${id} : ${archived.results} résultats, ${archived.unmatched} sans correspondance`,
       );
     } catch (error) {
-      report.errors.push({ id, step: "archive", message: errorMessage(error) });
-      if (isBlocked(error)) {
-        report.blocked = true;
-        log("source bloquée : arrêt du passage");
-        return report;
-      }
+      if (failed(id, "archive", error)) return done();
     }
   }
 
-  // Index des compétitions actives, par urgence : en cours, puis dans la semaine, puis le reste.
-  // Une compétition jamais indexée passe avant une réindexation de même urgence.
-  const today = todayInParis();
-  const weekAhead = addDays(today, 7);
-  const now = Date.now();
-  const ongoing = sql`${competitions.startDate} <= ${today} and coalesce(${competitions.endDate}, ${competitions.startDate}) >= ${today}`;
-  const soon = sql`${competitions.startDate} <= ${weekAhead}`;
-  const staleSince = (ms: number) => sql`${competitions.lastSyncedAt} < ${new Date(now - ms)}`;
-  const toIndex = await deps.db
-    .select({ id: competitions.id })
-    .from(competitions)
-    .where(
-      and(
-        eq(competitions.status, "active"),
-        sql`(${competitions.lastSyncedAt} is null
-          or (${ongoing} and ${staleSince(reindexAfterMs.ongoing)})
-          or (not (${ongoing}) and ${soon} and ${staleSince(reindexAfterMs.soon)})
-          or (not (${soon}) and ${staleSince(reindexAfterMs.later)}))`,
-      ),
-    )
-    .orderBy(
-      sql`case when ${ongoing} then 0 when ${soon} then 1 else 2 end`,
-      sql`${competitions.lastSyncedAt} asc nulls first`,
-      competitions.startDate,
-    )
-    .limit(maxIndex);
+  // 3. Compétitions à venir, avec le budget restant
+  if (!(await indexAll(candidates.filter((c) => c.urgency > 0)))) return done();
+  log(
+    `indexées : ${report.indexed.length}, reportées : ${report.deferred}, erreurs : ${report.errors.length}`,
+  );
 
-  for (const { id } of toIndex) {
-    try {
-      const swimmers = await indexCompetition(deps, id);
-      // Programme en base : la page d'un nageur retrouve ses séries sans relire LiveFFN
-      await syncProgramme(deps, id);
-      report.indexed.push({ id, swimmers });
-    } catch (error) {
-      report.errors.push({ id, step: "index", message: errorMessage(error) });
-      if (isBlocked(error)) {
-        report.blocked = true;
-        log("source bloquée : arrêt du passage");
-        return report;
-      }
-      // Une compétition fermée ou en erreur n'est pas retentée immédiatement
-      await deps.db
-        .update(competitions)
-        .set({ lastSyncedAt: new Date() })
-        .where(eq(competitions.id, id));
-    }
-  }
-  log(`indexées : ${report.indexed.length}, erreurs : ${report.errors.length}`);
   // Historique Extranat des nageurs suivis, au plus une fois par semaine chacun
   if (deps.extranat) {
     const stale = await listFollowedNeedingHistory(
@@ -576,7 +665,7 @@ export async function runSync(deps: SyncDeps, options: SyncOptions = {}): Promis
 
   // Ménage : compteurs de limitation de débit de plus d'un jour
   await purgeRateLimits(deps.db).catch(() => undefined);
-  return report;
+  return done();
 }
 
 function errorMessage(error: unknown): string {
