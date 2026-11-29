@@ -232,6 +232,51 @@ export async function getSwimmerResults(
 }
 
 /** Compétitions en cours aujourd'hui (heure de Paris) */
+export type CompetitionPhase = "live" | "published" | "soon";
+
+/**
+ * Compétitions en cours et à venir, dans l'ordre de LiveFFN (niveau, puis lieu) : « en cours »,
+ * « publiée » (engagés connus) ou « bientôt » (engagés pas encore publiés).
+ */
+export async function listUpcomingCompetitions(db: Database, today: string) {
+  const rows = await db
+    .select({
+      id: competitions.id,
+      name: competitions.name,
+      location: competitions.location,
+      level: competitions.level,
+      poolSize: competitions.poolSize,
+      startDate: competitions.startDate,
+      endDate: competitions.endDate,
+      swimmers: sql<number>`(select count(*)::int from ${competitionSwimmers} cs where cs.competition_id = ${competitions.id})`,
+    })
+    .from(competitions)
+    .where(
+      and(
+        eq(competitions.status, "active"),
+        sql`coalesce(${competitions.endDate}, ${competitions.startDate}) >= ${today}`,
+      ),
+    )
+    .orderBy(competitions.level);
+  // Lieu par ordre alphabétique français (les accents ne repoussent pas « Nîmes » après « Nouméa »)
+  const collator = new Intl.Collator("fr", { sensitivity: "base" });
+  const levels = ["INTERNATIONAL", "NATIONAL", "REGIONAL", "DEPARTEMENTAL"];
+  rows.sort(
+    (a, b) =>
+      levels.indexOf(a.level) - levels.indexOf(b.level) ||
+      collator.compare(a.location ?? a.name, b.location ?? b.name) ||
+      collator.compare(a.name, b.name),
+  );
+  return rows.map((c) => ({
+    ...c,
+    phase: (c.startDate <= today
+      ? "live"
+      : Number(c.swimmers) > 0
+        ? "published"
+        : "soon") as CompetitionPhase,
+  }));
+}
+
 export async function listCurrentCompetitions(db: Database, today: string) {
   return db
     .select({

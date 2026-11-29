@@ -14,6 +14,7 @@ const ev = (
   extra: Partial<EventSummary> = {},
 ): EventSummary => ({
   id,
+  competitionId: "1",
   label,
   distance: 100,
   stroke: "BRASSE",

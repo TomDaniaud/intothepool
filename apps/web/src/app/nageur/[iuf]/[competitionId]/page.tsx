@@ -220,7 +220,7 @@ function archivedItems(results: SwimmerResult[]): TimelineItem[] {
       ]
         .filter(Boolean)
         .join(" · ") || undefined,
-    result: { big: shownTime(r), small: rankLine(r) },
+    result: { big: shownTime(r), small: rankLine(r), tone: "neutral" as const },
     state: "done" as const,
   }));
 }
@@ -234,6 +234,8 @@ type CompetitionEvent = Awaited<ReturnType<typeof getCompetitionEvents>>[number]
 function toRoundData(event: CompetitionEvent, entry: SwimmerEntry | null): RoundData {
   return {
     eventId: event.id,
+    competitionId: event.competitionId,
+    entryTimeCs: entry?.entryTimeCs ?? null,
     round: event.round,
     category: event.category,
     time: event.startsAt ? formatClock(event.startsAt) : null,
@@ -370,7 +372,8 @@ async function loadLive(
         key: `potential-${step.skeleton.id}-${e.label}`,
         startsAt: step.skeleton.startsAt,
         title: "",
-        state: "later",
+        // Pour le trait : un tour potentiel dont l'heure est passée compte comme nagé
+        state: step.skeleton.startsAt && step.skeleton.startsAt.getTime() <= now ? "done" : "later",
         render: (lines) => (
           <PotentialRow
             source={from}

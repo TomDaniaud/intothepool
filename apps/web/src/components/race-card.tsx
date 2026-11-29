@@ -1,21 +1,23 @@
 "use client";
 
-import type { HeatsPage } from "@intothepool/ffn";
 import {
   type AgeCategory,
   matchLaneToResult,
   type Round,
   type RoundEvent,
 } from "@intothepool/ffn/pure";
+import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { Sheet } from "@/components/sheet";
-import { type LevelStyle, levelStyle } from "@/components/ui";
+import { ResultTime } from "@/components/timeline-row";
 import { formatTime, statusLabel } from "@/lib/format";
 import type { LiveResult, LiveRoundResults } from "@/lib/live-results";
 
 /** Un tour d'épreuve, sérialisable (dates en ISO) */
 export interface RoundData {
   eventId: string;
+  competitionId: string;
+  /** Temps d'engagement du nageur (pour colorer le résultat : mieux ou moins bien) */
+  entryTimeCs: number | null;
   round: string | null;
   category: string | null;
   time: string | null;
@@ -120,388 +122,72 @@ export function useRoundResults(round: RoundData) {
 export function RaceCard({ root, swimmer, level }: CardProps) {
   const results = useRoundResults(root);
   const mine = useMemo(() => findMine(results, swimmer), [results, swimmer]);
-  return (
-    <RoundBlock
-      round={root}
-      results={results}
-      mine={mine}
-      nested={false}
-      swimmer={swimmer}
-      level={levelStyle(level)}
-    />
-  );
-}
-
-function RoundBlock({
-  round,
-  results,
-  mine,
-  nested,
-  swimmer,
-  level,
-}: {
-  round: RoundData;
-  results: LiveRoundResults | null;
-  mine: ReturnType<typeof findMine>;
-  nested: boolean;
-  swimmer: SwimmerRef;
-  level: LevelStyle;
-}) {
+  void level;
   const r = mine?.result;
   const rank = r
     ? r.horsConcours
       ? "hors concours"
       : r.rank
-        ? `${ordinal(r.rank, round.gender)} / ${results?.rankedCount ?? "?"}`
+        ? `${ordinal(r.rank, root.gender)} / ${results?.rankedCount ?? "?"}`
         : null
     : null;
+  const time = r && r.status === "OK" ? r.timeCs : null;
+  const delta = time !== null && root.entryTimeCs !== null ? time - root.entryTimeCs : null;
+  // Toutes les séries de l'épreuve, centrées sur celle du nageur
+  const href = `/competition/${root.competitionId}/epreuve/${root.eventId}?${new URLSearchParams({
+    nageur: [swimmer.lastName, swimmer.firstName, swimmer.birthYear ?? ""].join("|"),
+    ...(root.heat !== null ? { serie: String(root.heat) } : {}),
+  }).toString()}`;
   return (
-    <div className={`flex flex-col gap-2 ${nested ? "border-t border-line pt-2.5" : ""}`}>
-      {nested && (
-        <div className="flex items-baseline justify-between gap-3">
-          <span className="display-xs uppercase">
-            {[round.round, round.category].filter(Boolean).join(" · ")}
-          </span>
-          <span className="display-xs shrink-0">{round.time?.replace(":", "h") ?? ""}</span>
-        </div>
-      )}
+    <div className="flex flex-col gap-1.5">
       {r && (
-        <div className="flex flex-col gap-0.5">
-          <div className="flex items-baseline justify-between gap-3">
-            <span className="display-m">
-              {r.status === "OK" ? formatTime(r.timeCs) : statusLabel(r.status, round.gender)}
-            </span>
-            <span className="text-right text-[13px] font-semibold text-text-secondary">
-              {[
-                rank,
-                r.points ? `${r.points} pts` : null,
-                mine.leg !== null && mine.legTimeCs !== null
-                  ? `relayeur ${mine.leg} en ${formatTime(mine.legTimeCs)}`
-                  : null,
-                r.statusDetail,
-              ]
-                .filter(Boolean)
-                .join(" · ")}
+        <div className="flex flex-col gap-1">
+          <div className="flex items-end justify-between gap-3">
+            <ResultTime
+              text={r.status === "OK" ? formatTime(r.timeCs) : statusLabel(r.status, root.gender)}
+              tone={delta === null ? "neutral" : delta <= 0 ? "better" : "worse"}
+            />
+            <span className="pb-1 text-right text-[13px] font-semibold text-text-secondary">
+              {[rank, r.points ? `${r.points} pts` : null].filter(Boolean).join(" · ")}
             </span>
           </div>
-          {r.splits.length > 1 && mine.leg === null && (
-            <span className="text-xs text-text-muted">
-              {r.splits.map((s) => `${s.distance} m ${formatTime(s.cumulativeCs)}`).join(" · ")}
-            </span>
-          )}
+          <span className="text-xs text-text-muted">
+            {[
+              delta !== null
+                ? `${delta <= 0 ? "−" : "+"}${formatTime(Math.abs(delta))} sur l'engagement`
+                : null,
+              mine.leg !== null && mine.legTimeCs !== null
+                ? `relayeur ${mine.leg} en ${formatTime(mine.legTimeCs)}`
+                : null,
+              r.splits.length > 1 && mine.leg === null
+                ? r.splits.map((s) => `${s.distance} m ${formatTime(s.cumulativeCs)}`).join(" · ")
+                : null,
+              r.statusDetail,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          </span>
         </div>
       )}
-      {nested && !round.swum && !round.heatsPublished && (
-        <p className="text-[13px] text-text-muted">Composition pas encore publiée.</p>
+      {root.heatsPublished && (
+        <Link href={href} className="flex items-center gap-1 self-start text-[13px] font-bold">
+          {root.heat !== null ? `Série ${root.heat}` : "La course"}
+          <span className="font-medium text-text-muted">· toutes les séries</span>
+          <svg
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.6"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M9 6l6 6-6 6" />
+          </svg>
+        </Link>
       )}
-      {round.heatsPublished && (
-        <HeatPanel round={round} results={results} swimmer={swimmer} level={level} />
-      )}
-    </div>
-  );
-}
-
-/** Série à afficher : celle de l'engagement, sinon celle où figure le nageur */
-export function locate(
-  page: HeatsPage | null,
-  heat: number | null,
-  lane: number | null,
-  swimmer: SwimmerRef,
-) {
-  if (!page) return { heat: null, lane: null };
-  if (heat !== null) return { heat: page.heats.find((h) => h.number === heat) ?? null, lane };
-  const me = {
-    lastName: swimmer.lastName,
-    firstName: swimmer.firstName,
-    birthYear: swimmer.birthYear,
-    structureName: null,
-  };
-  for (const h of page.heats) {
-    const found = h.lanes.find(
-      (l) =>
-        matchLaneToResult(
-          {
-            name: l.swimmer.name,
-            birthYear: l.swimmer.birthYear,
-            structureName: null,
-            isRelay: false,
-          },
-          [me],
-          (x) => x,
-          new Set(),
-        ) !== null,
-    );
-    if (found) return { heat: h, lane: found.lane };
-  }
-  return { heat: page.heats.length === 1 ? (page.heats[0] ?? null) : null, lane: null };
-}
-
-function HeatPanel({
-  round,
-  results,
-  swimmer,
-  level,
-}: {
-  round: RoundData;
-  results: LiveRoundResults | null;
-  swimmer: SwimmerRef;
-  level: LevelStyle;
-}) {
-  const [page, setPage] = useState<HeatsPage | null>(null);
-  const [state, setState] = useState<"idle" | "loading" | "error">("idle");
-  const [open, setOpen] = useState(false);
-
-  async function load() {
-    if (page || state === "loading") return;
-    setState("loading");
-    try {
-      const res = await fetch(`/api/heats/${round.eventId}`);
-      if (!res.ok) throw new Error();
-      setPage((await res.json()) as HeatsPage);
-      setState("idle");
-    } catch {
-      setState("error");
-    }
-  }
-
-  const { heat, lane } = locate(page, round.heat, round.lane, swimmer);
-  return (
-    <>
-      <button
-        type="button"
-        className="flex min-h-9 items-center gap-1.5 self-start text-[15px] font-bold"
-        onClick={() => {
-          setOpen(true);
-          load();
-        }}
-      >
-        {round.heat !== null ? `Voir la série ${round.heat}` : "Voir la course"}
-        <svg
-          width="16"
-          height="16"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2.6"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M6 15l6-6 6 6" />
-        </svg>
-      </button>
-      <Sheet
-        open={open}
-        onClose={() => setOpen(false)}
-        title={round.heat !== null ? `Série ${round.heat}` : "La course"}
-        subtitle={[round.round, round.category, round.time?.replace(":", "h")]
-          .filter(Boolean)
-          .join(" · ")}
-      >
-        {state === "loading" && (
-          <p className="px-4 py-3 text-[15px] text-text-muted">Chargement…</p>
-        )}
-        {state === "error" && (
-          <p className="px-4 py-3 text-[15px] text-text-secondary">
-            LiveFFN est momentanément indisponible.
-          </p>
-        )}
-        {page &&
-          (heat ? (
-            <HeatTable
-              heat={heat}
-              lane={lane}
-              results={results?.results ?? []}
-              isRelay={round.isRelay}
-              gender={round.gender}
-              level={level}
-            />
-          ) : (
-            <p className="px-4 py-3 text-[15px] text-text-muted">Série introuvable.</p>
-          ))}
-      </Sheet>
-    </>
-  );
-}
-
-type TimeMode = "entry" | "result";
-type OrderMode = "lane" | "time";
-
-/** Choix en cases jointives : case active foncée, les autres claires */
-function ToggleTile({
-  active,
-  disabled,
-  onClick,
-  children,
-}: {
-  active: boolean;
-  disabled?: boolean;
-  onClick: () => void;
-  children: string;
-}) {
-  return (
-    <button
-      type="button"
-      aria-pressed={active}
-      disabled={disabled}
-      onClick={onClick}
-      className={`min-h-11 px-1 text-[13px] disabled:opacity-40 ${
-        active
-          ? "bg-ink font-extrabold text-on-ink"
-          : "bg-tile-soft font-semibold text-text-secondary"
-      }`}
-    >
-      {children}
-    </button>
-  );
-}
-
-/** Composition d'une série : une seule colonne de temps, choisie par l'utilisateur */
-function HeatTable({
-  heat,
-  lane,
-  results,
-  isRelay,
-  gender,
-  level,
-}: {
-  heat: NonNullable<ReturnType<typeof locate>["heat"]>;
-  lane: number | null;
-  results: LiveResult[];
-  isRelay: boolean;
-  /** Genre de l'épreuve, pour accorder les statuts */
-  gender: string;
-  level: LevelStyle;
-}) {
-  const hasResults = results.length > 0;
-  const [time, setTime] = useState<TimeMode>(hasResults ? "result" : "entry");
-  const [order, setOrder] = useState<OrderMode>("lane");
-  const mode: TimeMode = hasResults ? time : "entry";
-
-  const used = new Set<LiveResult>();
-  const rows = heat.lanes.map((l) => {
-    const result = matchLaneToResult(
-      {
-        name: l.swimmer.name,
-        birthYear: l.swimmer.birthYear,
-        structureName: l.structureName,
-        isRelay,
-      },
-      results,
-      identity,
-      used,
-    );
-    const valueCs =
-      mode === "entry" ? l.entryTimeCs : result?.status === "OK" ? result.timeCs : null;
-    return { lane: l, result, valueCs };
-  });
-  const values = rows.flatMap((r) => (r.valueCs === null ? [] : [r.valueCs])).sort((a, b) => a - b);
-  const best = values[0] ?? null;
-  const worst = values.at(-1) ?? null;
-  const sorted =
-    order === "lane"
-      ? rows
-      : [...rows].sort(
-          (a, b) =>
-            (a.valueCs ?? Number.POSITIVE_INFINITY) - (b.valueCs ?? Number.POSITIVE_INFINITY),
-        );
-
-  return (
-    <div className="flex flex-col gap-0.5">
-      <div className="grid grid-cols-4 gap-0.5">
-        <ToggleTile
-          active={mode === "result"}
-          disabled={!hasResults}
-          onClick={() => setTime("result")}
-        >
-          Réalisé
-        </ToggleTile>
-        <ToggleTile active={mode === "entry"} onClick={() => setTime("entry")}>
-          Engagement
-        </ToggleTile>
-        <ToggleTile active={order === "lane"} onClick={() => setOrder("lane")}>
-          Couloir
-        </ToggleTile>
-        <ToggleTile active={order === "time"} onClick={() => setOrder("time")}>
-          Classement
-        </ToggleTile>
-      </div>
-      <ol className="flex flex-col gap-0.5">
-        {sorted.map(({ lane: l, result, valueCs }, index) => {
-          const mine = l.lane === lane;
-          const place = valueCs !== null && best !== null ? values.indexOf(valueCs) + 1 : null;
-          const gap =
-            valueCs !== null && best !== null
-              ? valueCs === best
-                ? mode === "result"
-                  ? "meilleur temps"
-                  : "meilleur engagement"
-                : `+${((valueCs - best) / 100).toFixed(2)} s`
-              : null;
-          const width =
-            valueCs !== null && best !== null && worst !== null && worst > best
-              ? 8 + Math.round(((valueCs - best) / (worst - best)) * 100)
-              : 8;
-          const stripe = index % 2 === 0;
-          return (
-            <li
-              key={l.lane}
-              className={`grid grid-cols-[44px_minmax(0,1fr)_auto] ${
-                mine ? level.tint : stripe ? "bg-surface-sunken" : "bg-surface"
-              }`}
-            >
-              <span
-                className={`display-s grid place-items-center ${
-                  mine ? level.solid : stripe ? "bg-tile-strong" : "bg-tile-soft"
-                }`}
-              >
-                {order === "lane" ? l.lane : (place ?? "–")}
-              </span>
-              <span className="flex min-w-0 flex-col justify-center gap-1 px-3 py-2">
-                <span
-                  className={`truncate text-[15px] ${mine ? "font-extrabold" : "font-semibold"}`}
-                >
-                  {l.relayMembers.length > 0 ? l.structureName : l.swimmer.name}{" "}
-                  <span className="font-medium text-text-muted">
-                    {l.relayMembers.length > 0
-                      ? ""
-                      : `· ${[l.swimmer.birthYear, order === "time" ? `couloir ${l.lane}` : null]
-                          .filter(Boolean)
-                          .join(" · ")}`}
-                  </span>
-                </span>
-                {l.relayMembers.length > 0 ? (
-                  <span className="truncate text-xs text-text-muted">
-                    {[l.swimmer, ...l.relayMembers].map((m) => m.name).join(", ")}
-                  </span>
-                ) : gap ? (
-                  <span className="flex items-center gap-1.5">
-                    <span
-                      className={`h-1 rounded-sm ${mine ? level.fill : "bg-line-strong"}`}
-                      style={{ width }}
-                    />
-                    <span className="text-xs text-text-muted">{gap}</span>
-                  </span>
-                ) : (
-                  <span className="truncate text-xs text-text-muted">{l.structureName}</span>
-                )}
-              </span>
-              <span className="flex flex-col items-end justify-center py-2 pr-4">
-                <span className="display-s">
-                  {mode === "result" && result && result.status !== "OK"
-                    ? statusLabel(result.status, gender)
-                    : formatTime(valueCs)}
-                </span>
-                {place !== null && order === "lane" && (
-                  <span className="text-[11px] text-text-muted">
-                    {mode === "result" ? `${place}e` : `${place}e à l'engagement`}
-                  </span>
-                )}
-              </span>
-            </li>
-          );
-        })}
-      </ol>
     </div>
   );
 }

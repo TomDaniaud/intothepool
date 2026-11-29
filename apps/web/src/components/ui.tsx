@@ -293,6 +293,27 @@ export function CompetitionRow({
 }
 
 /** Tuile de compétition pour une grille de 2 colonnes */
+/** Sigle d'état : en cours (direct), publié, bientôt, terminé, partiel */
+export type BadgeTone = "live" | "published" | "soon" | "done" | "partial";
+
+export function StatusBadge({ tone, children }: { tone: BadgeTone; children: ReactNode }) {
+  const styles: Record<BadgeTone, string> = {
+    live: "bg-live text-ink",
+    published: "bg-ink text-on-ink",
+    soon: "bg-tile-strong text-text-secondary",
+    done: "bg-tile-strong text-ink",
+    partial: "bg-level-int text-on-level-int",
+  };
+  return (
+    <span
+      className={`eyebrow inline-flex shrink-0 items-center gap-1.5 px-1.5 py-[3px] ${styles[tone]}`}
+    >
+      {tone === "live" && <span className="live-dot size-2" aria-hidden="true" />}
+      {children}
+    </span>
+  );
+}
+
 export function CompetitionTile({
   href,
   level,
@@ -300,6 +321,7 @@ export function CompetitionTile({
   title,
   subtitle,
   dates,
+  badge,
 }: {
   href: string;
   level: string;
@@ -307,13 +329,17 @@ export function CompetitionTile({
   title: string;
   subtitle: string;
   dates: string;
+  badge?: { tone: BadgeTone; label: string };
 }) {
   const s = levelStyle(level);
   return (
     <Link href={href} className={`flex min-h-[150px] flex-col bg-tile ${s.shadowTop}`}>
-      <span className="eyebrow px-3.5 pt-3.5 text-text-secondary">
-        {s.label}
-        {pool ? ` · ${pool} m` : ""}
+      <span className="flex items-start justify-between gap-2 px-3.5 pt-3.5">
+        <span className="eyebrow text-text-secondary">
+          {s.label}
+          {pool ? ` · ${pool} m` : ""}
+        </span>
+        {badge ? <StatusBadge tone={badge.tone}>{badge.label}</StatusBadge> : null}
       </span>
       <span className="display-s px-3.5 pt-1.5 uppercase">{title}</span>
       <span className="px-3.5 pt-1 text-[13px] leading-snug text-text-secondary">{subtitle}</span>

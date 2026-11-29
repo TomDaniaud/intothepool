@@ -1,4 +1,4 @@
-import { listCurrentCompetitions, todayInParis } from "@intothepool/core";
+import { type CompetitionPhase, listUpcomingCompetitions, todayInParis } from "@intothepool/core";
 import { SwimmerSearch } from "@/components/swimmer-search";
 import { CompetitionTile, SectionTitle } from "@/components/ui";
 import { formatShortRange } from "@/lib/format";
@@ -7,19 +7,24 @@ import { getDb } from "@/lib/server";
 export const revalidate = 600;
 
 /** La page d'accueil reste utilisable même si la base est indisponible (ex. build sans DATABASE_URL) */
-async function loadCurrentCompetitions() {
+async function loadCompetitions() {
   try {
-    return await listCurrentCompetitions(getDb(), todayInParis());
+    return await listUpcomingCompetitions(getDb(), todayInParis());
   } catch {
     return [];
   }
 }
 
+const BADGES: Record<CompetitionPhase, { tone: "live" | "published" | "soon"; label: string }> = {
+  live: { tone: "live", label: "En cours" },
+  published: { tone: "published", label: "Publié" },
+  soon: { tone: "soon", label: "Bientôt" },
+};
+
 export default async function Home() {
-  const current = await loadCurrentCompetitions();
-  // Grille de 2 colonnes : un nombre pair de tuiles, au plus 12
-  const even = current.length > 1 ? current.length - (current.length % 2) : current.length;
-  const shown = current.slice(0, Math.min(12, even));
+  // Ordre de LiveFFN : niveau, puis lieu
+  const competitions = await loadCompetitions();
+  const live = competitions.filter((c) => c.phase === "live").length;
 
   return (
     <main>
@@ -32,23 +37,25 @@ export default async function Home() {
         <SwimmerSearch />
       </header>
 
-      {shown.length > 0 && (
+      {competitions.length > 0 && (
         <section>
-          <SectionTitle aside={`${current.length} compétition${current.length > 1 ? "s" : ""}`}>
-            En cours
+          <SectionTitle aside={`${live} en cours · ${competitions.length - live} à venir`}>
+            Compétitions
           </SectionTitle>
           <div className="grid grid-cols-2 gap-0.5">
-            {shown.map((c) => (
+            {competitions.map((c) => (
               <CompetitionTile
                 key={c.id}
                 href={`/competition/${c.id}`}
                 level={c.level}
-                pool={null}
+                pool={c.poolSize}
                 title={c.location ?? c.name}
                 subtitle={c.name}
                 dates={formatShortRange(c.startDate, c.endDate)}
+                badge={BADGES[c.phase]}
               />
             ))}
+            {competitions.length % 2 === 1 && <span className="bg-tile" aria-hidden="true" />}
           </div>
         </section>
       )}
