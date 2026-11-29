@@ -125,6 +125,8 @@ export async function getCompetition(db: Database, id: string) {
 }
 
 export interface SwimmerResult {
+  /** Identifiant du résultat (carte à partager) */
+  resultId: string;
   eventLabel: string;
   round: string | null;
   category: string | null;
@@ -204,6 +206,7 @@ export async function getSwimmerResults(
 
   return rows
     .map(({ result, event, relayLeg, legTimeCs }) => ({
+      resultId: result.id,
       eventLabel: event.label,
       round: event.round,
       category: event.category,

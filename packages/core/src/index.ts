@@ -32,6 +32,20 @@ export {
   summarizeSyncRun,
 } from "./admin";
 export {
+  computeMoments,
+  type HistoryTime,
+  isFinal,
+  isPersonalBest,
+  isPodium,
+  type Moment,
+  type MomentKind,
+  type PersonalRecord,
+  personalRecords,
+  previousBest,
+  type RaceRecord,
+  seasonStart,
+} from "./analysis/moments";
+export {
   computeProgression,
   type EventProgression,
   type PerformanceInput,
@@ -61,6 +75,7 @@ export {
   sameRaceSameDay,
 } from "./events";
 export {
+  countFollowers,
   FollowLimitError,
   followSwimmer,
   isFollowing,
@@ -83,6 +98,7 @@ export {
   pushOnce,
   savePushSubscription,
 } from "./push";
+export { getResultCard, getStoredHistory, getSwimmerRaces, type ResultCard } from "./races";
 export {
   consumeRateLimit,
   purgeRateLimits,

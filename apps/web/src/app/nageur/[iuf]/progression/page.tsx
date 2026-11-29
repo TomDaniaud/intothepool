@@ -5,6 +5,9 @@ import {
   type EventProgression,
   getSwimmer,
   getSwimmerHistory,
+  getSwimmerRaces,
+  type PersonalRecord,
+  personalRecords,
   todayInParis,
 } from "@intothepool/core";
 import { isFfnError } from "@intothepool/ffn";
@@ -44,7 +47,8 @@ export default async function ProgressionPage({ params }: { params: Promise<{ iu
       >
         <h1 className="display-l mt-1 uppercase">Progression</h1>
         <p className="text-[15px] text-on-ink-secondary">
-          Records et évolution des temps par épreuve, d'après l'historique FFN.
+          Records personnels par bassin, avec la date et le lieu, et évolution des temps par
+          épreuve.
         </p>
       </PageHeader>
 
@@ -97,6 +101,15 @@ async function Progression({ iuf, userId }: { iuf: string; userId: string }) {
   }
 
   const events = computeProgression(history.performances, todayInParis());
+  // Records : historique Extranat complété par les courses en base (plus récentes parfois)
+  const records = personalRecords(
+    await getSwimmerRaces(getDb(), iuf).catch(() => []),
+    history.performances,
+  );
+  const recordOf = (e: EventProgression) =>
+    records.find(
+      (r) => r.poolSize === e.poolSize && r.stroke === e.stroke && r.distance === e.distance,
+    );
   if (events.length === 0) return <Notice>Aucune performance individuelle enregistrée.</Notice>;
 
   return (
@@ -109,7 +122,12 @@ async function Progression({ iuf, userId }: { iuf: string; userId: string }) {
             <SectionTitle>Bassin de {pool} m</SectionTitle>
             <ul className="flex flex-col">
               {list.map((e) => (
-                <EventCard key={`${e.stroke}-${e.distance}`} event={e} />
+                <EventCard
+                  key={`${e.stroke}-${e.distance}`}
+                  event={e}
+                  record={recordOf(e)}
+                  iuf={iuf}
+                />
               ))}
             </ul>
           </section>
@@ -123,18 +141,45 @@ async function Progression({ iuf, userId }: { iuf: string; userId: string }) {
   );
 }
 
-function EventCard({ event: e }: { event: EventProgression }) {
+function EventCard({
+  event: e,
+  record,
+  iuf,
+}: {
+  event: EventProgression;
+  record: PersonalRecord | undefined;
+  iuf: string;
+}) {
   const progress = e.yearImprovementCs;
+  const best = record ?? {
+    timeCs: e.personalBest.timeCs,
+    date: e.personalBest.date,
+    place: null,
+    competitionId: null,
+  };
   return (
     <li className="flex flex-col gap-1 border-b border-line px-4 py-3">
       <div className="flex items-baseline justify-between gap-3">
         <p className="display-xs uppercase">
           {e.distance} {STROKES[e.stroke] ?? e.stroke}
         </p>
-        <p className="display-s">{formatTime(e.personalBest.timeCs)}</p>
+        <p className="display-s">{formatTime(best.timeCs)}</p>
       </div>
       <p className="text-xs text-text-muted">
-        Record le {formatIsoDate(e.personalBest.date)} · {e.count} course{e.count > 1 ? "s" : ""}
+        Record le {formatIsoDate(best.date)}
+        {best.place ? (
+          <>
+            {" à "}
+            {best.competitionId ? (
+              <Link href={`/nageur/${iuf}/${best.competitionId}`} className="underline">
+                {best.place}
+              </Link>
+            ) : (
+              best.place
+            )}
+          </>
+        ) : null}{" "}
+        · {e.count} course{e.count > 1 ? "s" : ""}
       </p>
       <Sparkline points={e.points} />
       <p className="text-xs">

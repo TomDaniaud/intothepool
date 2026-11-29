@@ -1,11 +1,28 @@
-import { getSwimmer, getSwimmerCompetitions, todayInParis } from "@intothepool/core";
+import {
+  computeMoments,
+  countFollowers,
+  getStoredHistory,
+  getSwimmer,
+  getSwimmerCompetitions,
+  getSwimmerRaces,
+  type Moment,
+  seasonStart,
+  todayInParis,
+} from "@intothepool/core";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { FollowButton, ShareButton } from "@/components/follow-button";
-import { CompetitionRow, LiveBand, PageHeader, SectionTitle } from "@/components/ui";
-import { formatShortRange } from "@/lib/format";
+import type { ReactNode } from "react";
+import { CompetitionRow, LiveStrip, SectionTitle } from "@/components/ui";
+import {
+  categoryLabel,
+  formatIsoDate,
+  formatShortRange,
+  formatTime,
+  raceLabel,
+} from "@/lib/format";
 import { getDb } from "@/lib/server";
+import { SwimmerHeader } from "./swimmer-header";
 
 export const revalidate = 300;
 
@@ -18,18 +35,21 @@ export function generateStaticParams() {
 // Fiches de nageurs (souvent mineurs) : jamais indexées par les moteurs de recherche
 export const metadata: Metadata = { robots: { index: false, follow: false } };
 
-function capitalize(word: string) {
-  return word.toLowerCase().replace(/(^|[\s'-])\p{L}/gu, (m) => m.toUpperCase());
-}
-
 export default async function SwimmerPage({ params }: { params: Promise<{ iuf: string }> }) {
   const { iuf } = await params;
   if (!/^-?\d+$/.test(iuf)) notFound();
   const db = getDb();
   const swimmer = await getSwimmer(db, iuf);
   if (!swimmer) notFound();
-  const competitions = await getSwimmerCompetitions(db, iuf);
   const today = todayInParis();
+  const [competitions, races, history, followers] = await Promise.all([
+    getSwimmerCompetitions(db, iuf),
+    getSwimmerRaces(db, iuf),
+    getStoredHistory(db, iuf),
+    countFollowers(db, iuf).catch(() => 0),
+  ]);
+  const since = seasonStart(today);
+  const moments = computeMoments(races, history, since);
   const isLive = (c: (typeof competitions)[number]) =>
     c.status !== "frozen" && c.startDate <= today && (c.endDate ?? c.startDate) >= today;
   const live = competitions.find(isLive) ?? null;
@@ -37,48 +57,14 @@ export default async function SwimmerPage({ params }: { params: Promise<{ iuf: s
     .filter((c) => c !== live && (c.endDate ?? c.startDate) >= today && c.status !== "frozen")
     .reverse();
   const past = competitions.filter((c) => c !== live && !upcoming.includes(c));
-  // IUF négatif = nageur étranger sans historique FFN : pas de suivi ni de progression
-  const ffn = !iuf.startsWith("-");
-  const name = `${capitalize(swimmer.firstName)} ${capitalize(swimmer.lastName)}`;
 
   return (
     <main>
-      <PageHeader
-        back={{ href: "/", label: "Accueil" }}
-        tiles={
-          <div className={`grid gap-0.5 ${ffn ? "grid-cols-[1.3fr_1fr_1fr]" : "grid-cols-1"}`}>
-            {ffn && <FollowButton iuf={iuf} gender={swimmer.gender} />}
-            {ffn && (
-              <Link
-                href={`/nageur/${iuf}/progression`}
-                className="flex min-h-12 items-center justify-center bg-ink-raised px-2 text-[15px] font-semibold text-on-ink"
-              >
-                Progression
-              </Link>
-            )}
-            <ShareButton title={name} />
-          </div>
-        }
-      >
-        <h1 className="display-xl mt-1 uppercase">
-          {capitalize(swimmer.firstName)}
-          <br />
-          {capitalize(swimmer.lastName)}
-        </h1>
-        <p className="pb-1 text-[15px] text-on-ink-secondary">
-          {swimmer.birthYear}
-          {swimmer.birthYear && swimmer.club ? " · " : ""}
-          {swimmer.club ? (
-            <Link href={`/club/${encodeURIComponent(swimmer.club.id)}`} className="underline">
-              {swimmer.club.name}
-            </Link>
-          ) : null}
-        </p>
-      </PageHeader>
+      <SwimmerHeader iuf={iuf} swimmer={swimmer} followers={followers} />
 
       {live && (
-        <section className="flex flex-col gap-0.5 pt-0.5">
-          <LiveBand>En compétition · {live.location ?? live.name}</LiveBand>
+        <section>
+          <SectionTitle>En cours</SectionTitle>
           <CompetitionRow
             href={`/nageur/${iuf}/${live.id}`}
             level={live.level}
@@ -87,21 +73,17 @@ export default async function SwimmerPage({ params }: { params: Promise<{ iuf: s
             dates={formatShortRange(live.startDate, live.endDate)}
             striped
           />
+          <LiveStrip>En compétition</LiveStrip>
         </section>
       )}
 
-      <CompetitionList
-        title="À venir"
-        iuf={iuf}
-        items={upcoming}
-        empty="Aucune compétition à venir."
-      />
-      <CompetitionList
-        title="Compétitions"
-        iuf={iuf}
-        items={past}
-        empty="Aucune compétition passée référencée."
-      />
+      {upcoming.length > 0 && (
+        <CompetitionList title="À venir" iuf={iuf} items={upcoming} empty="" />
+      )}
+      {/* Section toujours présente, même vide */}
+      <CompetitionList title="Compétitions" iuf={iuf} items={past} empty="Aucune compétition." />
+
+      {moments.length > 0 && <Moments moments={moments} gender={swimmer.gender} since={since} />}
     </main>
   );
 }
@@ -139,4 +121,118 @@ function CompetitionList({
       )}
     </section>
   );
+}
+
+/** Ligne cliquable vers la carte quand elle existe (course en base), simple ligne sinon */
+function MomentLink({
+  href,
+  className,
+  children,
+}: {
+  href: string | null;
+  className: string;
+  children: ReactNode;
+}) {
+  return href ? (
+    <Link href={href} className={className}>
+      {children}
+    </Link>
+  ) : (
+    <div className={className}>{children}</div>
+  );
+}
+
+const PLACE_BG = ["bg-medal-gold", "bg-medal-silver", "bg-medal-bronze"];
+const KIND_ORDER: Record<string, number> = { podium: 0, final: 1, record: 2 };
+
+/** Podiums d'abord (du meilleur rang), puis finales, puis records ; les plus récents devant */
+function byImportance(a: Moment, b: Moment) {
+  const weight = (m: Moment) =>
+    Math.min(...m.kinds.map((k) => KIND_ORDER[k] ?? 9)) * 10 +
+    (m.kinds.includes("podium") ? (m.race.rank ?? 9) : 0);
+  return weight(a) - weight(b) || b.race.date.localeCompare(a.race.date);
+}
+
+/**
+ * Moments de la saison, en cases : records battus, podiums, finales. Une case de podium prend la
+ * couleur de sa médaille. Le classement est celui du tour LiveFFN : par catégorie quand le tour en
+ * a une (finale « 15 ans et moins », catégories maîtres), toutes catégories sinon. Les courses en
+ * base mènent à leur carte à partager ; les records connus seulement d'Extranat n'en ont pas.
+ */
+function Moments({
+  moments,
+  gender,
+  since,
+}: {
+  moments: Moment[];
+  gender: string | null;
+  since: string;
+}) {
+  return (
+    <section>
+      <SectionTitle aside={`saison ${season(since)}`}>Moments</SectionTitle>
+      <ul className="grid grid-cols-2 gap-0.5">
+        {[...moments].sort(byImportance).map(({ race, kinds, previousBestCs }) => {
+          const podium = kinds.includes("podium") && race.rank ? race.rank : null;
+          return (
+            <li
+              key={race.resultId ?? `${race.poolSize}-${race.stroke}-${race.distance}-${race.date}`}
+              className="flex odd:[&>*]:pl-4"
+            >
+              <MomentLink
+                href={race.resultId ? `/carte/${race.resultId}` : null}
+                className={`flex min-w-0 flex-1 flex-col gap-1 px-3 pt-3 pb-3.5 ${
+                  podium ? `${PLACE_BG[podium - 1]} text-ink` : "bg-tile"
+                }`}
+              >
+                <span className="eyebrow truncate">
+                  {[
+                    podium
+                      ? podium === 1
+                        ? gender === "F"
+                          ? "1re"
+                          : "1er"
+                        : `${podium}e`
+                      : null,
+                    kinds.includes("final") ? race.round : null,
+                    kinds.includes("record") ? "record" : null,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </span>
+                <span className="display-xs truncate uppercase">
+                  {raceLabel({ ...race, isRelay: false })}
+                </span>
+                <span className="flex items-baseline gap-2">
+                  <span className="display-m">{formatTime(race.timeCs)}</span>
+                  {previousBestCs !== null && (
+                    <span
+                      className={`text-xs font-extrabold ${podium ? "text-ink" : "text-better-text"}`}
+                    >
+                      −{formatTime(previousBestCs - race.timeCs)}
+                    </span>
+                  )}
+                </span>
+                <span className={`truncate text-xs ${podium ? "text-ink/80" : "text-text-muted"}`}>
+                  {[
+                    podium ? categoryLabel(race.category) : null,
+                    race.location ?? race.competitionName,
+                    formatIsoDate(race.date),
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </span>
+              </MomentLink>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+/** « 2026-09-01 » → « 2026-2027 » */
+function season(since: string) {
+  const y = Number(since.slice(0, 4));
+  return `${y}-${y + 1}`;
 }

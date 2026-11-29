@@ -85,6 +85,15 @@ export async function listFollowedSwimmers(db: Database, userId: string, today: 
   }));
 }
 
+/** Nombre de comptes qui suivent un nageur */
+export async function countFollowers(db: Database, iuf: string): Promise<number> {
+  const [row] = await db
+    .select({ n: sql<number>`count(*)::int` })
+    .from(follows)
+    .where(eq(follows.swimmerIuf, iuf));
+  return row?.n ?? 0;
+}
+
 /** IUF suivis par au moins un compte (pour la synchro de leur historique) */
 export async function listAllFollowedIufs(db: Database): Promise<string[]> {
   const rows = await db.selectDistinct({ iuf: follows.swimmerIuf }).from(follows);

@@ -205,6 +205,16 @@ export function LiveBand({ children }: { children: ReactNode }) {
   );
 }
 
+/** Bandeau « en direct » étroit, collé sous la ligne qu'il qualifie */
+export function LiveStrip({ children }: { children: ReactNode }) {
+  return (
+    <div className="flex items-center gap-2 bg-live px-4 py-1 text-ink">
+      <span className="live-dot scale-75" role="img" aria-label="En direct" />
+      <span className="eyebrow">{children}</span>
+    </div>
+  );
+}
+
 export function SectionTitle({ children, aside }: { children: ReactNode; aside?: ReactNode }) {
   return (
     <div className="flex items-baseline justify-between gap-3 px-4 pt-5 pb-2.5">

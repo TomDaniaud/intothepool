@@ -49,6 +49,11 @@ interface CardProps {
   swimmer: SwimmerRef;
   /** Niveau de la compétition (couleur du nageur suivi dans la série) */
   level: string;
+  /**
+   * Temps de référence du soulignement : par défaut l'engagement ; pour une finale ou une
+   * demi-finale, le temps du tour qui a qualifié
+   */
+  reference?: { timeCs: number | null; label: string };
 }
 
 export const toEvent = (r: RoundData): RoundEvent & { data: RoundData } => ({
@@ -128,7 +133,7 @@ export function useRoundResults(round: RoundData) {
 }
 
 /** Résultat du nageur dans un tour et accès à sa série (les tours suivants ont leur propre ligne) */
-export function RaceCard({ root, swimmer, level }: CardProps) {
+export function RaceCard({ root, swimmer, level, reference }: CardProps) {
   const results = useRoundResults(root);
   const mine = useMemo(() => findMine(results, swimmer), [results, swimmer]);
   const r = mine?.result;
@@ -140,7 +145,8 @@ export function RaceCard({ root, swimmer, level }: CardProps) {
         : null
     : null;
   const time = r && r.status === "OK" ? r.timeCs : null;
-  const delta = time !== null && root.entryTimeCs !== null ? time - root.entryTimeCs : null;
+  const ref = reference ?? { timeCs: root.entryTimeCs, label: "sur l'engagement" };
+  const delta = time !== null && ref.timeCs !== null ? time - ref.timeCs : null;
   const [open, setOpen] = useState(false);
   return (
     <div className="flex flex-col gap-1.5">
@@ -158,7 +164,7 @@ export function RaceCard({ root, swimmer, level }: CardProps) {
           <span className="text-xs text-text-muted">
             {[
               delta !== null
-                ? `${delta <= 0 ? "−" : "+"}${formatTime(Math.abs(delta))} sur l'engagement`
+                ? `${delta <= 0 ? "−" : "+"}${formatTime(Math.abs(delta))} ${ref.label}`
                 : null,
               mine.leg !== null && mine.legTimeCs !== null
                 ? `relayeur ${mine.leg} en ${formatTime(mine.legTimeCs)}`
@@ -175,13 +181,25 @@ export function RaceCard({ root, swimmer, level }: CardProps) {
           <button
             type="button"
             onClick={() => setOpen(true)}
-            className="flex items-center gap-1 self-start text-[13px] font-bold"
+            className="mt-1 flex min-h-11 w-full items-center justify-between gap-3 bg-tile-soft px-3 text-left"
           >
-            {root.heat !== null ? `Série ${root.heat}` : "La course"}
-            <span className="font-medium text-text-muted">· toutes les séries</span>
+            <span className="flex min-w-0 flex-col">
+              <span className="text-[14px] font-extrabold">
+                {root.heat !== null
+                  ? `Voir la série ${root.heat}`
+                  : root.roundInfo?.kind === "heats" || !root.round
+                    ? "Voir les séries"
+                    : `Voir la ${root.round.charAt(0).toLowerCase()}${root.round.slice(1)}`}
+              </span>
+              <span className="truncate text-xs text-text-muted">
+                {root.heat !== null
+                  ? "Toutes les séries et le classement"
+                  : "Couloirs et classement"}
+              </span>
+            </span>
             <svg
-              width="14"
-              height="14"
+              width="18"
+              height="18"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
@@ -189,6 +207,7 @@ export function RaceCard({ root, swimmer, level }: CardProps) {
               strokeLinecap="round"
               strokeLinejoin="round"
               aria-hidden="true"
+              className="shrink-0"
             >
               <path d="M9 6l6 6-6 6" />
             </svg>
