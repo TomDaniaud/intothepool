@@ -12,7 +12,7 @@ import {
 } from "@/components/race-card";
 import { TimelineRow } from "@/components/timeline-row";
 import { levelStyle } from "@/components/ui";
-import { accord } from "@/lib/format";
+import { accord, categoryLabel } from "@/lib/format";
 
 const STAGE_LABEL: Record<string, string> = {
   final: "Finale",
@@ -81,7 +81,9 @@ export function PotentialRow({
         lineTop={lineTop}
         lineBottom={lineBottom}
         title={[race, resolved.round].filter(Boolean).join(" · ")}
-        detail={[resolved.category, `${qualified} aux ${sourceLabel}`].filter(Boolean).join(" · ")}
+        detail={[categoryLabel(resolved.category), `${qualified} aux ${sourceLabel}`]
+          .filter(Boolean)
+          .join(" · ")}
         body={<RaceCard root={resolved} swimmer={swimmer} level={level} />}
       />
     );

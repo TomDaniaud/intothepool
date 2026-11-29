@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { EventRow } from "@/components/event-row";
 import { Notice } from "@/components/ui";
-import { formatClock, raceLabel } from "@/lib/format";
+import { categoryLabel, formatClock, raceLabel } from "@/lib/format";
 import { getDb } from "@/lib/server";
 import { CompetitionHeader } from "./header";
 import { eventPhase, PhaseBadge } from "./phase";
@@ -77,7 +77,7 @@ export default async function CompetitionPage({ params }: { params: Promise<{ id
         href={`/competition/${id}/epreuve/${e.id}`}
         time={e.startsAt ? formatClock(e.startsAt) : "–"}
         title={raceLabel(e, true)}
-        subtitle={[e.round, e.category].filter(Boolean).join(" · ")}
+        subtitle={[e.round, categoryLabel(e.category)].filter(Boolean).join(" · ")}
         badge={phase ? <PhaseBadge phase={phase} /> : undefined}
         muted={phase === null}
       />,

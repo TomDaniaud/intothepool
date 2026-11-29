@@ -25,7 +25,14 @@ import {
   Tile,
   Tiles,
 } from "@/components/ui";
-import { accord, formatClock, formatShortRange, formatTime, statusLabel } from "@/lib/format";
+import {
+  accord,
+  categoryLabel,
+  formatClock,
+  formatShortRange,
+  formatTime,
+  statusLabel,
+} from "@/lib/format";
 import { getDb, getFfn } from "@/lib/server";
 
 // Engagements en direct : la page est régénérée au plus toutes les 2 minutes (cache CDN)
@@ -211,7 +218,7 @@ function archivedItems(results: SwimmerResult[]): TimelineItem[] {
     title: [raceName(r.distance, r.stroke, r.isRelay, true), r.round].filter(Boolean).join(" · "),
     detail:
       [
-        r.category,
+        categoryLabel(r.category),
         r.relayLeg ? `relayeur ${r.relayLeg}` : null,
         r.points ? `${r.points} pts` : null,
         r.splits.length > 1
@@ -319,7 +326,7 @@ async function loadLive(
         : e.label,
       detail:
         [
-          event?.category ?? null,
+          categoryLabel(event?.category),
           e.heat ? `série ${e.heat}` : null,
           e.lane ? `couloir ${e.lane}` : null,
           e.relayLeg ? `relayeur ${e.relayLeg}` : null,
@@ -339,7 +346,7 @@ async function loadLive(
         state === "next" && event
           ? {
               race: raceName(event.distance, event.stroke, event.isRelay, false),
-              round: [event.round, event.category].filter(Boolean).join(" · "),
+              round: [event.round, categoryLabel(event.category)].filter(Boolean).join(" · "),
               entry: e.entryTimeCs ? formatTime(e.entryTimeCs) : "—",
               lane: e.lane ? `couloir ${e.lane}` : e.heat ? `série ${e.heat}` : "",
               at: startsAt ? formatClock(startsAt).replace(":", "h") : "",
