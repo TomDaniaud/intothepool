@@ -298,17 +298,17 @@ export type BadgeTone = "live" | "published" | "soon" | "done" | "partial";
 
 export function StatusBadge({ tone, children }: { tone: BadgeTone; children: ReactNode }) {
   const styles: Record<BadgeTone, string> = {
-    live: "bg-live text-ink",
-    published: "bg-ink text-on-ink",
+    live: "bg-signal-live text-on-ink [--live-dot-color:var(--color-on-ink)]",
+    published: "bg-signal-published text-on-ink",
     soon: "bg-tile-strong text-text-secondary",
     done: "bg-tile-strong text-ink",
     partial: "bg-level-int text-on-level-int",
   };
   return (
     <span
-      className={`eyebrow inline-flex shrink-0 items-center gap-1.5 px-1.5 py-[3px] ${styles[tone]}`}
+      className={`inline-flex shrink-0 items-center gap-1 px-1 py-px text-[10px] font-extrabold uppercase tracking-wider ${styles[tone]}`}
     >
-      {tone === "live" && <span className="live-dot size-2" aria-hidden="true" />}
+      {tone === "live" && <span className="live-dot size-1.5" aria-hidden="true" />}
       {children}
     </span>
   );
@@ -334,16 +334,16 @@ export function CompetitionTile({
   const s = levelStyle(level);
   return (
     <Link href={href} className={`flex min-h-[150px] flex-col bg-tile ${s.shadowTop}`}>
-      <span className="flex items-start justify-between gap-2 px-3.5 pt-3.5">
-        <span className="eyebrow text-text-secondary">
-          {s.label}
-          {pool ? ` · ${pool} m` : ""}
-        </span>
-        {badge ? <StatusBadge tone={badge.tone}>{badge.label}</StatusBadge> : null}
+      <span className="eyebrow px-3.5 pt-3.5 text-text-secondary">
+        {s.label}
+        {pool ? ` · ${pool} m` : ""}
       </span>
       <span className="display-s px-3.5 pt-1.5 uppercase">{title}</span>
       <span className="px-3.5 pt-1 text-[13px] leading-snug text-text-secondary">{subtitle}</span>
-      <span className="mt-auto px-3.5 pt-2.5 pb-3 font-display text-lg font-bold">{dates}</span>
+      <span className="mt-auto flex items-center justify-between gap-2 px-3.5 pt-2.5 pb-3">
+        <span className="font-display text-lg font-bold">{dates}</span>
+        {badge ? <StatusBadge tone={badge.tone}>{badge.label}</StatusBadge> : null}
+      </span>
     </Link>
   );
 }

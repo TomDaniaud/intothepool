@@ -44,6 +44,9 @@
   --color-level-int-tint: #fff4cc;
 
   --color-danger: #b42318;
+  /* Sigles d'état : en direct (rouge) et engagés publiés (vert), texte blanc dessus */
+  --color-signal-live: #d92d20;
+  --color-signal-published: #12805c;
   /* Soulignement d'un résultat : plus rapide (vert) ou plus lent (rouge) que l'engagement */
   --color-better: #a8e6bd;
   --color-worse: #f4b0a0;
@@ -146,7 +149,7 @@
     position: absolute;
     inset: 0;
     border-radius: 50%;
-    background: var(--color-ink);
+    background: var(--live-dot-color, var(--color-ink));
   }
   &::before {
     animation: itp-live 1.6s ease-out infinite;
