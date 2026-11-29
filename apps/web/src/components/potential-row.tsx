@@ -84,12 +84,16 @@ export function PotentialRow({
         detail={[categoryLabel(resolved.category), `${qualified} aux ${sourceLabel}`]
           .filter(Boolean)
           .join(" · ")}
-        // La finale n'a pas d'engagement propre : celui de l'épreuve (séries) sert de référence
+        // Une finale se compare au temps du tour qui l'a qualifiée, pas à l'engagement
         body={
           <RaceCard
-            root={{ ...resolved, entryTimeCs: resolved.entryTimeCs ?? source.entryTimeCs }}
+            root={resolved}
             swimmer={swimmer}
             level={level}
+            reference={{
+              timeCs: mine?.result.status === "OK" ? mine.result.timeCs : null,
+              label: referenceLabel(source),
+            }}
           />
         }
       />
@@ -120,4 +124,14 @@ export function PotentialRow({
       }
     />
   );
+}
+
+/** « sur les séries », « sur la demi-finale »… : le tour dont le temps sert de référence */
+function referenceLabel(source: RoundData): string {
+  const kind = source.roundInfo?.kind;
+  if (kind === "heats" || kind === "slow_heats") return "sur les séries";
+  if (kind === "semi_final") return "sur la demi-finale";
+  if (kind === "quarter_final") return "sur le quart de finale";
+  if (kind === "swim_off") return "sur le barrage";
+  return "sur le tour précédent";
 }

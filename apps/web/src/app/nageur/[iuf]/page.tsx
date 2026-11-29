@@ -13,8 +13,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
-import { Chevron, CompetitionRow, LiveStrip, SectionTitle } from "@/components/ui";
-import { formatIsoDate, formatShortRange, formatTime, raceLabel } from "@/lib/format";
+import { CompetitionRow, LiveStrip, SectionTitle } from "@/components/ui";
+import {
+  categoryLabel,
+  formatIsoDate,
+  formatShortRange,
+  formatTime,
+  raceLabel,
+} from "@/lib/format";
 import { getDb } from "@/lib/server";
 import { SwimmerHeader } from "./swimmer-header";
 
@@ -71,18 +77,11 @@ export default async function SwimmerPage({ params }: { params: Promise<{ iuf: s
         </section>
       )}
 
-      <CompetitionList
-        title="À venir"
-        iuf={iuf}
-        items={upcoming}
-        empty="Aucune compétition à venir."
-      />
-      <CompetitionList
-        title="Compétitions"
-        iuf={iuf}
-        items={past}
-        empty="Aucune compétition passée référencée."
-      />
+      {upcoming.length > 0 && (
+        <CompetitionList title="À venir" iuf={iuf} items={upcoming} empty="" />
+      )}
+      {/* Section toujours présente, même vide */}
+      <CompetitionList title="Compétitions" iuf={iuf} items={past} empty="Aucune compétition." />
 
       {moments.length > 0 && <Moments moments={moments} gender={swimmer.gender} since={since} />}
     </main>
@@ -143,9 +142,22 @@ function MomentLink({
   );
 }
 
+const PLACE_BG = ["bg-medal-gold", "bg-medal-silver", "bg-medal-bronze"];
+const KIND_ORDER: Record<string, number> = { podium: 0, final: 1, record: 2 };
+
+/** Podiums d'abord (du meilleur rang), puis finales, puis records ; les plus récents devant */
+function byImportance(a: Moment, b: Moment) {
+  const weight = (m: Moment) =>
+    Math.min(...m.kinds.map((k) => KIND_ORDER[k] ?? 9)) * 10 +
+    (m.kinds.includes("podium") ? (m.race.rank ?? 9) : 0);
+  return weight(a) - weight(b) || b.race.date.localeCompare(a.race.date);
+}
+
 /**
- * Moments de la saison : records battus, podiums, finales. Ceux d'une course en base mènent à
- * leur carte à partager ; les records connus seulement d'Extranat n'ont pas de carte.
+ * Moments de la saison, en cases : records battus, podiums, finales. Une case de podium prend la
+ * couleur de sa médaille. Le classement est celui du tour LiveFFN : par catégorie quand le tour en
+ * a une (finale « 15 ans et moins », catégories maîtres), toutes catégories sinon. Les courses en
+ * base mènent à leur carte à partager ; les records connus seulement d'Extranat n'en ont pas.
  */
 function Moments({
   moments,
@@ -156,101 +168,67 @@ function Moments({
   gender: string | null;
   since: string;
 }) {
-  const months = groupByMonth(moments);
   return (
     <section>
       <SectionTitle aside={`saison ${season(since)}`}>Moments</SectionTitle>
-      {months.map(({ label, items }) => (
-        <div key={label}>
-          <div className="bg-tile-soft px-4 pt-2.5 pb-2">
-            <span className="label-band">{label}</span>
-          </div>
-          <ul className="flex flex-col">
-            {items.map(({ race, kinds, previousBestCs }) => (
-              <li
-                key={
-                  race.resultId ?? `${race.poolSize}-${race.stroke}-${race.distance}-${race.date}`
-                }
+      <ul className="grid grid-cols-2 gap-0.5">
+        {[...moments].sort(byImportance).map(({ race, kinds, previousBestCs }) => {
+          const podium = kinds.includes("podium") && race.rank ? race.rank : null;
+          return (
+            <li
+              key={race.resultId ?? `${race.poolSize}-${race.stroke}-${race.distance}-${race.date}`}
+              className="flex odd:[&>*]:pl-4"
+            >
+              <MomentLink
+                href={race.resultId ? `/carte/${race.resultId}` : null}
+                className={`flex min-w-0 flex-1 flex-col gap-1 px-3 pt-3 pb-3.5 ${
+                  podium ? `${PLACE_BG[podium - 1]} text-ink` : "bg-tile"
+                }`}
               >
-                <MomentLink
-                  href={race.resultId ? `/carte/${race.resultId}` : null}
-                  className="grid grid-cols-[minmax(0,1fr)_auto_24px] items-center gap-3 border-b border-line py-3 pr-3 pl-4"
-                >
-                  <span className="flex min-w-0 flex-col gap-1">
-                    <span className="flex flex-wrap gap-1">
-                      {kinds.includes("record") && (
-                        <span className="eyebrow rounded bg-medal-gold px-1.5 py-0.5 text-ink">
-                          Record
-                        </span>
-                      )}
-                      {kinds.includes("podium") && race.rank && (
-                        <span
-                          className={`eyebrow rounded px-1.5 py-0.5 text-ink ${
-                            race.rank === 1
-                              ? "bg-medal-gold"
-                              : race.rank === 2
-                                ? "bg-medal-silver"
-                                : "bg-medal-bronze"
-                          }`}
-                        >
-                          {race.rank === 1 ? (gender === "F" ? "1re" : "1er") : `${race.rank}e`}
-                        </span>
-                      )}
-                      {kinds.includes("final") && (
-                        <span className="eyebrow rounded bg-tile-strong px-1.5 py-0.5 text-ink">
-                          {race.round}
-                        </span>
-                      )}
+                <span className="eyebrow truncate">
+                  {[
+                    podium
+                      ? podium === 1
+                        ? gender === "F"
+                          ? "1re"
+                          : "1er"
+                        : `${podium}e`
+                      : null,
+                    kinds.includes("final") ? race.round : null,
+                    kinds.includes("record") ? "record" : null,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </span>
+                <span className="display-xs truncate uppercase">
+                  {raceLabel({ ...race, isRelay: false })}
+                </span>
+                <span className="flex items-baseline gap-2">
+                  <span className="display-m">{formatTime(race.timeCs)}</span>
+                  {previousBestCs !== null && (
+                    <span
+                      className={`text-xs font-extrabold ${podium ? "text-ink" : "text-better-text"}`}
+                    >
+                      −{formatTime(previousBestCs - race.timeCs)}
                     </span>
-                    <span className="display-xs truncate uppercase">
-                      {raceLabel({ ...race, isRelay: false })}
-                    </span>
-                    <span className="truncate text-[13px] text-text-muted">
-                      {[
-                        race.location ?? race.competitionName,
-                        race.poolSize ? `${race.poolSize} m` : null,
-                        formatIsoDate(race.date),
-                      ]
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </span>
-                  </span>
-                  <span className="flex flex-col items-end">
-                    <span className="display-s">{formatTime(race.timeCs)}</span>
-                    {previousBestCs !== null && (
-                      <span className="text-xs font-bold text-better-text">
-                        −{formatTime(previousBestCs - race.timeCs)}
-                      </span>
-                    )}
-                  </span>
-                  {race.resultId ? <Chevron /> : <span />}
-                </MomentLink>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ))}
+                  )}
+                </span>
+                <span className={`truncate text-xs ${podium ? "text-ink/80" : "text-text-muted"}`}>
+                  {[
+                    podium ? categoryLabel(race.category) : null,
+                    race.location ?? race.competitionName,
+                    formatIsoDate(race.date),
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </span>
+              </MomentLink>
+            </li>
+          );
+        })}
+      </ul>
     </section>
   );
-}
-
-const monthFormat = new Intl.DateTimeFormat("fr-FR", {
-  month: "long",
-  year: "numeric",
-  timeZone: "UTC",
-});
-
-/** Moments regroupés par mois, dans l'ordre reçu (du plus récent au plus ancien) */
-function groupByMonth(moments: Moment[]) {
-  const groups: Array<{ label: string; items: Moment[] }> = [];
-  for (const m of moments) {
-    const raw = monthFormat.format(new Date(`${m.race.date.slice(0, 7)}-01T00:00:00Z`));
-    const label = raw.charAt(0).toUpperCase() + raw.slice(1);
-    const last = groups.at(-1);
-    if (last?.label === label) last.items.push(m);
-    else groups.push({ label, items: [m] });
-  }
-  return groups;
 }
 
 /** « 2026-09-01 » → « 2026-2027 » */

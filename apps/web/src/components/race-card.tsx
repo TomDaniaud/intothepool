@@ -49,6 +49,11 @@ interface CardProps {
   swimmer: SwimmerRef;
   /** Niveau de la compétition (couleur du nageur suivi dans la série) */
   level: string;
+  /**
+   * Temps de référence du soulignement : par défaut l'engagement ; pour une finale ou une
+   * demi-finale, le temps du tour qui a qualifié
+   */
+  reference?: { timeCs: number | null; label: string };
 }
 
 export const toEvent = (r: RoundData): RoundEvent & { data: RoundData } => ({
@@ -128,7 +133,7 @@ export function useRoundResults(round: RoundData) {
 }
 
 /** Résultat du nageur dans un tour et accès à sa série (les tours suivants ont leur propre ligne) */
-export function RaceCard({ root, swimmer, level }: CardProps) {
+export function RaceCard({ root, swimmer, level, reference }: CardProps) {
   const results = useRoundResults(root);
   const mine = useMemo(() => findMine(results, swimmer), [results, swimmer]);
   const r = mine?.result;
@@ -140,7 +145,8 @@ export function RaceCard({ root, swimmer, level }: CardProps) {
         : null
     : null;
   const time = r && r.status === "OK" ? r.timeCs : null;
-  const delta = time !== null && root.entryTimeCs !== null ? time - root.entryTimeCs : null;
+  const ref = reference ?? { timeCs: root.entryTimeCs, label: "sur l'engagement" };
+  const delta = time !== null && ref.timeCs !== null ? time - ref.timeCs : null;
   const [open, setOpen] = useState(false);
   return (
     <div className="flex flex-col gap-1.5">
@@ -158,7 +164,7 @@ export function RaceCard({ root, swimmer, level }: CardProps) {
           <span className="text-xs text-text-muted">
             {[
               delta !== null
-                ? `${delta <= 0 ? "−" : "+"}${formatTime(Math.abs(delta))} sur l'engagement`
+                ? `${delta <= 0 ? "−" : "+"}${formatTime(Math.abs(delta))} ${ref.label}`
                 : null,
               mine.leg !== null && mine.legTimeCs !== null
                 ? `relayeur ${mine.leg} en ${formatTime(mine.legTimeCs)}`

@@ -9,7 +9,7 @@ import {
   todayInParis,
 } from "@intothepool/core";
 import { isFfnError, liveffnUrls, type SwimmerEntry } from "@intothepool/ffn";
-import { potentialRounds, sameRaceSameDay } from "@intothepool/ffn/pure";
+import { parseRound, potentialRounds, sameRaceSameDay } from "@intothepool/ffn/pure";
 import type { Metadata } from "next";
 import { unstable_cache } from "next/cache";
 import Link from "next/link";
@@ -288,7 +288,7 @@ function archivedItems(results: SwimmerResult[], entries: ArchivedEntry[]): Time
       ]
         .filter(Boolean)
         .join(" · ") || undefined,
-    result: { big: shownTime(r), small: rankLine(r), tone: archivedTone(r, entries) },
+    result: { big: shownTime(r), small: rankLine(r), tone: archivedTone(r, entries, results) },
     note: shareable(r) ? (
       <Link
         href={`/carte/${r.resultId}`}
@@ -305,9 +305,35 @@ function archivedItems(results: SwimmerResult[], entries: ArchivedEntry[]): Time
 const shareable = (r: SwimmerResult) =>
   !r.isRelay && r.status === "OK" && !r.horsConcours && r.timeCs !== null;
 
+/**
+ * Pour une finale (ou demi-finale), le temps du tour qui l'a qualifiée : le dernier tour de la
+ * même course nagé plus tôt le même jour. Null pour des séries.
+ */
+function qualifyingTime(r: SwimmerResult, all: SwimmerResult[]): number | null {
+  const stage = parseRound(r.round)?.stage ?? 1;
+  if (stage <= 1 || !r.startsAt) return null;
+  const day = r.startsAt.toISOString().slice(0, 10);
+  const before = all
+    .filter(
+      (o) =>
+        o !== r &&
+        o.distance === r.distance &&
+        o.stroke === r.stroke &&
+        !o.isRelay &&
+        o.status === "OK" &&
+        o.timeCs !== null &&
+        o.startsAt !== null &&
+        o.startsAt < (r.startsAt as Date) &&
+        o.startsAt.toISOString().slice(0, 10) === day,
+    )
+    .sort((a, b) => (b.startsAt?.getTime() ?? 0) - (a.startsAt?.getTime() ?? 0));
+  return before[0]?.timeCs ?? null;
+}
+
 /** Vert plus rapide que l'engagement, rouge plus lent (un relais n'a pas d'engagement individuel) */
-function archivedTone(r: SwimmerResult, entries: ArchivedEntry[]) {
-  const entry = r.isRelay || r.status !== "OK" ? null : entryFor(r, entries);
+function archivedTone(r: SwimmerResult, entries: ArchivedEntry[], all: SwimmerResult[]) {
+  const entry =
+    r.isRelay || r.status !== "OK" ? null : (qualifyingTime(r, all) ?? entryFor(r, entries));
   if (entry === null || r.timeCs === null) return "neutral" as const;
   return r.timeCs <= entry ? ("better" as const) : ("worse" as const);
 }
