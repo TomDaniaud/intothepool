@@ -14,7 +14,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PotentialRow } from "@/components/potential-row";
 import { RaceCard, type RoundData, type SwimmerRef } from "@/components/race-card";
-import { Timeline, type TimelineItem, waitLabel } from "@/components/timeline";
+import { sessionStarts, Timeline, type TimelineItem, waitLabel } from "@/components/timeline";
 import {
   Chevron,
   LevelChip,
@@ -57,7 +57,12 @@ export default async function SwimmerCompetitionPage({ params }: { params: Param
   ]);
   if (!swimmer || !competition) notFound();
 
-  const results = await getSwimmerResults(db, iuf, competitionId);
+  const [results, programme] = await Promise.all([
+    getSwimmerResults(db, iuf, competitionId),
+    getCompetitionEvents(db, competitionId).catch(() => []),
+  ]);
+  // Heures d'ouverture des demi-journées, d'après tout le programme de la compétition
+  const starts = sessionStarts(programme.map((e) => e.startsAt));
   const level = levelStyle(competition.level);
   const swimmerRef: SwimmerRef = {
     iuf,
@@ -131,7 +136,7 @@ export default async function SwimmerCompetitionPage({ params }: { params: Param
 
       <div className="pt-0.5">
         {results.length > 0 ? (
-          <Timeline items={archivedItems(results)} level={level} />
+          <Timeline items={archivedItems(results)} level={level} starts={starts} />
         ) : competition.status === "frozen" ? (
           <Notice>Aucun résultat enregistré pour ce nageur sur cette compétition.</Notice>
         ) : live && !live.ok ? (
@@ -139,7 +144,7 @@ export default async function SwimmerCompetitionPage({ params }: { params: Param
         ) : live && live.items.length === 0 ? (
           <Notice>Aucun engagement publié pour l'instant.</Notice>
         ) : live ? (
-          <Timeline items={live.items} level={level} />
+          <Timeline items={live.items} level={level} starts={starts} />
         ) : null}
       </div>
 
