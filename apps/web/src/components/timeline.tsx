@@ -89,26 +89,17 @@ export function Timeline({
   const segment = (a: TimelineItem | undefined, b: TimelineItem | undefined) =>
     a && b && a.state === "done" && b.state !== "later" ? INK : GREY;
 
-  const rows: ReactNode[] = [];
+  // Une journée par bloc repliable : seule celle d'aujourd'hui est ouverte (la première si la
+  // compétition n'a pas commencé ou est finie)
+  const groups: Array<{ day: string; half: string; rows: ReactNode[] }> = [];
+  let rows: ReactNode[] = [];
   let previous: TimelineItem | undefined;
   items.forEach((item, index) => {
     const here = slot(item.startsAt);
     const before = previous ? slot(previous.startsAt) : null;
     if (!before || before.day !== here.day) {
-      // Bandeau de journée : le trait de la frise le traverse, le libellé démarre à sa droite
-      rows.push(
-        <div
-          key={`day-${item.key}`}
-          className="relative flex items-baseline justify-between gap-3 bg-tile-soft pt-2.5 pr-4 pb-2 pl-[102px]"
-        >
-          <span className="label-band">{here.day}</span>
-          <span className="text-xs font-bold text-text-secondary">
-            {starts[`${here.day}|${here.half}`]
-              ? `${here.half === "Matin" ? "Ouverture" : "Reprise"} ${starts[`${here.day}|${here.half}`]}`
-              : here.half}
-          </span>
-        </div>,
-      );
+      rows = [];
+      groups.push({ day: here.day, half: here.half, rows });
     } else if (before.half !== here.half) {
       // Changement de demi-journée : une ligne fine dans la colonne de contenu, le trait passe dessous
       rows.push(
@@ -177,7 +168,43 @@ export function Timeline({
     );
     previous = item;
   });
-  return <div className="flex flex-col">{rows}</div>;
+  const todayLabel = slot(now).day;
+  const openDay = groups.some((g) => g.day === todayLabel) ? todayLabel : groups[0]?.day;
+  return (
+    <div className="flex flex-col">
+      {groups.map((g) => {
+        const opening = starts[`${g.day}|${g.half}`];
+        return (
+          <details key={g.day} open={g.day === openDay} className="group/day">
+            {/* Bandeau de journée : le trait de la frise le traverse, le libellé démarre à sa droite */}
+            <summary className="relative flex cursor-pointer list-none items-baseline justify-between gap-3 bg-tile-soft pt-2.5 pr-4 pb-2 pl-[102px] [&::-webkit-details-marker]:hidden">
+              <span className="flex items-center gap-1.5">
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                  className="absolute left-[75px] transition-transform group-open/day:rotate-90"
+                >
+                  <path d="M9 6l6 6-6 6" />
+                </svg>
+                <span className="label-band">{g.day}</span>
+              </span>
+              <span className="text-xs font-bold text-text-secondary">
+                {opening ? `${g.half === "Matin" ? "Ouverture" : "Reprise"} ${opening}` : g.half}
+              </span>
+            </summary>
+            <div className="flex flex-col">{g.rows}</div>
+          </details>
+        );
+      })}
+    </div>
+  );
 }
 
 /** « dans 6 h 17 », « dans 23 min » */

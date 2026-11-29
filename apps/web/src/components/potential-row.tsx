@@ -84,7 +84,14 @@ export function PotentialRow({
         detail={[categoryLabel(resolved.category), `${qualified} aux ${sourceLabel}`]
           .filter(Boolean)
           .join(" · ")}
-        body={<RaceCard root={resolved} swimmer={swimmer} level={level} />}
+        // La finale n'a pas d'engagement propre : celui de l'épreuve (séries) sert de référence
+        body={
+          <RaceCard
+            root={{ ...resolved, entryTimeCs: resolved.entryTimeCs ?? source.entryTimeCs }}
+            swimmer={swimmer}
+            level={level}
+          />
+        }
       />
     );
   }

@@ -53,8 +53,6 @@ export async function listFollowedSwimmers(db: Database, userId: string, today: 
       firstName: swimmers.firstName,
       birthYear: swimmers.birthYear,
       clubName: structures.name,
-      /** Nombre de comptes qui suivent ce nageur (le compte courant compris) */
-      followerCount: sql<number>`(select count(*)::int from ${follows} as f where f.swimmer_iuf = ${swimmers.iuf})`,
     })
     .from(follows)
     .innerJoin(swimmers, eq(swimmers.iuf, follows.swimmerIuf))
@@ -85,6 +83,15 @@ export async function listFollowedSwimmers(db: Database, userId: string, today: 
     ...r,
     nextCompetition: upcoming.find((u) => u.iuf === r.iuf) ?? null,
   }));
+}
+
+/** Nombre de comptes qui suivent un nageur */
+export async function countFollowers(db: Database, iuf: string): Promise<number> {
+  const [row] = await db
+    .select({ n: sql<number>`count(*)::int` })
+    .from(follows)
+    .where(eq(follows.swimmerIuf, iuf));
+  return row?.n ?? 0;
 }
 
 /** IUF suivis par au moins un compte (pour la synchro de leur historique) */

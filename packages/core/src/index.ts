@@ -63,6 +63,7 @@ export {
   sameRaceSameDay,
 } from "./events";
 export {
+  countFollowers,
   FollowLimitError,
   followSwimmer,
   isFollowing,

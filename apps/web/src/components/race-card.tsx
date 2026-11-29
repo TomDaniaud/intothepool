@@ -175,13 +175,25 @@ export function RaceCard({ root, swimmer, level }: CardProps) {
           <button
             type="button"
             onClick={() => setOpen(true)}
-            className="flex items-center gap-1 self-start text-[13px] font-bold"
+            className="mt-1 flex min-h-11 w-full items-center justify-between gap-3 bg-tile-soft px-3 text-left"
           >
-            {root.heat !== null ? `Série ${root.heat}` : "La course"}
-            <span className="font-medium text-text-muted">· toutes les séries</span>
+            <span className="flex min-w-0 flex-col">
+              <span className="text-[14px] font-extrabold">
+                {root.heat !== null
+                  ? `Voir la série ${root.heat}`
+                  : root.roundInfo?.kind === "heats" || !root.round
+                    ? "Voir les séries"
+                    : `Voir la ${root.round.charAt(0).toLowerCase()}${root.round.slice(1)}`}
+              </span>
+              <span className="truncate text-xs text-text-muted">
+                {root.heat !== null
+                  ? "Toutes les séries et le classement"
+                  : "Couloirs et classement"}
+              </span>
+            </span>
             <svg
-              width="14"
-              height="14"
+              width="18"
+              height="18"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
@@ -189,6 +201,7 @@ export function RaceCard({ root, swimmer, level }: CardProps) {
               strokeLinecap="round"
               strokeLinejoin="round"
               aria-hidden="true"
+              className="shrink-0"
             >
               <path d="M9 6l6 6-6 6" />
             </svg>
