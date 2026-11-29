@@ -299,9 +299,9 @@ export type BadgeTone = "live" | "published" | "soon" | "done" | "partial";
 export function StatusBadge({ tone, children }: { tone: BadgeTone; children: ReactNode }) {
   const styles: Record<BadgeTone, string> = {
     live: "bg-signal-live text-on-ink [--live-dot-color:var(--color-on-ink)]",
-    published: "bg-signal-published text-on-ink",
-    soon: "bg-tile-strong text-text-secondary",
-    done: "bg-tile-strong text-ink",
+    published: "bg-signal-soon text-on-ink",
+    soon: "bg-signal-soon-tint text-signal-soon",
+    done: "bg-signal-done text-on-ink",
     partial: "bg-level-int text-on-level-int",
   };
   return (

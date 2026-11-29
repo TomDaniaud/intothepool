@@ -44,9 +44,11 @@
   --color-level-int-tint: #fff4cc;
 
   --color-danger: #b42318;
-  /* Sigles d'état : en direct (rouge) et engagés publiés (vert), texte blanc dessus */
-  --color-signal-live: #d92d20;
-  --color-signal-published: #12805c;
+  /* Sigles d'état (texte blanc dessus, 5:1 au moins) : en cours vert, à venir bleu, fini orange */
+  --color-signal-live: #12805c;
+  --color-signal-soon: #1d4ed8;
+  --color-signal-soon-tint: #dbe5fb;
+  --color-signal-done: #c2410c;
   /* Soulignement d'un résultat : plus rapide (vert) ou plus lent (rouge) que l'engagement */
   --color-better: #a8e6bd;
   --color-worse: #f4b0a0;
