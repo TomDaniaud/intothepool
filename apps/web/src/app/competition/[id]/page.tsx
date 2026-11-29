@@ -74,12 +74,19 @@ export default async function CompetitionPage({ params }: { params: Promise<{ id
     rows.push(
       <EventRow
         key={e.id}
-        href={`/competition/${id}/epreuve/${e.id}`}
         time={e.startsAt ? formatClock(e.startsAt) : "–"}
         title={raceLabel(e, true)}
         subtitle={[e.round, categoryLabel(e.category)].filter(Boolean).join(" · ")}
         badge={phase ? <PhaseBadge phase={phase} /> : undefined}
         muted={phase === null}
+        event={{
+          id: e.id,
+          swum: phase !== null,
+          heatsPublished: e.heatsPublished,
+          gender: e.gender,
+          isRelay: e.isRelay,
+          level: competition.level,
+        }}
       />,
     );
     previous = here;

@@ -1,35 +1,65 @@
-import Link from "next/link";
-import type { ReactNode } from "react";
+"use client";
 
-/** Une épreuve du programme d'une compétition, vers sa page (toutes les séries) */
+import { type ReactNode, useState } from "react";
+import { EventView } from "@/components/event-view";
+import { Sheet } from "@/components/sheet";
+
+/** Une épreuve du programme ; un toucher l'ouvre en plein écran (toutes les séries) */
 export function EventRow({
-  href,
   time,
   title,
   subtitle,
   badge,
   muted,
+  event,
 }: {
-  href: string;
   time: string;
   title: string;
   subtitle: string;
   badge?: ReactNode;
   muted: boolean;
+  event: {
+    id: string;
+    swum: boolean;
+    heatsPublished: boolean;
+    gender: string;
+    isRelay: boolean;
+    level: string;
+  };
 }) {
+  const [open, setOpen] = useState(false);
   return (
-    <Link
-      href={href}
-      className="grid grid-cols-[56px_minmax(0,1fr)_auto] items-center gap-x-3 border-b border-line py-3 pr-4 pl-1.5"
-    >
-      <span className={`display-xs text-right ${muted ? "text-text-secondary" : "text-ink"}`}>
-        {time}
-      </span>
-      <span className="flex min-w-0 flex-col gap-0.5">
-        <span className="display-xs uppercase">{title}</span>
-        <span className="truncate text-[13px] text-text-muted">{subtitle}</span>
-      </span>
-      {badge ?? <span />}
-    </Link>
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="grid w-full grid-cols-[56px_minmax(0,1fr)_auto] items-center gap-x-3 border-b border-line py-3 pr-4 pl-1.5 text-left"
+      >
+        <span className={`display-xs text-right ${muted ? "text-text-secondary" : "text-ink"}`}>
+          {time}
+        </span>
+        <span className="flex min-w-0 flex-col gap-0.5">
+          <span className="display-xs uppercase">{title}</span>
+          <span className="truncate text-[13px] text-text-muted">{subtitle}</span>
+        </span>
+        {badge ?? <span />}
+      </button>
+      <Sheet
+        open={open}
+        onClose={() => setOpen(false)}
+        title={title}
+        subtitle={[subtitle, time].filter(Boolean).join(" · ")}
+        aside={badge}
+      >
+        <EventView
+          eventId={event.id}
+          swum={event.swum}
+          heatsPublished={event.heatsPublished}
+          gender={event.gender}
+          isRelay={event.isRelay}
+          level={event.level}
+        />
+      </Sheet>
+    </>
   );
 }
