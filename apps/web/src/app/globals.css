@@ -56,6 +56,9 @@
   /* Soulignement d'un résultat : plus rapide (vert) ou plus lent (rouge) que l'engagement */
   --color-better: #a8e6bd;
   --color-worse: #f4b0a0;
+  /* Écart écrit (texte sur fond clair, 4.5:1 au moins) */
+  --color-better-text: #12805c;
+  --color-worse-text: #b42318;
 
   --font-display: var(--font-barlow-condensed), "Arial Narrow", system-ui, sans-serif;
   --font-body: var(--font-barlow), system-ui, -apple-system, sans-serif;
