@@ -1,4 +1,5 @@
 import { type CompetitionPhase, listUpcomingCompetitions, todayInParis } from "@intothepool/core";
+import { FollowedLive } from "@/components/followed-live";
 import { SwimmerSearch } from "@/components/swimmer-search";
 import { CompetitionTile, SectionTitle } from "@/components/ui";
 import { formatShortRange } from "@/lib/format";
@@ -36,6 +37,8 @@ export default async function Home() {
         </h1>
         <SwimmerSearch />
       </header>
+
+      <FollowedLive today={todayInParis()} />
 
       {competitions.length > 0 && (
         <section>
