@@ -3,6 +3,7 @@ import {
   followSwimmer,
   getSwimmer,
   isFollowing,
+  setFollowMuted,
   unfollowSwimmer,
 } from "@intothepool/core";
 import { getCurrentUser } from "@/lib/auth/server";
@@ -57,4 +58,16 @@ export async function DELETE(_request: Request, context: Context) {
   if ("error" in r) return r.error;
   await unfollowSwimmer(getDb(), r.user.id, r.iuf);
   return Response.json({ following: false }, { headers: noStore });
+}
+
+/** Coupe ou réactive les notifications d'un nageur suivi : `{ muted: boolean }` */
+export async function PATCH(request: Request, context: Context) {
+  const r = await resolve(context);
+  if ("error" in r) return r.error;
+  const body = (await request.json().catch(() => null)) as { muted?: unknown } | null;
+  if (typeof body?.muted !== "boolean")
+    return Response.json({ error: "invalid" }, { status: 400, headers: noStore });
+  if (!(await setFollowMuted(getDb(), r.user.id, r.iuf, body.muted)))
+    return Response.json({ error: "not_following" }, { status: 404, headers: noStore });
+  return Response.json({ muted: body.muted }, { headers: noStore });
 }

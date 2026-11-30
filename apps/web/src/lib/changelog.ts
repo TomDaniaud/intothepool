@@ -19,6 +19,18 @@ export type ChangelogEntry = {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: "2026-11-30",
+    title: "Vos notifications, à votre main",
+    changes: [
+      "Une page Notifications dans le compte réunit tout : l'activation sur l'appareil, vos propres courses et les nageurs que vous suivez.",
+      "Nageur ? Vos courses ont leurs propres réglages, à part de ceux des nageurs suivis.",
+      "Vous suivez beaucoup de monde ? Coupez les notifications d'un nageur sans arrêter de le suivre.",
+      "Dans Mes nageurs, le bouton ⋯ de chaque nageur permet de couper ses notifications ou de le déplacer dans la liste.",
+      "Vos premiers nageurs s'affichent sur l'accueil, au-dessus des compétitions.",
+      "La page Compte s'organise en sections claires, et le guide d'installation s'y rouvre à tout moment.",
+    ],
+  },
+  {
+    date: "2026-11-30",
     title: "Une fiche nageur plus claire",
     changes: [
       "La fiche nageur s'organise en trois aperçus : Compétitions, Moments et Progression. Chaque titre ouvre la page complète.",

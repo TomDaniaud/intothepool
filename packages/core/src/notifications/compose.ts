@@ -4,7 +4,12 @@
  * compétition → un seul message). Fonctions pures.
  */
 import type { PushMessage } from "../push";
-import { allowedAt, type NotificationType } from "./types";
+import {
+  allowedAt,
+  type NotificationPrefs,
+  type NotificationType,
+  notificationEnabled,
+} from "./types";
 
 export interface Candidate {
   type: NotificationType;
@@ -40,20 +45,21 @@ export interface Outgoing {
 }
 
 /**
- * Messages à envoyer : un compte ne reçoit que les types qu'il a gardés, et pendant les heures
+ * Messages à envoyer : un compte ne reçoit que les types qu'il a gardés (pour sa propre fiche
+ * ou pour ses nageurs suivis), et pendant les heures
  * calmes seulement les résultats. Les clés non retenues ne sont pas réservées : l'événement
  * pourra partir au passage suivant (ex. le programme publié la nuit part le matin).
  */
 export function composeMessages(
   candidates: Candidate[],
-  settings: Map<string, Record<NotificationType, boolean>>,
+  settings: Map<string, NotificationPrefs>,
   parisHour: number,
 ): Outgoing[] {
   const byUser = new Map<string, Map<string, Candidate[]>>();
   for (const c of candidates) {
     if (!allowedAt(c.type, parisHour)) continue;
     for (const userId of c.users) {
-      if (!settings.get(userId)?.[c.type]) continue;
+      if (!notificationEnabled(settings.get(userId), c.iuf, c.type)) continue;
       const groups = byUser.get(userId) ?? new Map<string, Candidate[]>();
       const groupKey = c.group ? `${c.type}|${c.group.key}` : `${c.type}|${c.key}`;
       groups.set(groupKey, [...(groups.get(groupKey) ?? []), c]);

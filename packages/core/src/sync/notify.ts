@@ -46,7 +46,12 @@ import {
 } from "../db/schema";
 import { type EventSummary, getCompetitionEvents, matchEntryToEvent } from "../events";
 import { type Candidate, composeMessages } from "../notifications/compose";
-import { resolveNotifications } from "../notifications/types";
+import {
+  type NotificationType,
+  notificationEnabled,
+  resolveNotifications,
+  resolveSelfNotifications,
+} from "../notifications/types";
 import { deliver, type PushSender, reserveKeys, sentKeys } from "../push";
 import { getStoredHistory, getSwimmerRaces } from "../races";
 import { getSwimmerResults } from "../swimmers";
@@ -199,6 +204,8 @@ export async function notifyFollowers(
         dryRun
           ? sql`true`
           : sql`exists (select 1 from ${pushSubscriptions} where ${pushSubscriptions.userId} = ${follows.userId})`,
+        // Nageur coupé dans Mes nageurs : suivi gardé, aucune notification
+        eq(follows.muted, false),
         sql`${swimmers.hiddenAt} is null`,
         or(
           and(
@@ -241,10 +248,18 @@ export async function notifyFollowers(
   const allUsers = [...new Set(rows.map((r) => r.userId))];
   const settings = await getNotificationSettings(db, allUsers);
   if (everyType && dryRun) {
-    for (const id of allUsers) settings.set(id, resolveNotifications("swimmer", {}));
+    for (const id of allUsers) {
+      settings.set(id, {
+        followed: resolveNotifications("swimmer", {}),
+        self: resolveSelfNotifications({}),
+        swimmerIuf: null,
+      });
+    }
   }
-  const wants = (pair: Pair, type: keyof NonNullable<ReturnType<typeof settings.get>>) =>
-    pair.users.map((u) => u.id).filter((id) => settings.get(id)?.[type]);
+  const wants = (pair: Pair, type: NotificationType) =>
+    pair.users
+      .map((u) => u.id)
+      .filter((id) => notificationEnabled(settings.get(id), pair.iuf, type));
 
   // Clés déjà envoyées : évite de relire LiveFFN pour un programme ou une veille déjà annoncés
   const sent = await sentKeys(

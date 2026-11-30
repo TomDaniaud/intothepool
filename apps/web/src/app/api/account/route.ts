@@ -1,6 +1,7 @@
 import {
   getSwimmer,
   isAccountProfile,
+  isNotificationScope,
   isNotificationType,
   isSyncAlerts,
   setAccountProfile,
@@ -14,7 +15,8 @@ import { getDb } from "@/lib/server";
 /**
  * Réglages du compte connecté :
  * - `profile` (+ `swimmerIuf`) : nageur lié à sa fiche, ou visiteur ;
- * - `notification` : active ou coupe un type de notification ;
+ * - `notification` : active ou coupe un type de notification, pour les nageurs suivis
+ *   (`scope` absent ou « followed ») ou pour sa propre fiche (« self ») ;
  * - `syncAlerts` : alertes de synchro (administrateurs).
  */
 export async function PATCH(request: Request) {
@@ -25,7 +27,7 @@ export async function PATCH(request: Request) {
     syncAlerts?: unknown;
     profile?: unknown;
     swimmerIuf?: unknown;
-    notification?: { type?: unknown; enabled?: unknown };
+    notification?: { type?: unknown; enabled?: unknown; scope?: unknown };
   } | null;
   const db = getDb();
 
@@ -51,10 +53,10 @@ export async function PATCH(request: Request) {
   }
 
   if (body?.notification !== undefined) {
-    const { type, enabled } = body.notification;
-    if (!isNotificationType(type) || typeof enabled !== "boolean")
+    const { type, enabled, scope = "followed" } = body.notification;
+    if (!isNotificationType(type) || typeof enabled !== "boolean" || !isNotificationScope(scope))
       return Response.json({ error: "invalid" }, { status: 400 });
-    await setNotificationChoice(db, user.id, type, enabled);
+    await setNotificationChoice(db, user.id, type, enabled, scope);
   }
 
   return Response.json({ ok: true });

@@ -96,6 +96,36 @@ export function resolveNotifications(
   ) as Record<NotificationType, boolean>;
 }
 
+/** Clé des choix pour la fiche du compte nageur (« Mes courses ») : `self:result`… */
+export const selfKey = (type: NotificationType) => `self:${type}`;
+
+/** Réglages effectifs pour sa propre fiche : tout est activé tant qu'on n'a rien coupé */
+export function resolveSelfNotifications(
+  choices: Record<string, boolean>,
+): Record<NotificationType, boolean> {
+  return Object.fromEntries(
+    NOTIFICATION_TYPES.map((t) => [t, choices[selfKey(t)] ?? true]),
+  ) as Record<NotificationType, boolean>;
+}
+
+/** Réglages d'un compte : nageurs suivis d'un côté, sa propre fiche (compte nageur) de l'autre */
+export interface NotificationPrefs {
+  followed: Record<NotificationType, boolean>;
+  self: Record<NotificationType, boolean>;
+  /** Fiche du compte nageur, null pour un visiteur */
+  swimmerIuf: string | null;
+}
+
+/** Le compte veut-il ce type de notification pour ce nageur ? */
+export function notificationEnabled(
+  prefs: NotificationPrefs | undefined,
+  iuf: string,
+  type: NotificationType,
+): boolean {
+  if (!prefs) return false;
+  return (prefs.swimmerIuf === iuf ? prefs.self : prefs.followed)[type];
+}
+
 /**
  * Heures calmes (22 h – 7 h, heure de Paris) : seuls les résultats d'une session du soir
  * passent ; le reste attend le passage suivant hors de cette plage.

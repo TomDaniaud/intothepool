@@ -2,7 +2,7 @@
  * Suivi de nageurs par un compte : liste, ajout, retrait.
  * Un nageur suivi voit son historique Extranat rafraîchi par la synchro.
  */
-import { and, asc, count, eq, gte, isNull, lt, or, sql } from "drizzle-orm";
+import { and, asc, count, eq, gte, inArray, isNull, lt, max, or, sql } from "drizzle-orm";
 import type { Database } from "./db/client";
 import {
   competitionSwimmers,
@@ -35,17 +35,70 @@ export async function isFollowing(db: Database, userId: string, iuf: string): Pr
 
 export async function followSwimmer(db: Database, userId: string, iuf: string): Promise<void> {
   if (await isFollowing(db, userId, iuf)) return;
-  const [row] = await db.select({ n: count() }).from(follows).where(eq(follows.userId, userId));
+  const [row] = await db
+    .select({ n: count(), last: max(follows.position) })
+    .from(follows)
+    .where(eq(follows.userId, userId));
   if ((row?.n ?? 0) >= MAX_FOLLOWS_PER_USER) throw new FollowLimitError();
-  await db.insert(follows).values({ userId, swimmerIuf: iuf }).onConflictDoNothing();
+  // Un nouveau suivi arrive en fin de liste
+  const position = row?.n ? (row.last ?? 0) + 1 : 0;
+  await db.insert(follows).values({ userId, swimmerIuf: iuf, position }).onConflictDoNothing();
+}
+
+/** Coupe ou réactive les notifications d'un nageur suivi (le suivi reste) */
+export async function setFollowMuted(
+  db: Database,
+  userId: string,
+  iuf: string,
+  muted: boolean,
+): Promise<boolean> {
+  const rows = await db
+    .update(follows)
+    .set({ muted })
+    .where(and(eq(follows.userId, userId), eq(follows.swimmerIuf, iuf)))
+    .returning({ iuf: follows.swimmerIuf });
+  return rows.length > 0;
+}
+
+/**
+ * Ordre des nageurs suivis, tel que choisi dans Mes nageurs : `iufs` dans l'ordre voulu.
+ * Les nageurs suivis absents de la liste passent après, dans leur ordre actuel.
+ */
+export async function setFollowOrder(db: Database, userId: string, iufs: string[]) {
+  const current = await db
+    .select({ iuf: follows.swimmerIuf })
+    .from(follows)
+    .where(eq(follows.userId, userId))
+    .orderBy(asc(follows.position), asc(follows.createdAt));
+  const known = new Set(current.map((r) => r.iuf));
+  const wanted = [...new Set(iufs)].filter((i) => known.has(i));
+  const order = [...wanted, ...current.map((r) => r.iuf).filter((i) => !wanted.includes(i))];
+  if (order.length === 0) return;
+  // Une seule requête : position = rang dans la liste
+  const cases = sql.join(
+    order.map((iuf, i) => sql`when ${iuf} then ${i}::int`),
+    sql` `,
+  );
+  await db
+    .update(follows)
+    .set({ position: sql`case ${follows.swimmerIuf} ${cases} end` })
+    .where(and(eq(follows.userId, userId), inArray(follows.swimmerIuf, order)));
 }
 
 export async function unfollowSwimmer(db: Database, userId: string, iuf: string): Promise<void> {
   await db.delete(follows).where(and(eq(follows.userId, userId), eq(follows.swimmerIuf, iuf)));
 }
 
-/** Nageurs suivis, avec leur prochaine compétition (aujourd'hui ou plus tard) */
-export async function listFollowedSwimmers(db: Database, userId: string, today: string) {
+/**
+ * Nageurs suivis dans l'ordre choisi (puis alphabétique), avec leur prochaine compétition
+ * (aujourd'hui ou plus tard). `limit` : les premiers seulement (page d'accueil).
+ */
+export async function listFollowedSwimmers(
+  db: Database,
+  userId: string,
+  today: string,
+  limit?: number,
+) {
   const rows = await db
     .select({
       iuf: swimmers.iuf,
@@ -53,12 +106,14 @@ export async function listFollowedSwimmers(db: Database, userId: string, today: 
       firstName: swimmers.firstName,
       birthYear: swimmers.birthYear,
       clubName: structures.name,
+      muted: follows.muted,
     })
     .from(follows)
     .innerJoin(swimmers, eq(swimmers.iuf, follows.swimmerIuf))
     .leftJoin(structures, eq(structures.id, swimmers.structureId))
     .where(eq(follows.userId, userId))
-    .orderBy(asc(swimmers.lastName), asc(swimmers.firstName));
+    .orderBy(asc(follows.position), asc(swimmers.lastName), asc(swimmers.firstName))
+    .limit(limit ?? MAX_FOLLOWS_PER_USER);
   if (rows.length === 0) return [];
 
   const upcoming = await db
@@ -76,7 +131,15 @@ export async function listFollowedSwimmers(db: Database, userId: string, today: 
       follows,
       and(eq(follows.swimmerIuf, competitionSwimmers.swimmerIuf), eq(follows.userId, userId)),
     )
-    .where(gte(sql`coalesce(${competitions.endDate}, ${competitions.startDate})`, today))
+    .where(
+      and(
+        inArray(
+          competitionSwimmers.swimmerIuf,
+          rows.map((r) => r.iuf),
+        ),
+        gte(sql`coalesce(${competitions.endDate}, ${competitions.startDate})`, today),
+      ),
+    )
     .orderBy(asc(competitions.startDate));
 
   return rows.map((r) => ({

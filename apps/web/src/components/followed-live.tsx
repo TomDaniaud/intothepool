@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { NextRace } from "@/app/api/next-race/[competitionId]/[iuf]/route";
+import { HOME_SWIMMERS } from "@/components/my-swimmers-list";
 import { waitLabel } from "@/components/timeline";
 import { Chevron, SectionTitle } from "@/components/ui";
 import { authClient } from "@/lib/auth/client";
@@ -25,8 +26,9 @@ interface Followed {
 const cap = (w: string) => w.toLowerCase().replace(/(^|[\s'-])\p{L}/gu, (m) => m.toUpperCase());
 
 /**
- * « Mes nageurs en compétition » sur l'accueil : lu dans le navigateur pour que l'accueil
- * reste une page publique en cache. Rien n'est affiché sans compte ni nageur en compétition.
+ * « Mes nageurs » sur l'accueil, au-dessus des compétitions : les premiers de la liste, dans
+ * l'ordre choisi dans Mes nageurs, plus ceux qui sont en compétition. Lu dans le navigateur
+ * pour que l'accueil reste une page publique en cache. Rien sans compte ni nageur suivi.
  */
 export function FollowedLive({ today }: { today: string }) {
   const { data: session } = authClient.useSession();
@@ -41,9 +43,12 @@ export function FollowedLive({ today }: { today: string }) {
       .catch(() => setSwimmers([]));
   }, [signedIn]);
 
-  const live = (swimmers ?? []).filter(
-    (s) => s.nextCompetition && s.nextCompetition.startDate <= today,
-  );
+  const isLive = (s: Followed) =>
+    Boolean(s.nextCompetition && s.nextCompetition.startDate <= today);
+  const all = swimmers ?? [];
+  const live = all.filter(isLive);
+  // Les premiers, puis ceux en compétition plus bas dans la liste
+  const shown = all.filter((s, i) => i < HOME_SWIMMERS || isLive(s));
 
   // Prochaine course de chacun (engagements LiveFFN, réponse partagée en cache CDN)
   const [next, setNext] = useState<Record<string, NextRace | null>>({});
@@ -60,26 +65,58 @@ export function FollowedLive({ today }: { today: string }) {
     return () => controller.abort();
   }, [liveKey]);
 
-  if (live.length === 0) return null;
+  if (shown.length === 0) return null;
   const now = new Date();
 
   return (
     <section>
-      <div className="flex items-center gap-2.5">
-        <SectionTitle>Mes nageurs en compétition</SectionTitle>
-        <span className="live-dot -ml-1 mt-3" role="img" aria-label="En direct" />
-      </div>
-      <ul className="flex flex-col">
-        {live.map((s) => {
-          const c = s.nextCompetition as NonNullable<Followed["nextCompetition"]>;
+      <SectionTitle
+        aside={
+          <Link href="/mes-nageurs" className="font-bold text-ink underline underline-offset-2">
+            {all.length > shown.length ? `Tous (${all.length})` : "Gérer"}
+          </Link>
+        }
+      >
+        Mes nageurs
+      </SectionTitle>
+      <ul className="flex flex-col border-t border-line">
+        {shown.map((s) => {
+          const c = s.nextCompetition;
+          if (!c || !isLive(s)) {
+            return (
+              <li key={s.iuf} className="border-b border-line">
+                <Link href={`/nageur/${s.iuf}`} className="flex items-center gap-3 px-4 py-3">
+                  <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                    <span className="display-xs truncate uppercase">
+                      {cap(s.firstName)} {cap(s.lastName)}
+                    </span>
+                    <span className="truncate text-[13px] text-text-muted">
+                      {c
+                        ? `Prochaine : ${c.location ?? c.name}`
+                        : (s.clubName ?? "Aucune compétition à venir")}
+                    </span>
+                  </span>
+                  {c ? (
+                    <span className="shrink-0 text-right text-[13px] font-bold">
+                      {formatShortRange(c.startDate, c.endDate)}
+                    </span>
+                  ) : null}
+                  <Chevron />
+                </Link>
+              </li>
+            );
+          }
           const race = next[`${c.id}/${s.iuf}`];
           const at = race?.startsAt ? new Date(race.startsAt) : null;
           return (
             <li key={s.iuf} className="border-b border-line">
               <Link href={`/nageur/${s.iuf}/${c.id}`} className="flex items-center gap-3 px-4 py-3">
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                  <span className="display-xs truncate uppercase">
-                    {cap(s.firstName)} {cap(s.lastName)}
+                  <span className="flex items-center gap-2">
+                    <span className="live-dot scale-75" role="img" aria-label="En compétition" />
+                    <span className="display-xs truncate uppercase">
+                      {cap(s.firstName)} {cap(s.lastName)}
+                    </span>
                   </span>
                   <span className="truncate text-[13px] text-text-muted">
                     {race

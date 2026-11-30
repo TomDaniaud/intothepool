@@ -14,7 +14,7 @@ const MOMENTS = [
 ] as const;
 
 /** Interrupteur carré du Design System : encre quand il est actif */
-function Switch({
+export function Switch({
   on,
   label,
   disabled,
@@ -46,10 +46,18 @@ function Switch({
 }
 
 /**
- * Réglages des notifications, type par type. Les valeurs de départ suivent le profil du compte
- * (nageur : tout ; visiteur : programme, veille, résultats) tant qu'on ne les a pas changées.
+ * Réglages des notifications, type par type. Pour les nageurs suivis, les valeurs de départ
+ * suivent le profil du compte (nageur : tout ; visiteur : programme, veille, résultats) tant
+ * qu'on ne les a pas changées ; pour sa propre fiche, tout est activé au départ.
  */
-export function NotificationSettings({ initial }: { initial: Record<NotificationType, boolean> }) {
+export function NotificationSettings({
+  initial,
+  scope = "followed",
+}: {
+  initial: Record<NotificationType, boolean>;
+  /** Nageurs suivis, ou sa propre fiche (compte nageur) */
+  scope?: "followed" | "self";
+}) {
   const [values, setValues] = useState(initial);
   const [busy, setBusy] = useState<NotificationType | null>(null);
 
@@ -59,7 +67,7 @@ export function NotificationSettings({ initial }: { initial: Record<Notification
     const res = await fetch("/api/account", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ notification: { type, enabled } }),
+      body: JSON.stringify({ notification: { type, enabled, scope } }),
     }).catch(() => null);
     if (!res?.ok) setValues((v) => ({ ...v, [type]: !enabled }));
     setBusy(null);

@@ -383,6 +383,10 @@ export const follows = pgTable(
       .notNull()
       .references(() => swimmers.iuf, { onDelete: "cascade" }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    /** Notifications coupées pour ce nageur (le suivi reste : fiche, progression) */
+    muted: boolean("muted").notNull().default(false),
+    /** Ordre choisi dans Mes nageurs (0 en tête) ; à égalité, ordre alphabétique */
+    position: integer("position").notNull().default(0),
   },
   (t) => [
     primaryKey({ columns: [t.userId, t.swimmerIuf] }),
@@ -460,7 +464,10 @@ export const accountSettings = pgTable("account_settings", {
   profile: text("profile", { enum: ACCOUNT_PROFILES }),
   /** Fiche du nageur quand le compte est celui d'un nageur */
   swimmerIuf: text("swimmer_iuf").references(() => swimmers.iuf, { onDelete: "set null" }),
-  /** Choix par type de notification ; un type absent suit le réglage par défaut du profil */
+  /**
+   * Choix par type de notification ; un type absent suit le réglage par défaut du profil.
+   * Clés `type` pour les nageurs suivis, `self:type` pour la fiche du compte nageur.
+   */
   notifications: jsonb("notifications").$type<Record<string, boolean>>().notNull().default({}),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });

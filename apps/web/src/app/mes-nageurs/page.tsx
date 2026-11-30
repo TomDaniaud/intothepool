@@ -1,9 +1,9 @@
 import { listFollowedSwimmers, MAX_FOLLOWS_PER_USER, todayInParis } from "@intothepool/core";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Chevron, PageHeader } from "@/components/ui";
+import { HOME_SWIMMERS, MySwimmersList } from "@/components/my-swimmers-list";
+import { PageHeader } from "@/components/ui";
 import { getCurrentUser } from "@/lib/auth/server";
-import { displayName, formatShortRange } from "@/lib/format";
 import { getDb } from "@/lib/server";
 
 export const dynamic = "force-dynamic";
@@ -49,58 +49,12 @@ export default async function MySwimmersPage() {
           </Link>
         </div>
       ) : (
-        <ul className="flex flex-col">
-          {swimmers.map((s) => {
-            const next = s.nextCompetition;
-            const live = next ? next.startDate <= today : false;
-            return (
-              <li key={s.iuf} className="border-b border-line">
-                <Link href={`/nageur/${s.iuf}`} className="flex items-center gap-3 px-4 py-3">
-                  <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                    <span className="display-xs truncate uppercase">
-                      {displayName(s.lastName, s.firstName)}
-                    </span>
-                    <span className="truncate text-[13px] text-text-muted">
-                      {[s.birthYear, s.clubName].filter(Boolean).join(" · ")}
-                    </span>
-                    {!live && (
-                      <span className="truncate text-[13px] text-text-secondary">
-                        {next
-                          ? `Prochaine : ${next.location ?? next.name}`
-                          : "Aucune compétition à venir référencée"}
-                      </span>
-                    )}
-                  </span>
-                  {next && !live && (
-                    <span className="shrink-0 text-right text-[13px] font-bold">
-                      {formatShortRange(next.startDate, next.endDate)}
-                    </span>
-                  )}
-                  <Chevron />
-                </Link>
-                {live && next && (
-                  <Link
-                    href={`/nageur/${s.iuf}/${next.id}`}
-                    className="flex items-center gap-2 bg-live py-1 pr-3 pl-4 text-ink"
-                  >
-                    <span className="live-dot scale-75" role="img" aria-label="En direct" />
-                    <span className="eyebrow min-w-0 flex-1 truncate">
-                      En compétition · {next.location ?? next.name}
-                    </span>
-                    <span className="shrink-0 text-xs font-bold">
-                      {formatShortRange(next.startDate, next.endDate)}
-                    </span>
-                    <Chevron className="text-ink" />
-                  </Link>
-                )}
-              </li>
-            );
-          })}
-        </ul>
+        <MySwimmersList initial={swimmers} today={today} />
       )}
       {user && (
         <p className="px-4 pt-4 text-xs text-text-muted">
-          Jusqu'à {MAX_FOLLOWS_PER_USER} nageurs suivis par compte.
+          Les {HOME_SWIMMERS} premiers s'affichent sur l'accueil : touchez ⋯ pour les réordonner ou
+          couper leurs notifications. Jusqu'à {MAX_FOLLOWS_PER_USER} nageurs suivis par compte.
         </p>
       )}
     </main>
