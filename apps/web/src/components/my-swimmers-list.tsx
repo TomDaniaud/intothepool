@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { saveMuted } from "@/components/mute-list";
 import { Chevron } from "@/components/ui";
@@ -30,6 +31,7 @@ export const HOME_SWIMMERS = 4;
  * rapides : couper ou réactiver ses notifications, le déplacer dans la liste.
  */
 export function MySwimmersList({ initial, today }: { initial: MySwimmer[]; today: string }) {
+  const router = useRouter();
   const [swimmers, setSwimmers] = useState(initial);
   const [menu, setMenu] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -52,7 +54,10 @@ export function MySwimmersList({ initial, today }: { initial: MySwimmer[]; today
     if (!res?.ok) {
       setSwimmers(previous);
       setError("L'ordre n'a pas pu être enregistré. Réessayez.");
+      return;
     }
+    // Les pages déjà en cache (retour arrière, accueil) reprennent le nouvel ordre
+    router.refresh();
   };
 
   const toggleMute = async () => {
@@ -65,7 +70,9 @@ export function MySwimmersList({ initial, today }: { initial: MySwimmer[]; today
     if (!(await saveMuted(current.iuf, muted))) {
       set(!muted);
       setError("Le réglage n'a pas pu être enregistré. Réessayez.");
+      return;
     }
+    router.refresh();
   };
 
   return (
