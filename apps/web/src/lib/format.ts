@@ -148,3 +148,14 @@ export function titleCase(value: string): string {
     )
     .join("");
 }
+
+/**
+ * Remplace, dans un texte libre (nom de compétition…), les catégories LiveFFN par leur âge :
+ * « Championnats de Ligue Hiver - U13 » → « … - 13 ans et moins ».
+ */
+export function humanizeCategories(text: string): string {
+  return text.replace(
+    /\bU\s?\d+(?:\s*(?:ans)?\s*\/\s*[+-]|\s+et\s+(?:\+|plus|moins)|\s*(?:-|à)\s*U\s?\d+)?/gi,
+    (match) => categoryLabel(match) ?? match,
+  );
+}

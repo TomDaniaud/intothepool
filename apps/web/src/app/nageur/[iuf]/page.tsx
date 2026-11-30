@@ -61,6 +61,7 @@ export default async function SwimmerPage({ params }: { params: Promise<{ iuf: s
             Moments
           </SectionLink>
           <MomentTiles
+            iuf={iuf}
             moments={[...moments].sort(byImportance).slice(0, MOMENTS_PREVIEW)}
             gender={swimmer.gender}
           />

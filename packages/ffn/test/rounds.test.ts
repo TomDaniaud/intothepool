@@ -66,6 +66,11 @@ describe("parseCategory", () => {
     ["U16 et +", "16 ans et plus", 16, null],
     ["Juniors", null, null, null],
     ["C7", null, null, null],
+    ["U17 ANS/+", null, 17, null],
+    ["U16 ANS/-", null, null, 16],
+    ["U16/-", null, null, 16],
+    ["6-15 ans", null, 6, 15],
+    ["13 ans et moins", null, null, 13],
   ] as const)("%s (%s) → %s-%s", (label, detail, min, max) => {
     expect(parseCategory(label, detail)).toEqual({ label, minAge: min, maxAge: max });
   });

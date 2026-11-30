@@ -1,7 +1,10 @@
 import {
+  computeMoments,
   getCompetition,
   getCompetitionEvents,
+  getStoredHistory,
   getSwimmer,
+  getSwimmerRaces,
   getSwimmerResults,
   matchEntryToEvent,
   parisDateTime,
@@ -15,6 +18,7 @@ import { unstable_cache } from "next/cache";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AutoRefresh } from "@/components/auto-refresh";
+import { ShareCardLink } from "@/components/own-swimmer";
 import { PotentialRow } from "@/components/potential-row";
 import { RaceCard, RoundAccess, type RoundData, type SwimmerRef } from "@/components/race-card";
 import { sessionStarts, Timeline, type TimelineItem, waitLabel } from "@/components/timeline";
@@ -34,6 +38,7 @@ import {
   formatClock,
   formatShortRange,
   formatTime,
+  humanizeCategories,
   statusLabel,
 } from "@/lib/format";
 import { getDb, getFfn } from "@/lib/server";
@@ -60,10 +65,25 @@ export default async function SwimmerCompetitionPage({ params }: { params: Param
   ]);
   if (!swimmer || !competition) notFound();
 
-  const [results, programme] = await Promise.all([
+  const [results, programme, races, history] = await Promise.all([
     competition.status === "frozen" ? getSwimmerResults(db, iuf, competitionId) : [],
     getCompetitionEvents(db, competitionId).catch(() => []),
+    getSwimmerRaces(db, iuf).catch(() => []),
+    getStoredHistory(db, iuf).catch(() => []),
   ]);
+  // Cartes à partager : records et finales de cette compétition déjà en base (provisoires
+  // pendant la compétition) ; le lien ne s'affiche que pour son propre nageur
+  const cards = new Map(
+    computeMoments(races, history, "1900-01-01")
+      .filter(
+        (m) =>
+          m.race.competitionId === competitionId &&
+          m.race.eventId &&
+          m.race.resultId &&
+          (m.kinds.includes("record") || m.kinds.includes("final")),
+      )
+      .map((m) => [m.race.eventId as string, m.race.resultId as string]),
+  );
   // Heures d'ouverture des demi-journées, d'après tout le programme de la compétition
   const starts = sessionStarts(programme.map((e) => e.startsAt));
   const level = levelStyle(competition.level);
@@ -82,6 +102,7 @@ export default async function SwimmerCompetitionPage({ params }: { params: Param
         swimmerRef,
         Number(competition.startDate.slice(0, 4)),
         competition.level,
+        cards,
       );
   const now = new Date();
   const next = live?.ok ? live.items.find((i) => i.state === "next") : undefined;
@@ -133,10 +154,12 @@ export default async function SwimmerCompetitionPage({ params }: { params: Param
         }
       >
         <LevelChip level={competition.level} />
-        <h1 className="display-l mt-1 uppercase">{competition.location ?? competition.name}</h1>
+        <h1 className="display-l mt-1 uppercase">
+          {humanizeCategories(competition.location ?? competition.name)}
+        </h1>
         <p className="text-[15px] text-on-ink-secondary">
           {[
-            competition.name,
+            humanizeCategories(competition.name),
             competition.poolSize ? `${competition.poolSize} m` : null,
             formatShortRange(competition.startDate, competition.endDate),
           ]
@@ -154,6 +177,7 @@ export default async function SwimmerCompetitionPage({ params }: { params: Param
               programme,
               swimmerRef,
               competition.level,
+              cards,
             )}
             level={level}
             starts={starts}
@@ -288,6 +312,7 @@ function archivedItems(
   programme: CompetitionEvent[],
   swimmer: SwimmerRef,
   level: string,
+  cards: Map<string, string>,
 ): TimelineItem[] {
   const byId = new Map(programme.map((e) => [e.id, e]));
   return results.map((r) => {
@@ -305,13 +330,8 @@ function archivedItems(
           .filter(Boolean)
           .join(" · ") || undefined,
       result: { big: shownTime(r), small: rankLine(r), tone: archivedTone(r, entries, results) },
-      note: shareable(r) ? (
-        <Link
-          href={`/carte/${r.resultId}`}
-          className="flex min-h-9 items-center gap-1.5 self-start text-[13px] font-bold underline decoration-2 underline-offset-4"
-        >
-          Carte à partager
-        </Link>
+      note: cards.get(r.eventId) ? (
+        <ShareCardLink iuf={swimmer.iuf} resultId={cards.get(r.eventId) as string} />
       ) : undefined,
       state: "done" as const,
       // Séries et classement du tour : résultats lus en base, composition des séries sur LiveFFN
@@ -333,10 +353,6 @@ function archivedItems(
     };
   });
 }
-
-/** Une carte de résultat n'existe que pour une course individuelle avec un temps */
-const shareable = (r: SwimmerResult) =>
-  !r.isRelay && r.status === "OK" && !r.horsConcours && r.timeCs !== null;
 
 /**
  * Pour une finale (ou demi-finale), le temps du tour qui l'a qualifiée : le dernier tour de la
@@ -408,6 +424,7 @@ async function loadLive(
   swimmer: SwimmerRef,
   year: number,
   level: string,
+  shareCards: Map<string, string>,
 ): Promise<{ ok: true; items: LiveItem[] } | { ok: false; message: string }> {
   let entries: SwimmerEntry[];
   try {
@@ -481,6 +498,10 @@ async function loadLive(
             }
           : undefined,
       state,
+      note:
+        event && shareCards.get(event.id) ? (
+          <ShareCardLink iuf={swimmer.iuf} resultId={shareCards.get(event.id) as string} />
+        ) : undefined,
       nextTiles:
         state === "next" && event
           ? {

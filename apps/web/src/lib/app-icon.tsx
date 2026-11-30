@@ -7,10 +7,14 @@ const LOGO = `data:image/svg+xml;base64,${readFileSync(join(process.cwd(), "publ
 
 /**
  * Icône de l'app : le logo en blanc sur le fond encre.
- * `safe` réduit le dessin dans la zone sûre d'une icône « maskable » (Android la rogne en rond).
+ * Le dessin est recentré (son tracé est décalé dans le fichier) et garde une marge que les
+ * lanceurs peuvent arrondir ; `safe` le réduit encore pour la zone sûre d'une icône « maskable ».
  */
 export function appIcon(size: number, safe = false) {
-  const logo = size * (safe ? 0.58 : 0.74);
+  // Marges laissées aux lanceurs qui arrondissent ou rognent l'icône
+  const logo = size * (safe ? 0.56 : 0.64);
+  // Le tracé n'est pas centré dans son cadre : son centre est 4 % plus à droite
+  const nudge = -logo * 0.04;
   return new ImageResponse(
     <div
       style={{
@@ -23,7 +27,13 @@ export function appIcon(size: number, safe = false) {
       }}
     >
       {/* biome-ignore lint/performance/noImgElement: rendu d'image côté serveur (next/og) */}
-      <img src={LOGO} width={logo} height={(logo * 640) / 620} alt="" />
+      <img
+        src={LOGO}
+        width={logo}
+        height={(logo * 640) / 620}
+        alt=""
+        style={{ marginLeft: nudge * 2 }}
+      />
     </div>,
     { width: size, height: size },
   );

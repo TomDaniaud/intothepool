@@ -25,6 +25,7 @@ const laterRound = sql<boolean>`exists (
 
 const raceColumns = {
   resultId: results.id,
+  eventId: events.id,
   competitionId: competitions.id,
   competitionName: competitions.name,
   location: competitions.location,

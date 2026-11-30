@@ -139,6 +139,16 @@ export function parseCategory(
   if (m) return range(null, n(m[1]));
 
   const t = strip(text);
+  // Libellés déjà écrits en âges : « 6-15 ans », « 13 ans et moins »
+  m = t.match(/(\d+)\s*-\s*(\d+)\s*ans/);
+  if (m) return range(n(m[1]), n(m[2]));
+  m = t.match(/(\d+)\s*ans et moins/);
+  if (m) return range(null, n(m[1]));
+  // « U17 ANS/+ », « U16/- » : barre oblique suivie de + (et plus) ou - (et moins)
+  m = t.match(/u\s*(\d+)\s*(?:ans)?\s*\/\s*\+/);
+  if (m) return range(n(m[1]), null);
+  m = t.match(/u\s*(\d+)\s*(?:ans)?\s*\/\s*-/);
+  if (m) return range(null, n(m[1]));
   m = t.match(/u\s*(\d+)\s*(?:-|a|à)\s*u\s*(\d+)/);
   if (m) return range(n(m[1]), n(m[2]));
   m = t.match(/u\s*(\d+)\s*et\s*(?:plus|\+)/);

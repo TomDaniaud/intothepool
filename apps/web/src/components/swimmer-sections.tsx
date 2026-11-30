@@ -6,6 +6,7 @@
 import type { MomentKind, MomentRace } from "@intothepool/core/moments";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { OwnCardTile } from "@/components/own-swimmer";
 import { Chevron, CompetitionRow, LiveStrip } from "@/components/ui";
 import {
   categoryLabel,
@@ -95,9 +96,17 @@ export function byImportance(a: MomentItem, b: MomentItem) {
 /**
  * Moments en cases : records battus, podiums, finales. Une case de podium prend la couleur de
  * sa médaille. La place est celle du tour LiveFFN : par catégorie quand le tour en a une,
- * toutes catégories sinon. Les courses en base mènent à leur carte à partager.
+ * toutes catégories sinon. Pour son propre nageur, un record ou une finale mène à sa carte.
  */
-export function MomentTiles({ moments, gender }: { moments: MomentItem[]; gender: string | null }) {
+export function MomentTiles({
+  iuf,
+  moments,
+  gender,
+}: {
+  iuf: string;
+  moments: MomentItem[];
+  gender: string | null;
+}) {
   return (
     <ul className="grid grid-cols-2 gap-0.5">
       {moments.map(({ race, kinds, previousBestCs }) => {
@@ -111,7 +120,11 @@ export function MomentTiles({ moments, gender }: { moments: MomentItem[]; gender
               {[
                 podium ? (podium === 1 ? (gender === "F" ? "1re" : "1er") : `${podium}e`) : null,
                 kinds.includes("final") ? race.round : null,
-                kinds.includes("record") ? "record" : null,
+                kinds.includes("record")
+                  ? `record${race.poolSize ? ` ${race.poolSize} m` : ""}`
+                  : race.poolSize
+                    ? `${race.poolSize} m`
+                    : null,
               ]
                 .filter(Boolean)
                 .join(" · ")}
@@ -145,13 +158,14 @@ export function MomentTiles({ moments, gender }: { moments: MomentItem[]; gender
             key={race.resultId ?? `${race.poolSize}-${race.stroke}-${race.distance}-${race.date}`}
             className="flex odd:[&>*]:pl-4"
           >
-            {race.resultId ? (
-              <Link href={`/carte/${race.resultId}`} className={className}>
-                {content}
-              </Link>
-            ) : (
-              <div className={className}>{content}</div>
-            )}
+            {/* La carte à partager : son propre nageur, pour un record ou une finale */}
+            <OwnCardTile
+              iuf={iuf}
+              resultId={kinds.includes("record") || kinds.includes("final") ? race.resultId : null}
+              className={className}
+            >
+              {content}
+            </OwnCardTile>
           </li>
         );
       })}
