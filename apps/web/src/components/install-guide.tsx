@@ -9,7 +9,7 @@ const STORAGE_KEY = "itp-install-guide";
 const SNOOZE_DAYS = 7;
 const DEV = process.env.NODE_ENV !== "production";
 
-/** Ouvre le tutoriel déplié, même s'il a été masqué (bouton Notifications du compte) */
+/** Ouvre le tutoriel déplié, même s'il a été masqué (lignes Installer du compte) */
 export function openInstallGuide() {
   window.dispatchEvent(new Event(OPEN_EVENT));
 }
@@ -35,7 +35,8 @@ function remember(value: string) {
   } catch {}
 }
 
-function standalone(): boolean {
+/** L'app tourne-t-elle installée (écran d'accueil) plutôt que dans le navigateur ? */
+export function isStandalone(): boolean {
   return (
     window.matchMedia("(display-mode: standalone)").matches ||
     window.matchMedia("(display-mode: fullscreen)").matches ||
@@ -88,7 +89,7 @@ export function InstallGuide() {
         userChoice: Promise.resolve({ outcome: "dismissed" }),
       } as unknown as InstallPromptEvent);
     }
-    eligible.current = override ? true : detected !== "other" && !standalone() && !dismissed();
+    eligible.current = override ? true : detected !== "other" && !isStandalone() && !dismissed();
     if (override) show(300);
 
     const onPrompt = (e: Event) => {

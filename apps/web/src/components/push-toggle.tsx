@@ -90,13 +90,15 @@ export function PushToggle() {
     <section className="flex flex-col gap-2 border-b border-line px-4 py-4">
       <div className="flex items-center justify-between gap-3">
         <span className="flex flex-col gap-0.5">
-          <span className="display-xs uppercase">Notifications</span>
+          <span className="display-xs uppercase">Sur cet appareil</span>
           <span className="text-[13px] text-text-muted">
             {state === "ios-install"
               ? "Sur iPhone, elles n'arrivent qu'une fois l'app installée sur l'écran d'accueil."
               : state === "denied"
                 ? "Bloquées dans les réglages du navigateur pour ce site."
-                : "Sur cet appareil, pour les nageurs suivis. Choisissez ci-dessous lesquelles."}
+                : state === "on"
+                  ? "Vous les recevez ici."
+                  : "Activez-les pour les recevoir ici."}
           </span>
         </span>
         {state === "on" || state === "off" || state === "busy" ? (

@@ -29,6 +29,8 @@ export const CHANGELOG: ChangelogEntry[] = [
       "Le bouton Suivi change de couleur quand vous suivez le nageur.",
       "Dans la barre du haut, Recherche devient Accueil.",
       "Le guide d'installation se résume à deux gestes : toucher le bandeau pour voir les étapes, ou le fermer.",
+      "La page Compte s'organise en sections : Profil, Notifications, App, Liens. Les notifications se règlent au même endroit, de l'activation sur l'appareil au choix type par type.",
+      "Le guide d'installation sur l'écran d'accueil se rouvre à tout moment depuis la page Compte, même après avoir fermé le bandeau.",
     ],
   },
   {
