@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
+import { BackTracker } from "./back-link";
 
 const icon = (path: ReactNode, filled: boolean) => (
   <svg
@@ -62,6 +63,8 @@ export function TopNav() {
       aria-label="Navigation principale"
       className="sticky top-0 z-20 flex items-stretch justify-between gap-0.5 bg-ink pt-[env(safe-area-inset-top)] text-on-ink"
     >
+      {/* Historique interne de l'onglet, pour les boutons retour des en-têtes */}
+      <BackTracker />
       <Link
         href="/"
         aria-current={pathname === "/" ? "page" : undefined}
