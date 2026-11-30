@@ -5,6 +5,9 @@
  */
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { BackLink } from "./back-link";
+
+export { BackLink };
 
 // ---------------------------------------------------------------------------
 // Niveaux de compétition : une couleur par niveau, toujours accompagnée de son libellé
@@ -74,30 +77,6 @@ export function LevelChip({ level }: { level: string }) {
 // ---------------------------------------------------------------------------
 // En-tête de page
 // ---------------------------------------------------------------------------
-
-export function BackLink({ href, label }: { href: string; label: string }) {
-  return (
-    <Link
-      href={href}
-      className="flex min-h-8 items-center gap-1.5 text-[15px] font-semibold text-on-ink"
-    >
-      <svg
-        width="16"
-        height="16"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2.4"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden="true"
-      >
-        <path d="M15 18l-6-6 6-6" />
-      </svg>
-      {label}
-    </Link>
-  );
-}
 
 /** En-tête sombre : retour, mention à droite, contenu ; les rangées de cases se posent en bas */
 export function PageHeader({
@@ -177,6 +156,9 @@ export function SegmentedLinks({
         <Link
           key={o.href}
           href={o.href}
+          // Onglets d'une même page : pas d'entrée d'historique, le retour quitte la page
+          replace
+          data-history="replace"
           aria-current={o.active ? "true" : undefined}
           className={`flex min-h-11 items-center justify-center px-2 text-sm ${
             o.active
