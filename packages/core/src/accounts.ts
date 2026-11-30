@@ -14,8 +14,11 @@ import {
 import {
   type AccountProfile,
   isNotificationType,
+  type NotificationPrefs,
   type NotificationType,
   resolveNotifications,
+  resolveSelfNotifications,
+  selfKey,
 } from "./notifications/types";
 
 export type AccountRole = (typeof ACCOUNT_ROLES)[number];
@@ -28,8 +31,10 @@ export interface Account {
   /** null tant que le compte n'a pas dit s'il est nageur */
   profile: AccountProfile | null;
   swimmerIuf: string | null;
-  /** Réglages effectifs de chaque type de notification */
+  /** Réglages effectifs de chaque type de notification, pour les nageurs suivis */
   notifications: Record<NotificationType, boolean>;
+  /** Réglages effectifs pour sa propre fiche (compte nageur) */
+  selfNotifications: Record<NotificationType, boolean>;
 }
 
 const DEFAULT_ACCOUNT: Account = {
@@ -38,6 +43,7 @@ const DEFAULT_ACCOUNT: Account = {
   profile: null,
   swimmerIuf: null,
   notifications: resolveNotifications(null, {}),
+  selfNotifications: resolveSelfNotifications({}),
 };
 
 export const isAccountProfile = (v: unknown): v is AccountProfile =>
@@ -62,6 +68,7 @@ export async function getAccount(db: Database, userId: string): Promise<Account>
         profile: row.profile,
         swimmerIuf: row.swimmerIuf,
         notifications: resolveNotifications(row.profile, row.notifications),
+        selfNotifications: resolveSelfNotifications(row.notifications),
       }
     : DEFAULT_ACCOUNT;
 }
@@ -87,18 +94,24 @@ export async function setAccountProfile(
   if (iuf) await db.insert(follows).values({ userId, swimmerIuf: iuf }).onConflictDoNothing();
 }
 
-/** Active ou coupe un type de notification pour un compte */
+export type NotificationScope = "followed" | "self";
+export const isNotificationScope = (v: unknown): v is NotificationScope =>
+  v === "followed" || v === "self";
+
+/** Active ou coupe un type de notification, pour les nageurs suivis ou pour sa propre fiche */
 export async function setNotificationChoice(
   db: Database,
   userId: string,
   type: NotificationType,
   enabled: boolean,
+  scope: NotificationScope = "followed",
 ) {
   if (!isNotificationType(type)) throw new Error(`Type inconnu : ${type}`);
-  const patch = sql`jsonb_build_object(${type}::text, ${enabled}::boolean)`;
+  const key = scope === "self" ? selfKey(type) : type;
+  const patch = sql`jsonb_build_object(${key}::text, ${enabled}::boolean)`;
   await db
     .insert(accountSettings)
-    .values({ userId, notifications: { [type]: enabled } })
+    .values({ userId, notifications: { [key]: enabled } })
     .onConflictDoUpdate({
       target: accountSettings.userId,
       set: {
@@ -112,18 +125,28 @@ export async function setNotificationChoice(
 export async function getNotificationSettings(
   db: Database,
   userIds: string[],
-): Promise<Map<string, Record<NotificationType, boolean>>> {
-  const map = new Map(userIds.map((id) => [id, resolveNotifications(null, {})]));
+): Promise<Map<string, NotificationPrefs>> {
+  const prefs = (
+    profile: AccountProfile | null,
+    swimmerIuf: string | null,
+    choices: Record<string, boolean>,
+  ): NotificationPrefs => ({
+    followed: resolveNotifications(profile, choices),
+    self: resolveSelfNotifications(choices),
+    swimmerIuf: profile === "swimmer" ? swimmerIuf : null,
+  });
+  const map = new Map(userIds.map((id) => [id, prefs(null, null, {})]));
   if (userIds.length === 0) return map;
   const rows = await db
     .select({
       userId: accountSettings.userId,
       profile: accountSettings.profile,
+      swimmerIuf: accountSettings.swimmerIuf,
       notifications: accountSettings.notifications,
     })
     .from(accountSettings)
     .where(inArray(accountSettings.userId, userIds));
-  for (const r of rows) map.set(r.userId, resolveNotifications(r.profile, r.notifications));
+  for (const r of rows) map.set(r.userId, prefs(r.profile, r.swimmerIuf, r.notifications));
   return map;
 }
 

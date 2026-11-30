@@ -3,8 +3,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { SyncAlertsSetting } from "@/components/account-settings";
 import { InstallAppSection } from "@/components/install-app-row";
-import { NotificationSettings } from "@/components/notification-settings";
-import { PushToggle } from "@/components/push-toggle";
 import { SignOutButton } from "@/components/sign-out-button";
 import { Chevron, PageHeader, SectionTitle } from "@/components/ui";
 import { getUserAccount, isAdminAccount } from "@/lib/auth/admin";
@@ -59,22 +57,23 @@ export default async function AccountPage() {
             </Link>
           </section>
 
-          {account && (
-            <section>
-              <SectionTitle>Notifications</SectionTitle>
-              <p className="px-4 pb-3 text-[13px] text-text-secondary">
-                {account.profile === "swimmer"
-                  ? "Pour les nageurs que vous suivez. En tant que nageur, tout est activé au départ."
-                  : account.profile === "visitor"
-                    ? "Pour les nageurs que vous suivez. En tant que visiteur, le programme, la veille et les résultats sont activés au départ."
-                    : "Pour les nageurs que vous suivez. Les réglages de départ dépendent de votre profil, nageur ou visiteur."}
-              </p>
-              <div className="border-t border-line">
-                <PushToggle />
-                <NotificationSettings initial={account.notifications} />
-              </div>
-            </section>
-          )}
+          <section>
+            <SectionTitle>Notifications</SectionTitle>
+            <Link
+              href="/compte/notifications"
+              className="flex items-center justify-between gap-3 border-y border-line px-4 py-3.5"
+            >
+              <span className="flex min-w-0 flex-col gap-0.5">
+                <span className="display-xs uppercase">Gérer les notifications</span>
+                <span className="text-[13px] text-text-muted">
+                  {account?.profile === "swimmer"
+                    ? "Cet appareil, mes courses, nageurs suivis"
+                    : "Cet appareil, nageurs suivis, nageur par nageur"}
+                </span>
+              </span>
+              <Chevron />
+            </Link>
+          </section>
 
           <InstallAppSection />
 
@@ -117,16 +116,17 @@ export default async function AccountPage() {
           </Link>
         </div>
       )}
-      {user ? null : (
-        <InstallAppSection />
-      )}
+      {user ? null : <InstallAppSection />}
     </main>
   );
 }
 
 function RowLink({ href, label }: { href: string; label: string }) {
   return (
-    <Link href={href} className="flex items-center justify-between border-b border-line px-4 py-3.5">
+    <Link
+      href={href}
+      className="flex items-center justify-between border-b border-line px-4 py-3.5"
+    >
       <span className="display-xs uppercase">{label}</span>
       <Chevron />
     </Link>

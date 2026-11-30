@@ -15,9 +15,11 @@ export {
   getNotificationSettings,
   isAccountProfile,
   isAccountRole,
+  isNotificationScope,
   isSyncAlerts,
   listAccounts,
   listSyncAlertRecipients,
+  type NotificationScope,
   roleAtLeast,
   SYNC_ALERTS,
   type SyncAlerts,
@@ -86,6 +88,8 @@ export {
   listAllFollowedIufs,
   listFollowedSwimmers,
   MAX_FOLLOWS_PER_USER,
+  setFollowMuted,
+  setFollowOrder,
   unfollowSwimmer,
 } from "./follows";
 export {
@@ -102,8 +106,11 @@ export {
   isNotificationType,
   NOTIFICATION_INFO,
   NOTIFICATION_TYPES,
+  type NotificationPrefs,
   type NotificationType,
+  notificationEnabled,
   resolveNotifications,
+  resolveSelfNotifications,
 } from "./notifications/types";
 export {
   deletePushSubscription,

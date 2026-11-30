@@ -78,6 +78,13 @@
       "when": 1795978132165,
       "tag": "0010_account_profile",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796051244476,
+      "tag": "0011_follow_muted_position",
+      "breakpoints": true
     }
   ]
 }
