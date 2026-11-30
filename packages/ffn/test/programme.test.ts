@@ -91,6 +91,17 @@ describe("parseProgramme", () => {
     expect(pending[0]?.time).toBe("16:38");
   });
 
+  it("un programme détaillé pas encore publié n'est pas une compétition fermée", () => {
+    // Alerte d'information de LiveFFN, suivie du programme des courses sans horaires
+    expect(parseProgramme(fixture("programme-not-published.html"))).toEqual([]);
+  });
+
+  it("refuse une compétition fermée", () => {
+    expect(() => parseProgramme('<div id="boxAlert">Compétition fermée</div>')).toThrow(
+      expect.objectContaining({ code: "COMPETITION_CLOSED" }),
+    );
+  });
+
   it("parseHeatsRef ignore un onclick incomplet", () => {
     expect(parseHeatsRef("afficheEpreuve('x')")).toBeNull();
   });
