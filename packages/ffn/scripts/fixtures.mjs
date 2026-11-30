@@ -29,6 +29,8 @@ const FIXTURES = {
   "liveffn/structures.html": `${BASE}/startlist.php?competition=95053&langue=fra&go=detail&action=structure`,
   "liveffn/swimmer-entries.html": `${BASE}/startlist.php?competition=95053&langue=fra&go=detail&action=participant&iuf=2898105`,
   "liveffn/programme.html": `${BASE}/programme.php?competition=95053&langue=fra`,
+  // Programme détaillé pas encore publié : alerte d'information, la compétition reste ouverte
+  "liveffn/programme-not-published.html": `${BASE}/programme.php?competition=95224&langue=fra`,
   "liveffn/heats.html": `${BASE}/programme.php?competition=95053&langue=fra&cat_id=0&epr_id=3&typ_id=60&num_epreuve=0`,
   "liveffn/results-index.html": `${BASE}/resultats.php?competition=95053&langue=fra&go=epreuve`,
   "liveffn/results-individual.html": `${BASE}/resultats.php?competition=95053&langue=fra&go=epreuve&epreuve=3`,

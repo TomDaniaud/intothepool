@@ -91,7 +91,10 @@ export async function syncCompetitionList({
       : await db
           .select({ id: competitions.id })
           .from(competitions)
-          .where(and(inArray(competitions.id, finishedIds), eq(competitions.status, "active")));
+          .where(and(inArray(competitions.id, finishedIds), eq(competitions.status, "active")))
+          // Moins récemment tentées d'abord : une archive en échec passe en fin de file
+          // au lieu de bloquer les suivantes à chaque passage
+          .orderBy(sql`${competitions.lastSyncedAt} asc nulls first`, competitions.endDate);
 
   return {
     live: live.length,
@@ -701,7 +704,13 @@ export async function runSync(deps: SyncDeps, options: SyncOptions = {}): Promis
         `archivée ${id} : ${archived.results} résultats, ${archived.unmatched} sans correspondance`,
       );
     } catch (error) {
-      if (failed(id, "archive", error)) return done();
+      if (isFfnError(error) && error.code === "COMPETITION_CLOSED") report.closed.push(id);
+      else if (failed(id, "archive", error)) return done();
+      // Retentée après les autres compétitions à archiver
+      await deps.db
+        .update(competitions)
+        .set({ lastSyncedAt: new Date() })
+        .where(eq(competitions.id, id));
     }
   }
 
