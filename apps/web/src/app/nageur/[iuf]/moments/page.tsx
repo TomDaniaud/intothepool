@@ -32,7 +32,11 @@ export default async function SwimmerMomentsPage({ params }: { params: Promise<{
             <Notice>Aucun moment cette saison pour l'instant.</Notice>
           </div>
         ) : (
-          <MomentsFilter moments={[...moments].sort(byImportance)} gender={swimmer.gender} />
+          <MomentsFilter
+            iuf={iuf}
+            moments={[...moments].sort(byImportance)}
+            gender={swimmer.gender}
+          />
         )}
       </div>
     </main>

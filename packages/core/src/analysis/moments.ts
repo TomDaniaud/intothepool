@@ -8,6 +8,8 @@ import { parseRound } from "@intothepool/ffn/pure";
 /** Une course individuelle terminée (temps valide), telle qu'enregistrée par la synchro */
 export interface RaceRecord {
   resultId: string;
+  /** Tour en base (absent pour une course connue seulement d'Extranat) */
+  eventId?: string;
   competitionId: string;
   competitionName: string;
   location: string | null;

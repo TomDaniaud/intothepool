@@ -12,7 +12,14 @@ import {
   type ResultCard,
 } from "@intothepool/core";
 import { ImageResponse } from "next/og";
-import { displayName, formatIsoDate, formatTime, raceLabel } from "@/lib/format";
+import {
+  categoryLabel,
+  displayName,
+  formatIsoDate,
+  formatTime,
+  humanizeCategories,
+  raceLabel,
+} from "@/lib/format";
 import { getDb } from "@/lib/server";
 
 export const CARD_WIDTH = 1080;
@@ -129,7 +136,7 @@ export async function cardImage(c: CardData): Promise<ImageResponse> {
   const first = capitalize(c.swimmer.firstName);
   const last = c.swimmer.lastName.toUpperCase();
   const race = raceLabel({ ...c.race, isRelay: false }).toUpperCase();
-  const round = [c.race.round, c.race.category].filter(Boolean).join(" · ");
+  const round = [c.race.round, categoryLabel(c.race.category)].filter(Boolean).join(" · ");
 
   return new ImageResponse(
     <div
@@ -254,11 +261,11 @@ export async function cardImage(c: CardData): Promise<ImageResponse> {
 
         <div style={{ display: "flex", flexDirection: "column", marginTop: "auto", gap: 8 }}>
           <span style={{ ...condensed, fontSize: 56, textTransform: "uppercase" }}>
-            {c.race.location ?? c.race.competitionName}
+            {humanizeCategories(c.race.location ?? c.race.competitionName)}
           </span>
           {c.race.location ? (
             <span style={{ fontSize: 34, color: "#c9d6e5" }}>
-              {c.race.competitionName}
+              {humanizeCategories(c.race.competitionName)}
               {c.race.poolSize ? ` · bassin de ${c.race.poolSize}\u00a0m` : ""}
             </span>
           ) : null}

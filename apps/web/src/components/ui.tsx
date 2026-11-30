@@ -5,6 +5,7 @@
  */
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { humanizeCategories } from "@/lib/format";
 import { BackLink } from "./back-link";
 
 export { BackLink };
@@ -273,8 +274,8 @@ export function CompetitionRow({
         {s.short}
       </span>
       <span className="flex min-w-0 flex-col px-3 py-2.5">
-        <span className="display-xs truncate uppercase">{title}</span>
-        <span className="truncate text-xs text-text-muted">{subtitle}</span>
+        <span className="display-xs truncate uppercase">{humanizeCategories(title)}</span>
+        <span className="truncate text-xs text-text-muted">{humanizeCategories(subtitle)}</span>
       </span>
       <span className="flex items-center gap-2 pr-3.5 text-[13px] font-bold">
         {dates}
@@ -330,8 +331,10 @@ export function CompetitionTile({
         {s.label}
         {pool ? ` · ${pool} m` : ""}
       </span>
-      <span className="display-s px-3.5 pt-1.5 uppercase">{title}</span>
-      <span className="px-3.5 pt-1 text-[13px] leading-snug text-text-secondary">{subtitle}</span>
+      <span className="display-s px-3.5 pt-1.5 uppercase">{humanizeCategories(title)}</span>
+      <span className="px-3.5 pt-1 text-[13px] leading-snug text-text-secondary">
+        {humanizeCategories(subtitle)}
+      </span>
       <span className="mt-auto flex items-center justify-between gap-2 px-3.5 pt-2.5 pb-3">
         <span className="font-display text-lg font-bold">{dates}</span>
         {badge ? <StatusBadge tone={badge.tone}>{badge.label}</StatusBadge> : null}
