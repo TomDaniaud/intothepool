@@ -1,5 +1,5 @@
 /**
- * En-tête de la fiche nageur : nom, nombre de suiveurs, club, actions.
+ * En-tête des pages d'un nageur : nom, nombre d'abonnés, club ; actions Suivre et Partager.
  */
 import type { getSwimmer } from "@intothepool/core";
 import Link from "next/link";
@@ -22,23 +22,15 @@ export function SwimmerHeader({
   /** Nombre de comptes qui suivent le nageur */
   followers: number;
 }) {
-  // IUF négatif = nageur étranger sans historique FFN : pas de suivi ni de progression
+  // IUF négatif = nageur étranger sans historique FFN : pas de suivi
   const ffn = !iuf.startsWith("-");
   const name = `${capitalize(swimmer.firstName)} ${capitalize(swimmer.lastName)}`;
   return (
     <PageHeader
       back={{ href: "/", label: "Accueil" }}
       tiles={
-        <div className={`grid gap-0.5 ${ffn ? "grid-cols-[1.3fr_1fr_1fr]" : "grid-cols-1"}`}>
+        <div className={`grid gap-0.5 ${ffn ? "grid-cols-2" : "grid-cols-1"}`}>
           {ffn && <FollowButton iuf={iuf} gender={swimmer.gender} />}
-          {ffn && (
-            <Link
-              href={`/nageur/${iuf}/progression`}
-              className="flex min-h-12 items-center justify-center bg-ink-raised px-2 text-[15px] font-semibold text-on-ink"
-            >
-              Progression
-            </Link>
-          )}
           <ShareButton title={name} />
         </div>
       }

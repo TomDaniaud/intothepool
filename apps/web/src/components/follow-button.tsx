@@ -75,7 +75,8 @@ export function FollowButton({ iuf, gender }: { iuf: string; gender: string | nu
       disabled={busy}
       aria-pressed={Boolean(following)}
       title={message ?? undefined}
-      className={`${tileClass} ${following ? "bg-on-ink font-extrabold text-ink" : "bg-ink-raised font-semibold text-on-ink"}`}
+      // Suivi actif : case claire, soulignée d'un trait de couleur pour se détacher de la page
+      className={`${tileClass} ${following ? "bg-on-ink font-extrabold text-ink shadow-[inset_0_-5px_0_var(--color-level-reg)]" : "bg-ink-raised font-semibold text-on-ink"}`}
     >
       <Star filled={Boolean(following)} />
       {message ? "Réessayer" : following ? followed : "Suivre"}
