@@ -18,6 +18,34 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: "2026-11-30",
+    title: "Une fiche nageur plus claire",
+    changes: [
+      "La fiche nageur s'organise en trois aperçus : Compétitions, Moments et Progression. Chaque titre ouvre la page complète.",
+      "Toutes les compétitions d'un nageur sur une seule page.",
+      "Les moments de la saison se filtrent : records, podiums, finales, bassin.",
+      "Le bouton Retour ramène vraiment à la page d'où vous venez.",
+    ],
+  },
+  {
+    date: "2026-11-30",
+    title: "Installez l'app en quelques gestes",
+    changes: [
+      "Sur téléphone, un petit guide montre comment ajouter Intothepool à l'écran d'accueil, étape par étape, selon votre appareil.",
+      "Sur iPhone, c'est la clé pour recevoir les notifications de vos nageurs.",
+      "Sur iPhone, le bouton Installer de la page Compte le rouvre à tout moment.",
+    ],
+  },
+  {
+    date: "2026-11-30",
+    title: "Les séries des compétitions terminées",
+    changes: [
+      "Sur une compétition terminée, « Voir la série » et « Voir la finale » sont de retour sous chaque course.",
+      "Dans la vue d'épreuve, une double flèche montre qu'on bascule d'un toucher entre Séries et Classement, Engagement et Résultat.",
+      "Fiabilité : les compétitions dont le programme n'est pas encore publié sont de nouveau suivies normalement.",
+    ],
+  },
+  {
     date: "2026-11-29",
     title: "Des notifications sur mesure",
     changes: [
