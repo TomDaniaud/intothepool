@@ -23,13 +23,14 @@ const icon = (path: ReactNode, filled: boolean) => (
 
 const TABS = [
   {
-    href: "/#recherche",
-    label: "Recherche",
-    match: (p: string) => p === "/" || p.startsWith("/nageur"),
+    href: "/",
+    label: "Accueil",
+    // L'accueil porte aussi la recherche
+    match: (p: string) => p === "/",
     path: (
       <>
-        <circle cx="11" cy="11" r="7" />
-        <path d="M20 20l-3.5-3.5" />
+        <path d="M3 11.5L12 4l9 7.5" />
+        <path d="M5.5 9.5V20h13V9.5" />
       </>
     ),
     fillable: false,

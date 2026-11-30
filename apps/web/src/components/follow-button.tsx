@@ -25,7 +25,7 @@ const Star = ({ filled }: { filled: boolean }) => (
 
 /**
  * Case « Suivre » de la fiche nageur. Lue dans le navigateur : la fiche reste une page publique
- * en cache. Suivi actif : case claire, étoile pleine ; sinon case foncée.
+ * en cache. Suivi actif : case bleu-gris pâle, étoile pleine ; sinon case foncée.
  */
 export function FollowButton({ iuf, gender }: { iuf: string; gender: string | null }) {
   const { data: session, isPending } = authClient.useSession();
@@ -75,8 +75,8 @@ export function FollowButton({ iuf, gender }: { iuf: string; gender: string | nu
       disabled={busy}
       aria-pressed={Boolean(following)}
       title={message ?? undefined}
-      // Suivi actif : case claire, soulignée d'un trait de couleur pour se détacher de la page
-      className={`${tileClass} ${following ? "bg-on-ink font-extrabold text-ink shadow-[inset_0_-5px_0_var(--color-level-reg)]" : "bg-ink-raised font-semibold text-on-ink"}`}
+      // Suivi actif : case bleu-gris pâle, sobre, qui se détache de l'en-tête et de la page
+      className={`${tileClass} ${following ? "bg-on-ink-secondary font-extrabold text-ink" : "bg-ink-raised font-semibold text-on-ink"}`}
     >
       <Star filled={Boolean(following)} />
       {message ? "Réessayer" : following ? followed : "Suivre"}

@@ -7,7 +7,7 @@ interface Point {
 }
 
 /** Courbe des temps dans le temps (plus haut = plus rapide), records personnels en évidence */
-export function Sparkline({ points }: { points: Point[] }) {
+export function Sparkline({ points, muted = false }: { points: Point[]; muted?: boolean }) {
   if (points.length < 2) return null;
   const width = 320;
   const height = 64;
@@ -28,7 +28,7 @@ export function Sparkline({ points }: { points: Point[] }) {
   return (
     <svg
       viewBox={`0 0 ${width} ${height}`}
-      className="h-16 w-full text-ink"
+      className={`h-16 w-full ${muted ? "text-line-strong" : "text-ink"}`}
       role="img"
       aria-label={`Évolution des temps, de ${formatTime(times[0])} à ${formatTime(times.at(-1))}, record ${formatTime(min)}`}
     >
@@ -36,7 +36,13 @@ export function Sparkline({ points }: { points: Point[] }) {
       {points
         .filter((p) => p.personalBest)
         .map((p) => (
-          <circle key={`${p.date}-${p.timeCs}`} cx={x(p)} cy={y(p)} r={2.5} className="fill-ink">
+          <circle
+            key={`${p.date}-${p.timeCs}`}
+            cx={x(p)}
+            cy={y(p)}
+            r={2.5}
+            className={muted ? "fill-line-strong" : "fill-ink"}
+          >
             {/* Un seul nœud texte : <title> n'accepte pas plusieurs enfants sans décalage d'hydratation */}
             <title>{`Record ${formatTime(p.timeCs)} le ${p.date}`}</title>
           </circle>

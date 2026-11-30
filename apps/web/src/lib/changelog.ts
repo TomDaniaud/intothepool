@@ -25,6 +25,10 @@ export const CHANGELOG: ChangelogEntry[] = [
       "Toutes les compétitions d'un nageur sur une seule page.",
       "Les moments de la saison se filtrent : records, podiums, finales, bassin.",
       "Le bouton Retour ramène vraiment à la page d'où vous venez.",
+      "L'aperçu Progression montre les courbes des épreuves récentes.",
+      "Le bouton Suivi change de couleur quand vous suivez le nageur.",
+      "Dans la barre du haut, Recherche devient Accueil.",
+      "Le guide d'installation se résume à deux gestes : toucher le bandeau pour voir les étapes, ou le fermer.",
     ],
   },
   {

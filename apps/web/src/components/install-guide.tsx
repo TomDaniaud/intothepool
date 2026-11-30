@@ -46,8 +46,9 @@ function standalone(): boolean {
 /**
  * Tutoriel d'installation sur l'écran d'accueil : un bandeau en bas de l'écran, sur téléphone et
  * dans le navigateur seulement, qui ne bloque pas la page. Il apparaît après une première
- * interaction ou à la deuxième page vue ; « Plus tard » le masque quelques jours, « Ne plus
- * afficher » pour de bon. En développement, `?tuto=ios`, `ios-other`, `android` ou
+ * interaction ou à la deuxième page vue. Deux gestes seulement : toucher le bandeau (étapes, ou
+ * installation native sur Android) ou la croix, qui le masque quelques jours. En développement,
+ * `?tuto=ios`, `ios-other`, `android` ou
  * `android-natif` l'affiche tout de suite pour l'appareil voulu.
  */
 export function InstallGuide() {
@@ -202,17 +203,55 @@ export function InstallGuide() {
       className="fixed inset-x-0 bottom-0 z-40 mx-auto w-full max-w-xl bg-ink pb-[env(safe-area-inset-bottom)] text-on-ink shadow-[0_-12px_32px_rgba(14,31,51,0.35)] outline-none motion-safe:animate-[itp-sheet_220ms_ease-out]"
     >
       <div className="flex items-start gap-3 px-4 pt-3 pb-3">
-        <HomeIcon className="mt-0.5 size-9 shrink-0 bg-ink-raised p-1.5" />
-        <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <span id={titleId} className="display-xs uppercase">
-            Installer l'app
+        {/* Deux gestes seulement : toucher le bandeau (étapes ou installation), ou la croix */}
+        <button
+          type="button"
+          onClick={() => {
+            if (native) {
+              install();
+              return;
+            }
+            setExpanded((e) => !e);
+            setFocusPanel(true);
+          }}
+          aria-expanded={native ? undefined : expanded}
+          className="flex min-w-0 flex-1 items-start gap-3 text-left"
+        >
+          <HomeIcon className="mt-0.5 size-9 shrink-0 bg-ink-raised p-1.5" />
+          <span className="flex min-w-0 flex-1 flex-col gap-1">
+            <span id={titleId} className="display-xs uppercase">
+              Installer l'app
+            </span>
+            <span className="text-[13px] leading-snug text-on-ink-secondary">
+              {ios
+                ? "Sur iPhone et iPad, les notifications des nageurs suivis n'arrivent qu'une fois Intothepool sur l'écran d'accueil."
+                : "Sur l'écran d'accueil : ouverture en un geste, plein écran et notifications des nageurs suivis."}
+            </span>
+            <span className="flex items-center gap-1 text-[13px] font-bold text-on-ink">
+              {native
+                ? "Touchez pour installer"
+                : expanded
+                  ? "Masquer les étapes"
+                  : "Touchez pour voir comment"}
+              {!native && (
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.6"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                  className={expanded ? "rotate-180" : ""}
+                >
+                  <path d="M6 9l6 6 6-6" />
+                </svg>
+              )}
+            </span>
           </span>
-          <p className="text-[13px] leading-snug text-on-ink-secondary">
-            {ios
-              ? "Sur iPhone et iPad, les notifications des nageurs suivis n'arrivent qu'une fois Intothepool sur l'écran d'accueil."
-              : "Sur l'écran d'accueil : ouverture en un geste, plein écran et notifications des nageurs suivis."}
-          </p>
-        </div>
+        </button>
         <button
           type="button"
           aria-label="Fermer"
@@ -282,41 +321,9 @@ export function InstallGuide() {
           )}
         </ol>
       ) : null}
-
-      <div
-        className={`grid gap-px border-t border-ink ${
-          expanded && !native ? "grid-cols-2" : "grid-cols-3"
-        }`}
-      >
-        {native ? (
-          <button type="button" onClick={install} className={primary}>
-            Installer
-          </button>
-        ) : expanded ? null : (
-          <button
-            type="button"
-            onClick={() => {
-              setExpanded(true);
-              setFocusPanel(true);
-            }}
-            className={primary}
-          >
-            Comment faire
-          </button>
-        )}
-        <button type="button" onClick={later} className={secondary}>
-          Plus tard
-        </button>
-        <button type="button" onClick={never} className={secondary}>
-          Ne plus afficher
-        </button>
-      </div>
     </div>
   );
 }
-
-const primary = "min-h-12 bg-on-ink px-2 text-sm font-extrabold text-ink";
-const secondary = "min-h-12 bg-ink-raised px-2 text-sm font-bold text-on-ink";
 
 function Step({ n, children }: { n: number; children: ReactNode }) {
   return (

@@ -1,20 +1,22 @@
 import {
   canAccess,
+  computeProgression,
   getStoredHistory,
   getSwimmer,
-  getSwimmerRaces,
-  personalRecords,
+  todayInParis,
 } from "@intothepool/core";
 import { getViewer } from "@/lib/auth/server";
 import { getDb } from "@/lib/server";
 
-const PREVIEW = 4;
+/** Épreuves montrées en aperçu, et points de courbe gardés pour chacune */
+const EVENTS = 2;
+const POINTS = 30;
 const noStore = { headers: { "Cache-Control": "private, no-store" } };
 
 /**
- * Aperçu de la progression pour la fiche nageur : les records personnels les plus récents.
- * Réservé aux comptes premium, lu en base seulement (jamais de requête Extranat ici : c'est
- * l'ouverture de la page Progression qui récupère l'historique).
+ * Aperçu de la progression pour la fiche nageur : la courbe des temps de ses épreuves les plus
+ * nagées récemment. Réservé aux comptes premium, lu en base seulement (jamais de requête
+ * Extranat ici : c'est l'ouverture de la page Progression qui récupère l'historique).
  */
 export async function GET(_: Request, { params }: { params: Promise<{ iuf: string }> }) {
   const { iuf } = await params;
@@ -24,10 +26,25 @@ export async function GET(_: Request, { params }: { params: Promise<{ iuf: strin
   if (!canAccess("premium", viewer)) return Response.json({ state: "locked" }, noStore);
   const db = getDb();
   if (!(await getSwimmer(db, iuf))) return Response.json({ state: "none" }, { status: 404 });
-  const [races, history] = await Promise.all([getSwimmerRaces(db, iuf), getStoredHistory(db, iuf)]);
-  if (history.length === 0 && races.length === 0) return Response.json({ state: "empty" }, noStore);
-  const records = personalRecords(races, history)
-    .sort((a, b) => b.date.localeCompare(a.date))
-    .slice(0, PREVIEW);
-  return Response.json({ state: "ok", records }, noStore);
+  const history = await getStoredHistory(db, iuf);
+  // Seules les épreuves nagées plusieurs fois font une courbe ; les plus récentes d'abord
+  const events = computeProgression(
+    history.map((h) => ({ ...h, level: "OTHER", points: null })),
+    todayInParis(),
+  )
+    .filter((e) => e.count >= 2)
+    .sort((a, b) => b.lastDate.localeCompare(a.lastDate) || b.count - a.count)
+    .slice(0, EVENTS)
+    .map((e) => ({
+      distance: e.distance,
+      stroke: e.stroke,
+      poolSize: e.poolSize,
+      personalBest: e.personalBest,
+      yearImprovementCs: e.yearImprovementCs,
+      points: e.points
+        .slice(-POINTS)
+        .map((p) => ({ date: p.date, timeCs: p.timeCs, personalBest: p.personalBest })),
+    }));
+  if (events.length === 0) return Response.json({ state: "empty" }, noStore);
+  return Response.json({ state: "ok", events }, noStore);
 }
