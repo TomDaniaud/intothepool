@@ -59,6 +59,7 @@ export default async function AccountPage() {
           {admin && account ? <SyncAlertsSetting initial={account.syncAlerts} /> : null}
           {[
             { href: "/mes-nageurs", label: "Mes nageurs" },
+            { href: "/nouveautes", label: "Nouveautés" },
             { href: "/confidentialite", label: "Mentions légales et confidentialité" },
             ...(admin ? [{ href: "/compte/admin", label: "Administration" }] : []),
           ].map((l) => (
@@ -85,6 +86,9 @@ export default async function AccountPage() {
             className="flex min-h-12 items-center justify-center bg-ink px-4 font-bold text-on-ink"
           >
             Se connecter ou créer un compte
+          </Link>
+          <Link href="/nouveautes" className="text-sm font-semibold underline">
+            Les nouveautés de l'app
           </Link>
         </div>
       )}

@@ -37,3 +37,7 @@ pnpm dev
 | `pnpm verify`                                 | Tout ce qui précède + build                                                                           |
 | `pnpm --filter @intothepool/core db:generate` | Génère une migration depuis le schéma                                                                 |
 | `pnpm --filter @intothepool/core db:migrate`  | Applique les migrations                                                                               |
+
+## Nouveautés
+
+La page `/nouveautes` liste les mises à jour de l'app. **Chaque PR visible pour l'utilisateur ajoute son entrée ici :** [`apps/web/src/lib/changelog.ts`](apps/web/src/lib/changelog.ts), en tête de liste, en langage utilisateur (pas de jargon ni de numéro de PR).
