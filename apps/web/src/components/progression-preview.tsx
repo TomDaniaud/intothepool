@@ -1,17 +1,36 @@
 "use client";
 
-import type { PersonalRecord } from "@intothepool/core/moments";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { Sparkline } from "@/components/sparkline";
 import { formatIsoDate, formatTime, raceLabel } from "@/lib/format";
+
+interface PreviewEvent {
+  distance: number;
+  stroke: string;
+  poolSize: "25" | "50";
+  personalBest: { timeCs: number; date: string };
+  yearImprovementCs: number | null;
+  points: Array<{ date: string; timeCs: number; personalBest: boolean }>;
+}
 
 type Preview =
   | { state: "loading" | "anonymous" | "locked" | "empty" | "none" }
-  | { state: "ok"; records: PersonalRecord[] };
+  | { state: "ok"; events: PreviewEvent[] };
+
+/** Courbe d'exemple, grisée, montrée sans accès : elle donne une idée de ce qu'on obtient */
+const SAMPLE = [
+  7150, 7080, 7110, 6990, 6950, 6970, 6880, 6900, 6820, 6790, 6810, 6740, 6700, 6720, 6650,
+].map((timeCs, i, all) => ({
+  date: `2025-${String(1 + Math.floor((i * 22) / 30)).padStart(2, "0")}-${String(1 + ((i * 22) % 28)).padStart(2, "0")}`,
+  timeCs,
+  personalBest: timeCs <= Math.min(...all.slice(0, i + 1)),
+}));
 
 /**
  * Aperçu de la progression sur la fiche nageur (lu dans le navigateur : la fiche reste une page
- * publique en cache) : ses records personnels les plus récents, avec la date et le lieu.
+ * publique en cache) : la courbe des temps de ses épreuves récentes. Sans accès, une courbe
+ * d'exemple grisée et l'invitation à créer un compte.
  */
 export function ProgressionPreview({ iuf }: { iuf: string }) {
   const [preview, setPreview] = useState<Preview>({ state: "loading" });
@@ -21,53 +40,72 @@ export function ProgressionPreview({ iuf }: { iuf: string }) {
     fetch(`/api/progression/${iuf}`, { signal: controller.signal })
       .then((r) => r.json())
       .then((body: Preview) => setPreview(body))
-      .catch(() => setPreview({ state: "none" }));
+      .catch(() => {
+        if (!controller.signal.aborted) setPreview({ state: "none" });
+      });
     return () => controller.abort();
   }, [iuf]);
 
   const href = `/nageur/${iuf}/progression`;
   if (preview.state === "loading") {
-    return <div className="mx-4 h-24 animate-pulse bg-tile" aria-hidden="true" />;
+    return <div className="h-32 animate-pulse bg-tile" aria-hidden="true" />;
   }
+
   if (preview.state !== "ok") {
-    const text =
-      preview.state === "anonymous"
-        ? "Records personnels par bassin et évolution des temps, avec un compte."
-        : preview.state === "locked"
-          ? "Records personnels et évolution des temps : offre premium."
-          : "Records personnels par bassin et évolution des temps, d'après l'historique FFN.";
+    const anonymous = preview.state === "anonymous";
     return (
       <Link
-        href={preview.state === "anonymous" ? `/connexion?suite=${href}` : href}
-        className="mx-4 flex items-center justify-between gap-3 bg-tile px-4 py-3.5"
+        href={anonymous ? `/connexion?suite=${encodeURIComponent(href)}` : href}
+        className="flex flex-col gap-2 bg-tile px-4 pt-3 pb-4"
       >
-        <span className="text-[15px] text-text-secondary">{text}</span>
-        <span className="shrink-0 text-sm font-extrabold">
-          {preview.state === "anonymous" ? "Se connecter" : "Ouvrir"}
+        <span className="flex items-baseline justify-between gap-3" aria-hidden="true">
+          <span className="display-xs uppercase text-text-disabled">100 Nage libre</span>
+          <span className="display-s text-text-disabled">1:06.50</span>
+        </span>
+        <Sparkline points={SAMPLE} muted />
+        <span className="flex items-center justify-between gap-3">
+          <span className="text-[14px] text-text-secondary">
+            {anonymous
+              ? "Records et courbes de chaque épreuve : créez un compte gratuit pour les voir."
+              : preview.state === "locked"
+                ? "Records et courbes de chaque épreuve : offre premium."
+                : "Ses records et la courbe de chaque épreuve, d'après l'historique FFN."}
+          </span>
+          <span className="shrink-0 bg-ink px-3 py-2 text-sm font-extrabold text-on-ink">
+            {anonymous ? "Créer un compte" : "Voir"}
+          </span>
         </span>
       </Link>
     );
   }
+
   return (
-    <div className="flex flex-col gap-1">
-      <p className="px-4 pb-1.5 text-[13px] text-text-muted">Derniers records personnels</p>
-      <ul className="grid grid-cols-2 gap-0.5">
-        {preview.records.map((r) => (
-          <li
-            key={`${r.poolSize}-${r.stroke}-${r.distance}`}
-            className="flex min-w-0 flex-col gap-1 bg-tile px-3 pt-3 pb-3.5 odd:pl-4"
-          >
-            <span className="eyebrow truncate">Bassin de {r.poolSize} m</span>
-            <span className="display-xs truncate uppercase">
-              {raceLabel({ ...r, isRelay: false })}
+    <div className="flex flex-col gap-0.5">
+      {preview.events.map((e) => (
+        <Link
+          key={`${e.poolSize}-${e.stroke}-${e.distance}`}
+          href={href}
+          className="flex flex-col gap-1 bg-tile px-4 pt-3 pb-3.5"
+        >
+          <span className="flex items-baseline justify-between gap-3">
+            <span className="display-xs uppercase">
+              {raceLabel({ ...e, isRelay: false })}
+              <span className="text-text-muted"> · {e.poolSize} m</span>
             </span>
-            <span className="display-m">{formatTime(r.timeCs)}</span>
-            <span className="truncate text-xs text-text-muted">
-              {[r.place, formatIsoDate(r.date)].filter(Boolean).join(" · ")}
-            </span>
-          </li>
-        ))}
-      </ul>
+            <span className="display-s">{formatTime(e.personalBest.timeCs)}</span>
+          </span>
+          <Sparkline points={e.points} />
+          <span className="text-xs text-text-muted">
+            Record le {formatIsoDate(e.personalBest.date)}
+            {e.yearImprovementCs !== null && e.yearImprovementCs > 0 && (
+              <span className="font-bold text-better-text">
+                {" "}
+                · −{formatTime(e.yearImprovementCs)} sur 12 mois
+              </span>
+            )}
+          </span>
+        </Link>
+      ))}
     </div>
   );
 }
