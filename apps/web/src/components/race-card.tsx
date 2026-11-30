@@ -147,7 +147,6 @@ export function RaceCard({ root, swimmer, level, reference }: CardProps) {
   const time = r && r.status === "OK" ? r.timeCs : null;
   const ref = reference ?? { timeCs: root.entryTimeCs, label: "sur l'engagement" };
   const delta = time !== null && ref.timeCs !== null ? time - ref.timeCs : null;
-  const [open, setOpen] = useState(false);
   return (
     <div className="flex flex-col gap-1.5">
       {r && (
@@ -176,67 +175,86 @@ export function RaceCard({ root, swimmer, level, reference }: CardProps) {
           </span>
         </div>
       )}
-      {root.heatsPublished && (
-        <>
-          <button
-            type="button"
-            onClick={() => setOpen(true)}
-            className="mt-1 flex min-h-11 w-full items-center justify-between gap-3 bg-tile-soft px-3 text-left"
-          >
-            <span className="flex min-w-0 flex-col">
-              <span className="text-[14px] font-extrabold">
-                {root.heat !== null
-                  ? `Voir la série ${root.heat}`
-                  : root.roundInfo?.kind === "heats" || !root.round
-                    ? "Voir les séries"
-                    : `Voir la ${root.round.charAt(0).toLowerCase()}${root.round.slice(1)}`}
-              </span>
-              <span className="truncate text-xs text-text-muted">
-                {root.heat !== null
-                  ? "Toutes les séries et le classement"
-                  : "Couloirs et classement"}
-              </span>
-            </span>
-            <svg
-              width="18"
-              height="18"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.6"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-              className="shrink-0"
-            >
-              <path d="M9 6l6 6-6 6" />
-            </svg>
-          </button>
-          <Sheet
-            open={open}
-            onClose={() => setOpen(false)}
-            title={raceLabel(root, true)}
-            subtitle={[root.round, categoryLabel(root.category), root.time?.replace(":", "h")]
-              .filter(Boolean)
-              .join(" · ")}
-          >
-            <EventView
-              eventId={root.eventId}
-              swum={root.swum}
-              heatsPublished={root.heatsPublished}
-              gender={root.gender}
-              isRelay={root.isRelay}
-              level={level}
-              highlight={{
-                lastName: swimmer.lastName,
-                firstName: swimmer.firstName,
-                birthYear: swimmer.birthYear,
-              }}
-              focusHeat={root.heat}
-            />
-          </Sheet>
-        </>
-      )}
+      {root.heatsPublished && <RoundAccess root={root} swimmer={swimmer} level={level} />}
     </div>
+  );
+}
+
+/**
+ * Accès aux séries et au classement d'un tour, dans une feuille. Sans composition des séries
+ * (non publiée ou plus lisible), la feuille s'ouvre sur le classement.
+ */
+export function RoundAccess({
+  root,
+  swimmer,
+  level,
+}: {
+  root: RoundData;
+  swimmer: SwimmerRef;
+  level: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const title = !root.heatsPublished
+    ? "Voir le classement"
+    : root.heat !== null
+      ? `Voir la série ${root.heat}`
+      : root.roundInfo?.kind === "heats" || !root.round
+        ? "Voir les séries"
+        : `Voir la ${root.round.charAt(0).toLowerCase()}${root.round.slice(1)}`;
+  const hint = !root.heatsPublished
+    ? "Tous les résultats du tour"
+    : root.heat !== null
+      ? "Toutes les séries et le classement"
+      : "Couloirs et classement";
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="mt-1 flex min-h-11 w-full items-center justify-between gap-3 bg-tile-soft px-3 text-left"
+      >
+        <span className="flex min-w-0 flex-col">
+          <span className="text-[14px] font-extrabold">{title}</span>
+          <span className="truncate text-xs text-text-muted">{hint}</span>
+        </span>
+        <svg
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.6"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+          className="shrink-0"
+        >
+          <path d="M9 6l6 6-6 6" />
+        </svg>
+      </button>
+      <Sheet
+        open={open}
+        onClose={() => setOpen(false)}
+        title={raceLabel(root, true)}
+        subtitle={[root.round, categoryLabel(root.category), root.time?.replace(":", "h")]
+          .filter(Boolean)
+          .join(" · ")}
+      >
+        <EventView
+          eventId={root.eventId}
+          swum={root.swum}
+          heatsPublished={root.heatsPublished}
+          gender={root.gender}
+          isRelay={root.isRelay}
+          level={level}
+          highlight={{
+            lastName: swimmer.lastName,
+            firstName: swimmer.firstName,
+            birthYear: swimmer.birthYear,
+          }}
+          focusHeat={root.heat}
+        />
+      </Sheet>
+    </>
   );
 }

@@ -3,7 +3,7 @@
 import type { HeatsPage } from "@intothepool/ffn";
 import { matchLaneToResult } from "@intothepool/ffn/pure";
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { useLiveTick } from "@/components/auto-refresh";
 import { ResultTime } from "@/components/timeline-row";
 import { levelStyle, Notice, StatusBadge } from "@/components/ui";
@@ -29,11 +29,14 @@ const identity = (r: LiveResult) => ({
 function ToggleTile({
   active,
   disabled,
+  side,
   onClick,
   children,
 }: {
   active: boolean;
   disabled?: boolean;
+  /** Côté de la case dans sa paire : le texte s'écarte du rond posé sur la jointure */
+  side: "start" | "end";
   onClick: () => void;
   children: string;
 }) {
@@ -43,7 +46,9 @@ function ToggleTile({
       aria-pressed={active}
       disabled={disabled}
       onClick={onClick}
-      className={`min-h-11 px-1 text-sm disabled:opacity-40 ${
+      className={`min-h-11 text-[13px] disabled:opacity-40 ${
+        side === "start" ? "pr-3 pl-0.5" : "pr-0.5 pl-3"
+      } ${
         active
           ? "bg-ink font-extrabold text-on-ink"
           : "bg-tile-soft font-semibold text-text-secondary"
@@ -51,6 +56,39 @@ function ToggleTile({
     >
       {children}
     </button>
+  );
+}
+
+/**
+ * Deux cases jointives qui basculent de l'une à l'autre : un rond encre à cheval sur la jointure,
+ * double flèche blanche, lisible sur la case active comme sur l'inactive. Il laisse passer les
+ * touchers vers les cases.
+ */
+function TogglePair({ dim, children }: { dim: boolean; children: ReactNode }) {
+  return (
+    <div className="relative grid grid-cols-2 gap-0.5">
+      {children}
+      <span
+        aria-hidden="true"
+        className={`pointer-events-none absolute top-1/2 left-1/2 grid size-5 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-ink text-on-ink ring-2 ring-surface ${
+          dim ? "opacity-40" : ""
+        }`}
+      >
+        <svg
+          width="11"
+          height="11"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="3"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4" />
+        </svg>
+      </span>
+    </div>
   );
 }
 
@@ -117,6 +155,8 @@ export function EventView({
 
   const hasResults = (results?.results.length ?? 0) > 0;
   const shownMode: Mode = mode ?? (hasResults ? "result" : "entry");
+  // Sans composition des séries (non publiée ou illisible), seul le classement se montre
+  const shownView: View = heats ? view : "ranking";
 
   // Couloirs rapprochés de leur résultat, par série
   const rows = useMemo(() => {
@@ -168,9 +208,9 @@ export function EventView({
 
   // Centrée sur la série du nageur une fois les données chargées
   useEffect(() => {
-    if (state !== "ready" || view !== "heats" || myHeat === null) return;
+    if (state !== "ready" || shownView !== "heats" || myHeat === null) return;
     document.getElementById(`serie-${myHeat}`)?.scrollIntoView({ block: "start" });
-  }, [state, view, myHeat]);
+  }, [state, shownView, myHeat]);
 
   if (state === "loading") return <Notice>Chargement…</Notice>;
   if (state === "error")
@@ -194,27 +234,42 @@ export function EventView({
   return (
     <div className="flex flex-col">
       <div className="sticky top-0 z-10 flex flex-col gap-0.5 bg-surface pb-0.5">
-        <div className="grid grid-cols-4 gap-0.5">
-          <ToggleTile active={view === "heats"} disabled={!heats} onClick={() => setView("heats")}>
-            Séries
-          </ToggleTile>
-          <ToggleTile active={view === "ranking"} onClick={() => setView("ranking")}>
-            Classement
-          </ToggleTile>
-          <ToggleTile
-            active={shownMode === "entry"}
-            disabled={!heats}
-            onClick={() => setMode("entry")}
-          >
-            Engagement
-          </ToggleTile>
-          <ToggleTile
-            active={shownMode === "result"}
-            disabled={!hasResults}
-            onClick={() => setMode("result")}
-          >
-            Résultat
-          </ToggleTile>
+        <div className="grid grid-cols-2 gap-0.5">
+          <TogglePair dim={!heats}>
+            <ToggleTile
+              side="start"
+              active={shownView === "heats"}
+              disabled={!heats}
+              onClick={() => setView("heats")}
+            >
+              Séries
+            </ToggleTile>
+            <ToggleTile
+              side="end"
+              active={shownView === "ranking"}
+              onClick={() => setView("ranking")}
+            >
+              Classement
+            </ToggleTile>
+          </TogglePair>
+          <TogglePair dim={!heats || !hasResults}>
+            <ToggleTile
+              side="start"
+              active={shownMode === "entry"}
+              disabled={!heats}
+              onClick={() => setMode("entry")}
+            >
+              Engagement
+            </ToggleTile>
+            <ToggleTile
+              side="end"
+              active={shownMode === "result"}
+              disabled={!hasResults}
+              onClick={() => setMode("result")}
+            >
+              Résultat
+            </ToggleTile>
+          </TogglePair>
         </div>
         {partial && (
           <div className="flex items-center gap-2 bg-level-int-tint px-4 py-2 text-[13px] font-semibold">
@@ -224,7 +279,7 @@ export function EventView({
         )}
       </div>
 
-      {view === "heats" && heats
+      {shownView === "heats" && heats
         ? rows.map((h) => (
             <section key={h.number} id={`serie-${h.number}`} className="scroll-mt-14 pt-5">
               <h2 className="display-s px-4 pb-2 uppercase">Série {h.number}</h2>
@@ -262,7 +317,7 @@ export function EventView({
           ))
         : null}
 
-      {view === "ranking" && (
+      {shownView === "ranking" && (
         <div className="flex flex-col gap-0.5">
           {shownMode === "result" && results
             ? results.results.map((r, i) => {

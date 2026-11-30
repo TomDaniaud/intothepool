@@ -16,7 +16,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { PotentialRow } from "@/components/potential-row";
-import { RaceCard, type RoundData, type SwimmerRef } from "@/components/race-card";
+import { RaceCard, RoundAccess, type RoundData, type SwimmerRef } from "@/components/race-card";
 import { sessionStarts, Timeline, type TimelineItem, waitLabel } from "@/components/timeline";
 import {
   Chevron,
@@ -151,6 +151,9 @@ export default async function SwimmerCompetitionPage({ params }: { params: Param
             items={archivedItems(
               results,
               await archivedEntryTimes(competitionId, iuf, competition.startDate),
+              programme,
+              swimmerRef,
+              competition.level,
             )}
             level={level}
             starts={starts}
@@ -250,56 +253,85 @@ const archivedEntryTimes = (competitionId: string, iuf: string, startDate: strin
           relay: (e.race?.relayLegs ?? null) !== null,
           at: parisDateTime(e.date, e.time)?.getTime() ?? null,
           entryTimeCs: e.entryTimeCs,
+          heat: e.heat ?? null,
         }));
       } catch {
         return [];
       }
     },
-    ["archived-entry-times", competitionId, iuf],
+    ["archived-entry-times-2", competitionId, iuf],
     { revalidate: 7 * 24 * 3600 },
   )();
 
 type ArchivedEntry = Awaited<ReturnType<typeof archivedEntryTimes>>[number];
 
 /** Engagement d'un résultat : même course, au plus près de son heure (séries ou finale) */
-function entryFor(r: SwimmerResult, entries: ArchivedEntry[]): number | null {
+function engagementOf(r: SwimmerResult, entries: ArchivedEntry[]): ArchivedEntry | null {
   const at = r.startsAt?.getTime() ?? null;
   const same = entries.filter(
-    (e) =>
-      e.entryTimeCs !== null &&
-      e.distance === r.distance &&
-      e.stroke === r.stroke &&
-      e.relay === r.isRelay,
+    (e) => e.distance === r.distance && e.stroke === r.stroke && e.relay === r.isRelay,
   );
   same.sort((a, b) => Math.abs((a.at ?? 0) - (at ?? 0)) - Math.abs((b.at ?? 0) - (at ?? 0)));
-  return same[0]?.entryTimeCs ?? null;
+  return same[0] ?? null;
 }
 
+const entryFor = (r: SwimmerResult, entries: ArchivedEntry[]) =>
+  engagementOf(
+    r,
+    entries.filter((e) => e.entryTimeCs !== null),
+  )?.entryTimeCs ?? null;
+
 /** Compétition archivée : une ligne par tour, chacun à son heure (la finale l'après-midi) */
-function archivedItems(results: SwimmerResult[], entries: ArchivedEntry[]): TimelineItem[] {
-  return results.map((r) => ({
-    key: `${r.eventLabel}|${r.relayLeg ?? 0}`,
-    startsAt: r.startsAt,
-    title: [raceName(r.distance, r.stroke, r.isRelay, true), r.round].filter(Boolean).join(" · "),
-    detail:
-      [
-        categoryLabel(r.category),
-        r.relayLeg ? `relayeur ${r.relayLeg}` : null,
-        r.points ? `${r.points} pts` : null,
-      ]
-        .filter(Boolean)
-        .join(" · ") || undefined,
-    result: { big: shownTime(r), small: rankLine(r), tone: archivedTone(r, entries, results) },
-    note: shareable(r) ? (
-      <Link
-        href={`/carte/${r.resultId}`}
-        className="flex min-h-9 items-center gap-1.5 self-start text-[13px] font-bold underline decoration-2 underline-offset-4"
-      >
-        Carte à partager
-      </Link>
-    ) : undefined,
-    state: "done" as const,
-  }));
+function archivedItems(
+  results: SwimmerResult[],
+  entries: ArchivedEntry[],
+  programme: CompetitionEvent[],
+  swimmer: SwimmerRef,
+  level: string,
+): TimelineItem[] {
+  const byId = new Map(programme.map((e) => [e.id, e]));
+  return results.map((r) => {
+    const event = byId.get(r.eventId);
+    return {
+      key: `${r.eventLabel}|${r.relayLeg ?? 0}`,
+      startsAt: r.startsAt,
+      title: [raceName(r.distance, r.stroke, r.isRelay, true), r.round].filter(Boolean).join(" · "),
+      detail:
+        [
+          categoryLabel(r.category),
+          r.relayLeg ? `relayeur ${r.relayLeg}` : null,
+          r.points ? `${r.points} pts` : null,
+        ]
+          .filter(Boolean)
+          .join(" · ") || undefined,
+      result: { big: shownTime(r), small: rankLine(r), tone: archivedTone(r, entries, results) },
+      note: shareable(r) ? (
+        <Link
+          href={`/carte/${r.resultId}`}
+          className="flex min-h-9 items-center gap-1.5 self-start text-[13px] font-bold underline decoration-2 underline-offset-4"
+        >
+          Carte à partager
+        </Link>
+      ) : undefined,
+      state: "done" as const,
+      // Séries et classement du tour : résultats lus en base, composition des séries sur LiveFFN
+      body: event ? (
+        <RoundAccess
+          root={{
+            ...toRoundData(event, null),
+            swum: true,
+            // Série du nageur connue par son engagement aux séries ; une finale n'en a qu'une
+            heat:
+              r.isRelay || (parseRound(r.round)?.stage ?? 1) > 1
+                ? null
+                : (engagementOf(r, entries)?.heat ?? null),
+          }}
+          swimmer={swimmer}
+          level={level}
+        />
+      ) : undefined,
+    };
+  });
 }
 
 /** Une carte de résultat n'existe que pour une course individuelle avec un temps */
