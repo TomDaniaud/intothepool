@@ -1,0 +1,40 @@
+import type { Metadata } from "next";
+import { MomentsFilter } from "@/components/moments-filter";
+import { byImportance } from "@/components/swimmer-sections";
+import { Notice, PageHeader } from "@/components/ui";
+import { displayName } from "@/lib/format";
+import { loadSwimmer, season } from "../data";
+
+export const revalidate = 300;
+export function generateStaticParams() {
+  return [];
+}
+// Fiches de nageurs (souvent mineurs) : jamais indexées par les moteurs de recherche
+export const metadata: Metadata = { title: "Moments", robots: { index: false, follow: false } };
+
+/** Tous les moments de la saison d'un nageur, filtrables */
+export default async function SwimmerMomentsPage({ params }: { params: Promise<{ iuf: string }> }) {
+  const { iuf } = await params;
+  const { swimmer, since, moments } = await loadSwimmer(iuf);
+  const name = displayName(swimmer.lastName, swimmer.firstName);
+
+  return (
+    <main>
+      <PageHeader back={{ href: `/nageur/${iuf}`, label: name }}>
+        <h1 className="display-l mt-1 uppercase">Moments</h1>
+        <p className="text-[15px] text-on-ink-secondary">
+          {name} · saison {season(since)} : records battus, podiums, finales
+        </p>
+      </PageHeader>
+      <div className="pt-0.5">
+        {moments.length === 0 ? (
+          <div className="pt-5">
+            <Notice>Aucun moment cette saison pour l'instant.</Notice>
+          </div>
+        ) : (
+          <MomentsFilter moments={[...moments].sort(byImportance)} gender={swimmer.gender} />
+        )}
+      </div>
+    </main>
+  );
+}

@@ -4,7 +4,7 @@
  * Ne lit que la base (aucune requête vers la FFN).
  */
 import { and, asc, eq, isNotNull, isNull, sql } from "drizzle-orm";
-import type { HistoryTime, RaceRecord } from "./analysis/moments";
+import { capitalizePlace, type HistoryTime, type RaceRecord } from "./analysis/moments";
 import type { Database } from "./db/client";
 import { competitions, events, performances, results, swimmers } from "./db/schema";
 
@@ -50,8 +50,11 @@ type RaceRow = {
 
 function toRace(row: RaceRow): RaceRecord | null {
   if (row.timeCs === null) return null;
+  const race = row as unknown as RaceRecord;
   return {
-    ...(row as unknown as RaceRecord),
+    ...race,
+    // LiveFFN écrit les villes en capitales : « ROMANS-SUR-ISÈRE » → « Romans-sur-Isère »
+    location: race.location ? capitalizePlace(race.location) : null,
     poolSize:
       row.poolSize === 25 || row.poolSize === 50 ? (String(row.poolSize) as "25" | "50") : null,
     timeCs: row.timeCs,

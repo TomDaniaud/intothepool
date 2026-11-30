@@ -7,7 +7,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./db": "./src/db/index.ts",
-    "./notifications": "./src/notifications/types.ts"
+    "./notifications": "./src/notifications/types.ts",
+    "./moments": "./src/analysis/moments.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

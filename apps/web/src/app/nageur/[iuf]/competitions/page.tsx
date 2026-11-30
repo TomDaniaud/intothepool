@@ -1,0 +1,55 @@
+import type { Metadata } from "next";
+import { CompetitionRows } from "@/components/swimmer-sections";
+import { PageHeader, SectionTitle } from "@/components/ui";
+import { displayName } from "@/lib/format";
+import { loadSwimmer } from "../data";
+
+export const revalidate = 300;
+export function generateStaticParams() {
+  return [];
+}
+// Fiches de nageurs (souvent mineurs) : jamais indexées par les moteurs de recherche
+export const metadata: Metadata = {
+  title: "Compétitions",
+  robots: { index: false, follow: false },
+};
+
+/** Toutes les compétitions d'un nageur : en cours, à venir, passées */
+export default async function SwimmerCompetitionsPage({
+  params,
+}: {
+  params: Promise<{ iuf: string }>;
+}) {
+  const { iuf } = await params;
+  const { swimmer, live, upcoming, past } = await loadSwimmer(iuf);
+  const name = displayName(swimmer.lastName, swimmer.firstName);
+
+  return (
+    <main>
+      <PageHeader back={{ href: `/nageur/${iuf}`, label: name }}>
+        <h1 className="display-l mt-1 uppercase">Compétitions</h1>
+        <p className="text-[15px] text-on-ink-secondary">{name}</p>
+      </PageHeader>
+      {live && (
+        <section>
+          <SectionTitle>En cours</SectionTitle>
+          <CompetitionRows iuf={iuf} items={[live]} live />
+        </section>
+      )}
+      {upcoming.length > 0 && (
+        <section>
+          <SectionTitle>À venir</SectionTitle>
+          <CompetitionRows iuf={iuf} items={upcoming} />
+        </section>
+      )}
+      <section>
+        <SectionTitle aside={past.length > 0 ? past.length : undefined}>Passées</SectionTitle>
+        {past.length === 0 ? (
+          <p className="px-4 text-[15px] text-text-muted">Aucune compétition.</p>
+        ) : (
+          <CompetitionRows iuf={iuf} items={past} />
+        )}
+      </section>
+    </main>
+  );
+}
