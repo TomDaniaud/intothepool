@@ -19,6 +19,18 @@ export type ChangelogEntry = {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: "2026-11-30",
+    title: "Vos notifications, à votre main",
+    changes: [
+      "Une page Notifications dans le compte réunit tout : l'activation sur l'appareil, vos propres courses et les nageurs que vous suivez.",
+      "Nageur ? Vos courses ont leurs propres réglages, à part de ceux des nageurs suivis.",
+      "Vous suivez beaucoup de monde ? Coupez les notifications d'un nageur sans arrêter de le suivre.",
+      "Dans Mes nageurs, le bouton ⋯ de chaque nageur permet de couper ses notifications ou de le déplacer dans la liste.",
+      "Vos premiers nageurs s'affichent sur l'accueil, au-dessus des compétitions.",
+      "La page Compte s'organise en sections claires, et le guide d'installation s'y rouvre à tout moment.",
+    ],
+  },
+  {
+    date: "2026-11-30",
     title: "Une fiche nageur plus claire",
     changes: [
       "La fiche nageur s'organise en trois aperçus : Compétitions, Moments et Progression. Chaque titre ouvre la page complète.",
@@ -29,8 +41,6 @@ export const CHANGELOG: ChangelogEntry[] = [
       "Le bouton Suivi change de couleur quand vous suivez le nageur.",
       "Dans la barre du haut, Recherche devient Accueil.",
       "Le guide d'installation se résume à deux gestes : toucher le bandeau pour voir les étapes, ou le fermer.",
-      "La page Compte s'organise en sections : Profil, Notifications, App, Liens. Les notifications se règlent au même endroit, de l'activation sur l'appareil au choix type par type.",
-      "Le guide d'installation sur l'écran d'accueil se rouvre à tout moment depuis la page Compte, même après avoir fermé le bandeau.",
     ],
   },
   {
