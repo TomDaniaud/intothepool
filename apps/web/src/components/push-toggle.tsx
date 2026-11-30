@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { openInstallGuide } from "@/components/install-guide";
 
 type State = "loading" | "unsupported" | "ios-install" | "denied" | "off" | "on" | "busy";
 
@@ -92,7 +93,7 @@ export function PushToggle() {
           <span className="display-xs uppercase">Notifications</span>
           <span className="text-[13px] text-text-muted">
             {state === "ios-install"
-              ? "Sur iPhone : touchez Partager, puis « Sur l'écran d'accueil », et ouvrez l'app installée."
+              ? "Sur iPhone, elles n'arrivent qu'une fois l'app installée sur l'écran d'accueil."
               : state === "denied"
                 ? "Bloquées dans les réglages du navigateur pour ce site."
                 : "Sur cet appareil, pour les nageurs suivis. Choisissez ci-dessous lesquelles."}
@@ -109,6 +110,14 @@ export function PushToggle() {
             }`}
           >
             {state === "on" ? "Activées" : "Activer"}
+          </button>
+        ) : state === "ios-install" ? (
+          <button
+            type="button"
+            onClick={openInstallGuide}
+            className="min-h-11 shrink-0 bg-ink px-4 text-sm font-extrabold text-on-ink"
+          >
+            Installer
           </button>
         ) : null}
       </div>
