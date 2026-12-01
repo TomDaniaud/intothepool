@@ -1,13 +1,9 @@
 import type { Metadata } from "next";
 import { AuthForm } from "@/components/auth-form";
+// Seules les redirections internes sont acceptées après connexion
+import { safeNext } from "@/lib/safe-path";
 
 export const metadata: Metadata = { title: "Connexion", robots: { index: false, follow: false } };
-
-/** Seules les redirections internes sont acceptées après connexion */
-function safeNext(value: string | string[] | undefined): string {
-  const next = Array.isArray(value) ? value[0] : value;
-  return next?.startsWith("/") && !next.startsWith("//") ? next : "/";
-}
 
 export default async function LoginPage({
   searchParams,
@@ -17,7 +13,7 @@ export default async function LoginPage({
   const { suite } = await searchParams;
   return (
     <main className="flex flex-col gap-6 px-4 pt-6">
-      <AuthForm next={safeNext(suite)} />
+      <AuthForm next={safeNext(suite, "/")} />
       <p className="text-xs text-text-muted">
         Le compte donne accès aux analyses. La consultation des engagements et résultats reste
         libre, sans compte.

@@ -3,20 +3,17 @@ import { redirect } from "next/navigation";
 import { ProfileForm } from "@/components/profile-form";
 import { PageHeader } from "@/components/ui";
 import { getCurrentUser } from "@/lib/auth/server";
+import { safeNext } from "@/lib/safe-path";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Profil", robots: { index: false, follow: false } };
-
-/** Page suivante autorisée : un chemin interne seulement */
-const safeNext = (value: string | undefined) =>
-  value?.startsWith("/") && !value.startsWith("//") ? value : "/compte";
 
 export default async function ProfilePage({
   searchParams,
 }: {
   searchParams: Promise<{ suite?: string }>;
 }) {
-  const next = safeNext((await searchParams).suite);
+  const next = safeNext((await searchParams).suite, "/compte");
   const user = await getCurrentUser();
   if (!user) redirect(`/connexion?suite=${encodeURIComponent("/compte/profil")}`);
   // Le nom du compte est « Prénom Nom » depuis l'inscription
