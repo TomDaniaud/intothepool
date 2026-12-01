@@ -150,7 +150,7 @@ export function BackLink({ href, label }: { href: string; label: string }) {
         e.preventDefault();
         router.back();
       }}
-      className="flex min-h-8 min-w-0 items-center gap-1.5 text-[15px] font-semibold text-on-ink"
+      className="flex min-h-8 min-w-0 items-center gap-1.5 text-[0.9375rem] font-semibold text-on-ink"
     >
       <svg
         width="16"

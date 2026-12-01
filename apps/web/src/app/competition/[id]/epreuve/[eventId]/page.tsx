@@ -41,7 +41,7 @@ export default async function EventPage({
       >
         <LevelChip level={competition.level} />
         <h1 className="display-l mt-1 uppercase">{raceLabel(event, true)}</h1>
-        <p className="pb-2 text-[15px] text-on-ink-secondary">
+        <p className="pb-2 text-[0.9375rem] text-on-ink-secondary">
           {[
             event.round,
             categoryLabel(event.category),

@@ -2,6 +2,7 @@ import { getSwimmer } from "@intothepool/core";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { SyncAlertsSetting } from "@/components/account-settings";
+import { DeleteAccount } from "@/components/delete-account";
 import { InstallAppSection } from "@/components/install-app-row";
 import { SignOutButton } from "@/components/sign-out-button";
 import { Chevron, PageHeader, SectionTitle } from "@/components/ui";
@@ -22,7 +23,7 @@ export default async function AccountPage() {
     <main>
       <PageHeader>
         <h1 className="display-l uppercase">Compte</h1>
-        <p className="text-[15px] text-on-ink-secondary">
+        <p className="text-[0.9375rem] text-on-ink-secondary">
           {user ? user.email : "La consultation reste libre, sans compte."}
         </p>
       </PageHeader>
@@ -45,7 +46,7 @@ export default async function AccountPage() {
                       ? "Visiteur"
                       : "Êtes-vous nageur ?"}
                 </span>
-                <span className="truncate text-[13px] text-text-muted">
+                <span className="truncate text-[0.8125rem] text-text-muted">
                   {swimmer
                     ? displayName(swimmer.lastName, swimmer.firstName)
                     : account?.profile === "visitor"
@@ -65,7 +66,7 @@ export default async function AccountPage() {
             >
               <span className="flex min-w-0 flex-col gap-0.5">
                 <span className="display-xs uppercase">Gérer les notifications</span>
-                <span className="text-[13px] text-text-muted">
+                <span className="text-[0.8125rem] text-text-muted">
                   {account?.profile === "swimmer"
                     ? "Cet appareil, mes courses, nageurs suivis"
                     : "Cet appareil, nageurs suivis, nageur par nageur"}
@@ -96,13 +97,14 @@ export default async function AccountPage() {
             </div>
           </nav>
 
-          <div className="px-4 pt-6">
+          <div className="flex flex-col gap-3 px-4 pt-6">
             <SignOutButton />
+            <DeleteAccount />
           </div>
         </div>
       ) : (
         <div className="flex flex-col gap-4 px-4 pt-5">
-          <p className="text-[15px] text-text-secondary">
+          <p className="text-[0.9375rem] text-text-secondary">
             Un compte permet de suivre des nageurs et d'accéder à leur progression.
           </p>
           <Link
@@ -110,6 +112,9 @@ export default async function AccountPage() {
             className="flex min-h-12 items-center justify-center bg-ink px-4 font-bold text-on-ink"
           >
             Se connecter ou créer un compte
+          </Link>
+          <Link href="/decouvrir" className="text-sm font-semibold underline">
+            Découvrir l'app
           </Link>
           <Link href="/nouveautes" className="text-sm font-semibold underline">
             Les nouveautés de l'app

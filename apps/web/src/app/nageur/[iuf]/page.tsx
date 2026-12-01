@@ -44,7 +44,7 @@ export default async function SwimmerPage({ params }: { params: Promise<{ iuf: s
           Compétitions
         </SectionLink>
         {total === 0 ? (
-          <p className="px-4 text-[15px] text-text-muted">Aucune compétition.</p>
+          <p className="px-4 text-[0.9375rem] text-text-muted">Aucune compétition.</p>
         ) : (
           <div className="flex flex-col gap-0.5">
             {live && <CompetitionRows iuf={iuf} items={[live]} live />}

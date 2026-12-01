@@ -1,4 +1,5 @@
 import {
+  deleteAccount,
   getSwimmer,
   isAccountProfile,
   isNotificationScope,
@@ -8,6 +9,7 @@ import {
   setNotificationChoice,
   setSyncAlerts,
 } from "@intothepool/core";
+import { cookies } from "next/headers";
 import { getUserAccount, isAdminAccount } from "@/lib/auth/admin";
 import { getCurrentUser } from "@/lib/auth/server";
 import { getDb } from "@/lib/server";
@@ -59,5 +61,27 @@ export async function PATCH(request: Request) {
     await setNotificationChoice(db, user.id, type, enabled, scope);
   }
 
+  return Response.json({ ok: true });
+}
+
+/**
+ * Suppression du compte connecté, en libre-service (droit à l'effacement).
+ * Le corps doit confirmer `{ confirm: "SUPPRIMER" }`. Les cookies de session sont effacés ensuite :
+ * l'identité n'existe plus, la session ne doit plus être lue depuis le cache du cookie.
+ */
+export async function DELETE(request: Request) {
+  const user = await getCurrentUser();
+  const account = await getUserAccount(user);
+  if (!user || !account) return Response.json({ error: "unauthorized" }, { status: 401 });
+  const body = (await request.json().catch(() => null)) as { confirm?: unknown } | null;
+  if (body?.confirm !== "SUPPRIMER") return Response.json({ error: "invalid" }, { status: 400 });
+  // Le dernier recours de l'administration ne part pas par erreur : il faut d'abord céder le rôle
+  if (account.role === "superadmin") return Response.json({ error: "superadmin" }, { status: 409 });
+
+  await deleteAccount(getDb(), user.id);
+
+  const jar = await cookies();
+  for (const { name } of jar.getAll())
+    if (name.startsWith("__Secure-neon-auth") || name.startsWith("neon-auth")) jar.delete(name);
   return Response.json({ ok: true });
 }

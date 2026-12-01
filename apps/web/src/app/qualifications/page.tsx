@@ -18,7 +18,7 @@ export default async function QualificationsPage() {
     <main>
       <PageHeader back={{ href: "/", label: "Accueil" }}>
         <h1 className="display-l mt-1 uppercase">Grilles de qualification</h1>
-        <p className="text-[15px] text-on-ink-secondary">
+        <p className="text-[0.9375rem] text-on-ink-secondary">
           Les temps à réaliser pour les championnats de France
           {season ? `, saison ${season - 1}-${season}` : ""}, d'après la FFN.
         </p>
@@ -37,7 +37,7 @@ export default async function QualificationsPage() {
               >
                 <span className="flex min-w-0 flex-col gap-0.5">
                   <span className="display-xs uppercase">{g.name}</span>
-                  <span className="text-[13px] text-text-muted">
+                  <span className="text-[0.8125rem] text-text-muted">
                     {g.poolSize ? `Bassin de ${g.poolSize} m` : "Bassin non précisé"}
                     {g.sections.every((s) => s.rows.every((r) => r.cells.every((c) => !c?.timeCs)))
                       ? " · sélection au classement"

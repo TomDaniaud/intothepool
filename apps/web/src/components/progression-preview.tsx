@@ -64,7 +64,7 @@ export function ProgressionPreview({ iuf }: { iuf: string }) {
         </span>
         <Sparkline points={SAMPLE} muted />
         <span className="flex items-center justify-between gap-3">
-          <span className="text-[14px] text-text-secondary">
+          <span className="text-[0.875rem] text-text-secondary">
             {anonymous
               ? "Records et courbes de chaque épreuve : créez un compte gratuit pour les voir."
               : preview.state === "locked"

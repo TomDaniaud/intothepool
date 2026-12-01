@@ -86,8 +86,8 @@ export function NotificationSettings({
               className="flex items-center justify-between gap-3 border-b border-line px-4 py-3 last:border-b-0"
             >
               <span className="flex min-w-0 flex-col gap-0.5">
-                <span className="text-[15px] font-bold">{NOTIFICATION_INFO[t].label}</span>
-                <span className="text-[13px] text-text-muted">
+                <span className="text-[0.9375rem] font-bold">{NOTIFICATION_INFO[t].label}</span>
+                <span className="text-[0.8125rem] text-text-muted">
                   {NOTIFICATION_INFO[t].description}
                 </span>
               </span>

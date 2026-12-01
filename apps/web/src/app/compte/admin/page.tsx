@@ -48,7 +48,7 @@ function RunStatus({ run, now }: { run: SyncRunSummary; now: number }) {
   if (run.ok === true) return <StatusBadge tone="done">OK</StatusBadge>;
   if (run.ok === false)
     return (
-      <span className="bg-danger px-1 py-px text-[10px] font-extrabold uppercase tracking-wider text-on-ink">
+      <span className="bg-danger px-1 py-px text-[0.625rem] font-extrabold uppercase tracking-wider text-on-ink">
         Échec
       </span>
     );
@@ -75,11 +75,11 @@ function RunRow({ run, now }: { run: SyncRunSummary; now: number }) {
         <span className="display-xs uppercase">{runDate.format(run.startedAt)}</span>
         <RunStatus run={run} now={now} />
       </div>
-      <p className="text-[13px] text-text-muted">
+      <p className="text-[0.8125rem] text-text-muted">
         {run.trigger ?? "déclencheur inconnu"} · {formatDuration(run.durationMs)}
         {run.toArchive != null ? ` · ${fmt(run.toArchive)} à archiver ensuite` : ""}
       </p>
-      <p className="text-[13px] text-text-secondary">
+      <p className="text-[0.8125rem] text-text-secondary">
         {figures
           .filter(([, n]) => n != null)
           .map(([label, n], i) => (
@@ -90,7 +90,7 @@ function RunRow({ run, now }: { run: SyncRunSummary; now: number }) {
           ))}
       </p>
       {run.blocked ? (
-        <p className="text-[13px] font-semibold text-ink">
+        <p className="text-[0.8125rem] font-semibold text-ink">
           LiveFFN a refusé l'accès
           {run.blockedAfterRequests != null
             ? ` après ${fmt(run.blockedAfterRequests)} requêtes`
@@ -160,7 +160,7 @@ export default async function AdminPage() {
         }
       >
         <h1 className="display-l uppercase">Administration</h1>
-        <p className="text-[15px] text-on-ink-secondary">Synchro, index et comptes</p>
+        <p className="text-[0.9375rem] text-on-ink-secondary">Synchro, index et comptes</p>
       </PageHeader>
 
       <SectionTitle>Index</SectionTitle>
@@ -175,7 +175,7 @@ export default async function AdminPage() {
         ]}
       />
       {index.hiddenSwimmers > 0 ? (
-        <p className="px-4 pt-2 text-[13px] text-text-muted">
+        <p className="px-4 pt-2 text-[0.8125rem] text-text-muted">
           {fmt(index.hiddenSwimmers)} nageur{index.hiddenSwimmers > 1 ? "s" : ""} retiré
           {index.hiddenSwimmers > 1 ? "s" : ""} à la demande
         </p>
@@ -198,8 +198,8 @@ export default async function AdminPage() {
         {accountList.map((a) => (
           <li key={a.userId} className="flex flex-col gap-2 border-b border-line px-4 py-3">
             <span className="flex flex-col gap-0.5">
-              <span className="truncate text-[15px] font-semibold">{a.email}</span>
-              <span className="text-[13px] text-text-muted">
+              <span className="truncate text-[0.9375rem] font-semibold">{a.email}</span>
+              <span className="text-[0.8125rem] text-text-muted">
                 {a.name ?? "—"}
                 {a.userId === user.id ? " · vous" : ""}
               </span>
@@ -207,7 +207,7 @@ export default async function AdminPage() {
             {superadmin && a.userId !== user.id ? (
               <RoleSetting userId={a.userId} initial={a.role} />
             ) : (
-              <span className="text-[13px] font-bold uppercase">{a.role}</span>
+              <span className="text-[0.8125rem] font-bold uppercase">{a.role}</span>
             )}
           </li>
         ))}

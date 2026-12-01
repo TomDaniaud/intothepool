@@ -78,7 +78,7 @@ export function MySwimmersList({ initial, today }: { initial: MySwimmer[]; today
   return (
     <>
       {error ? (
-        <p role="alert" className="bg-level-int-tint px-4 py-3 text-[15px] text-ink">
+        <p role="alert" className="bg-level-int-tint px-4 py-3 text-[0.9375rem] text-ink">
           {error}
         </p>
       ) : null}
@@ -99,11 +99,11 @@ export function MySwimmersList({ initial, today }: { initial: MySwimmer[]; today
                       <span className="display-xs truncate uppercase">{name}</span>
                       {s.muted ? <BellOff /> : null}
                     </span>
-                    <span className="truncate text-[13px] text-text-muted">
+                    <span className="truncate text-[0.8125rem] text-text-muted">
                       {[s.birthYear, s.clubName].filter(Boolean).join(" · ")}
                     </span>
                     {!live && (
-                      <span className="truncate text-[13px] text-text-secondary">
+                      <span className="truncate text-[0.8125rem] text-text-secondary">
                         {next
                           ? `Prochaine : ${next.location ?? next.name}`
                           : "Aucune compétition à venir référencée"}
@@ -111,7 +111,7 @@ export function MySwimmersList({ initial, today }: { initial: MySwimmer[]; today
                     )}
                   </span>
                   {next && !live && (
-                    <span className="shrink-0 text-right text-[13px] font-bold">
+                    <span className="shrink-0 text-right text-[0.8125rem] font-bold">
                       {formatShortRange(next.startDate, next.endDate)}
                     </span>
                   )}
@@ -241,7 +241,7 @@ function ActionMenu({
           <span id={titleId} className="display-s truncate uppercase">
             {title}
           </span>
-          <span className="text-[13px] text-on-ink-secondary">{subtitle}</span>
+          <span className="text-[0.8125rem] text-on-ink-secondary">{subtitle}</span>
         </span>
         <button
           type="button"
@@ -272,8 +272,8 @@ function ActionMenu({
             onClick={a.onSelect}
             className="flex min-h-12 flex-col justify-center gap-0.5 bg-surface px-4 py-3 text-left disabled:text-text-muted"
           >
-            <span className="text-[15px] font-bold">{a.label}</span>
-            {a.hint ? <span className="text-[13px] text-text-muted">{a.hint}</span> : null}
+            <span className="text-[0.9375rem] font-bold">{a.label}</span>
+            {a.hint ? <span className="text-[0.8125rem] text-text-muted">{a.hint}</span> : null}
           </button>
         ))}
       </div>

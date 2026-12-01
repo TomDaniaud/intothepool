@@ -9,6 +9,8 @@ import {
   ACCOUNT_ROLES,
   accountSettings,
   follows,
+  pushSent,
+  pushSubscriptions,
   SYNC_ALERTS,
 } from "./db/schema";
 import {
@@ -201,4 +203,19 @@ export async function listSyncAlertRecipients(db: Database, failed: boolean): Pr
   return rows
     .filter((r) => r.syncAlerts === "all" || (failed && r.syncAlerts === "errors"))
     .map((r) => r.userId);
+}
+
+/**
+ * Supprime un compte et tout ce qui s'y rattache, en une seule transaction : nageurs suivis,
+ * appareils abonnés, journal des notifications, réglages, puis l'identité Neon Auth
+ * (sessions et mot de passe partent en cascade). Rien n'est conservé.
+ */
+export async function deleteAccount(db: Database, userId: string): Promise<void> {
+  await db.batch([
+    db.delete(follows).where(eq(follows.userId, userId)),
+    db.delete(pushSubscriptions).where(eq(pushSubscriptions.userId, userId)),
+    db.delete(pushSent).where(eq(pushSent.userId, userId)),
+    db.delete(accountSettings).where(eq(accountSettings.userId, userId)),
+    db.execute(sql`delete from neon_auth."user" where id::text = ${userId}`),
+  ]);
 }

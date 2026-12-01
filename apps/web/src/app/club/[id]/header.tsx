@@ -34,7 +34,7 @@ export function ClubHeader({
     >
       <span className="eyebrow text-on-ink-muted">Club</span>
       <h1 className="display-l uppercase">{club.name}</h1>
-      {club.region && <p className="pb-2 text-[15px] text-on-ink-secondary">{club.region}</p>}
+      {club.region && <p className="pb-2 text-[0.9375rem] text-on-ink-secondary">{club.region}</p>}
     </PageHeader>
   );
 }

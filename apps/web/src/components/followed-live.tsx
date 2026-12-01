@@ -6,8 +6,8 @@ import type { NextRace } from "@/app/api/next-race/[competitionId]/[iuf]/route";
 import { HOME_SWIMMERS } from "@/components/my-swimmers-list";
 import { waitLabel } from "@/components/timeline";
 import { Chevron, SectionTitle } from "@/components/ui";
-import { authClient } from "@/lib/auth/client";
 import { formatClock, formatShortRange, raceLabel } from "@/lib/format";
+import { useMe } from "@/lib/me";
 
 interface Followed {
   iuf: string;
@@ -31,9 +31,9 @@ const cap = (w: string) => w.toLowerCase().replace(/(^|[\s'-])\p{L}/gu, (m) => m
  * pour que l'accueil reste une page publique en cache. Rien sans compte ni nageur suivi.
  */
 export function FollowedLive({ today }: { today: string }) {
-  const { data: session } = authClient.useSession();
+  const me = useMe();
   const [swimmers, setSwimmers] = useState<Followed[] | null>(null);
-  const signedIn = Boolean(session?.user);
+  const signedIn = Boolean(me?.signedIn);
 
   useEffect(() => {
     if (!signedIn) return;
@@ -90,14 +90,14 @@ export function FollowedLive({ today }: { today: string }) {
                     <span className="display-xs truncate uppercase">
                       {cap(s.firstName)} {cap(s.lastName)}
                     </span>
-                    <span className="truncate text-[13px] text-text-muted">
+                    <span className="truncate text-[0.8125rem] text-text-muted">
                       {c
                         ? `Prochaine : ${c.location ?? c.name}`
                         : (s.clubName ?? "Aucune compétition à venir")}
                     </span>
                   </span>
                   {c ? (
-                    <span className="shrink-0 text-right text-[13px] font-bold">
+                    <span className="shrink-0 text-right text-[0.8125rem] font-bold">
                       {formatShortRange(c.startDate, c.endDate)}
                     </span>
                   ) : null}
@@ -118,7 +118,7 @@ export function FollowedLive({ today }: { today: string }) {
                       {cap(s.firstName)} {cap(s.lastName)}
                     </span>
                   </span>
-                  <span className="truncate text-[13px] text-text-muted">
+                  <span className="truncate text-[0.8125rem] text-text-muted">
                     {race
                       ? [
                           raceLabel(race),
@@ -134,7 +134,7 @@ export function FollowedLive({ today }: { today: string }) {
                 {at ? (
                   <span className="flex shrink-0 flex-col items-end">
                     <span className="display-s">{formatClock(at).replace(":", "h")}</span>
-                    <span className="text-[11px] font-semibold text-text-secondary">
+                    <span className="text-[0.6875rem] font-semibold text-text-secondary">
                       {waitLabel(at, now)}
                     </span>
                   </span>

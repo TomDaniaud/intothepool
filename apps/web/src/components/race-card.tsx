@@ -156,7 +156,7 @@ export function RaceCard({ root, swimmer, level, reference }: CardProps) {
               text={r.status === "OK" ? formatTime(r.timeCs) : statusLabel(r.status, root.gender)}
               tone={delta === null ? "neutral" : delta <= 0 ? "better" : "worse"}
             />
-            <span className="pb-1 text-right text-[13px] font-semibold text-text-secondary">
+            <span className="pb-1 text-right text-[0.8125rem] font-semibold text-text-secondary">
               {[rank, r.points ? `${r.points} pts` : null].filter(Boolean).join(" · ")}
             </span>
           </div>
@@ -214,7 +214,7 @@ export function RoundAccess({
         className="mt-1 flex min-h-11 w-full items-center justify-between gap-3 bg-tile-soft px-3 text-left"
       >
         <span className="flex min-w-0 flex-col">
-          <span className="text-[14px] font-extrabold">{title}</span>
+          <span className="text-[0.875rem] font-extrabold">{title}</span>
           <span className="truncate text-xs text-text-muted">{hint}</span>
         </span>
         <svg

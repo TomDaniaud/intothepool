@@ -18,14 +18,14 @@ export default async function MySwimmersPage() {
     <main>
       <PageHeader>
         <h1 className="display-l mt-1 uppercase">Mes nageurs</h1>
-        <p className="text-[15px] text-on-ink-secondary">
+        <p className="text-[0.9375rem] text-on-ink-secondary">
           Leurs prochaines compétitions, et leur progression tenue à jour chaque semaine.
         </p>
       </PageHeader>
 
       {!user ? (
         <div className="flex flex-col gap-3 px-4 pt-5">
-          <p className="text-[15px] text-text-secondary">
+          <p className="text-[0.9375rem] text-text-secondary">
             Connectez-vous pour retrouver les nageurs que vous suivez.
           </p>
           <Link
@@ -37,7 +37,7 @@ export default async function MySwimmersPage() {
         </div>
       ) : swimmers.length === 0 ? (
         <div className="flex flex-col gap-3 px-4 pt-5">
-          <p className="text-[15px] text-text-secondary">
+          <p className="text-[0.9375rem] text-text-secondary">
             Vous ne suivez encore personne. Cherchez un nageur, puis touchez « Suivre » sur sa
             fiche.
           </p>

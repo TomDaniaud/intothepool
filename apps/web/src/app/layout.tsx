@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Barlow, Barlow_Condensed } from "next/font/google";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { Audience } from "@/components/audience";
 import { InstallGuide } from "@/components/install-guide";
 import { ServiceWorkerRegister } from "@/components/sw-register";
 import { TopNav } from "@/components/top-nav";
@@ -68,6 +69,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
               <Link href="/nouveautes" className="text-on-ink">
                 Nouveautés
               </Link>
+              <Link href="/decouvrir" className="text-on-ink">
+                Découvrir l'app
+              </Link>
               <Link href="/confidentialite" className="text-on-ink">
                 Mentions légales
               </Link>
@@ -88,6 +92,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           </footer>
         </div>
         <InstallGuide />
+        <Audience />
       </body>
     </html>
   );

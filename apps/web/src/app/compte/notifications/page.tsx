@@ -38,7 +38,7 @@ export default async function NotificationsPage() {
     <main>
       <PageHeader back={{ href: "/compte", label: "Compte" }}>
         <h1 className="display-l mt-1 uppercase">Notifications</h1>
-        <p className="text-[15px] text-on-ink-secondary">
+        <p className="text-[0.9375rem] text-on-ink-secondary">
           Choisissez ce qui vous arrive, pour vous et pour les nageurs que vous suivez.
         </p>
       </PageHeader>
@@ -50,7 +50,7 @@ export default async function NotificationsPage() {
       {swimmer ? (
         <section>
           <SectionTitle>Mes courses</SectionTitle>
-          <p className="px-4 pb-3 text-[13px] text-text-secondary">
+          <p className="px-4 pb-3 text-[0.8125rem] text-text-secondary">
             Pour votre fiche, {displayName(swimmer.lastName, swimmer.firstName)}. Tout est activé au
             départ.
           </p>
@@ -62,7 +62,7 @@ export default async function NotificationsPage() {
 
       <section>
         <SectionTitle>Nageurs suivis</SectionTitle>
-        <p className="px-4 pb-3 text-[13px] text-text-secondary">
+        <p className="px-4 pb-3 text-[0.8125rem] text-text-secondary">
           {account.profile === "swimmer"
             ? "Pour les nageurs que vous suivez. En tant que nageur, tout est activé au départ."
             : account.profile === "visitor"
@@ -80,7 +80,7 @@ export default async function NotificationsPage() {
         </SectionTitle>
         {others.length > 0 ? (
           <>
-            <p className="px-4 pb-3 text-[13px] text-text-secondary">
+            <p className="px-4 pb-3 text-[0.8125rem] text-text-secondary">
               Coupez un nageur pour ne plus recevoir ses notifications. Il reste dans Mes nageurs.
             </p>
             <div className="border-t border-line">
@@ -99,7 +99,9 @@ export default async function NotificationsPage() {
             href="/mes-nageurs"
             className="flex items-center justify-between gap-3 border-y border-line px-4 py-3.5"
           >
-            <span className="text-[15px] text-text-secondary">Vous ne suivez encore personne.</span>
+            <span className="text-[0.9375rem] text-text-secondary">
+              Vous ne suivez encore personne.
+            </span>
             <Chevron />
           </Link>
         )}

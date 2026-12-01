@@ -42,12 +42,12 @@ export function SwimmerHeader({
           {capitalize(swimmer.lastName)}
         </h1>
         {followers > 0 && (
-          <span className="shrink-0 pb-1 text-[13px] font-bold text-on-ink-secondary">
+          <span className="shrink-0 pb-1 text-[0.8125rem] font-bold text-on-ink-secondary">
             {followers} abonné{followers > 1 ? "s" : ""}
           </span>
         )}
       </div>
-      <p className="pb-1 text-[15px] text-on-ink-secondary">
+      <p className="pb-1 text-[0.9375rem] text-on-ink-secondary">
         {swimmer.birthYear}
         {swimmer.birthYear && swimmer.club ? " · " : ""}
         {swimmer.club ? (

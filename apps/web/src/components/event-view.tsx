@@ -46,7 +46,7 @@ function ToggleTile({
       aria-pressed={active}
       disabled={disabled}
       onClick={onClick}
-      className={`min-h-11 text-[13px] disabled:opacity-40 ${
+      className={`min-h-11 text-[0.8125rem] disabled:opacity-40 ${
         side === "start" ? "pr-3 pl-0.5" : "pr-0.5 pl-3"
       } ${
         active
@@ -272,7 +272,7 @@ export function EventView({
           </TogglePair>
         </div>
         {partial && (
-          <div className="flex items-center gap-2 bg-level-int-tint px-4 py-2 text-[13px] font-semibold">
+          <div className="flex items-center gap-2 bg-level-int-tint px-4 py-2 text-[0.8125rem] font-semibold">
             <StatusBadge tone="partial">Partiels</StatusBadge>
             Résultats publiés au fur et à mesure des séries
           </div>
@@ -436,7 +436,7 @@ function LaneLine({
   const expandable = splits.length > 1;
   const body = (
     <>
-      <span className={`truncate text-[15px] ${mine ? "font-extrabold" : "font-semibold"}`}>
+      <span className={`truncate text-[0.9375rem] ${mine ? "font-extrabold" : "font-semibold"}`}>
         {name}
       </span>
       <span className="truncate text-xs text-text-muted">{meta}</span>
@@ -451,7 +451,7 @@ function LaneLine({
         <span className="display-s">{time}</span>
       )}
       {note || delta !== null ? (
-        <span className="text-[11px] text-text-muted">
+        <span className="text-[0.6875rem] text-text-muted">
           {delta !== null ? (
             <span
               className={`font-bold ${
@@ -529,7 +529,7 @@ function SplitTable({ splits, iuf }: { splits: LiveResult["splits"]; iuf: string
           return (
             <span
               key={s.distance}
-              className="grid grid-cols-[44px_auto_1fr] items-baseline gap-x-2 text-[13px] tabular-nums"
+              className="grid grid-cols-[44px_auto_1fr] items-baseline gap-x-2 text-[0.8125rem] tabular-nums"
             >
               <span className="text-right text-text-muted">{s.distance} m</span>
               <span className="font-bold">{formatTime(s.cumulativeCs)}</span>
@@ -539,7 +539,7 @@ function SplitTable({ splits, iuf }: { splits: LiveResult["splits"]; iuf: string
         })}
         {/* Dans la case libre qui suit le dernier passage */}
         {iuf ? (
-          <Link href={`/nageur/${iuf}`} className="text-[13px] font-bold underline">
+          <Link href={`/nageur/${iuf}`} className="text-[0.8125rem] font-bold underline">
             Voir le nageur
           </Link>
         ) : null}

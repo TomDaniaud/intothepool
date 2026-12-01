@@ -97,7 +97,7 @@ export function QualificationGridView({ grid }: { grid: QualificationGrid }) {
                   </span>
                 </span>
               ) : (
-                <span className="text-[13px] text-text-muted">non ouverte</span>
+                <span className="text-[0.8125rem] text-text-muted">non ouverte</span>
               )}
             </li>
           );

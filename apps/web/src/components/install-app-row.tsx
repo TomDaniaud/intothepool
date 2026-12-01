@@ -37,7 +37,7 @@ export function InstallAppSection() {
           <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3.5">
             <span className="flex flex-col gap-0.5">
               <span className="display-xs uppercase">App installée</span>
-              <span className="text-[13px] text-text-muted">
+              <span className="text-[0.8125rem] text-text-muted">
                 Intothepool est sur l'écran d'accueil de cet appareil.
               </span>
             </span>
@@ -64,7 +64,7 @@ export function InstallAppSection() {
           >
             <span className="flex min-w-0 flex-col gap-0.5">
               <span className="display-xs uppercase">Installer l'app sur l'écran d'accueil</span>
-              <span className="text-[13px] text-text-muted">
+              <span className="text-[0.8125rem] text-text-muted">
                 Ouverture en un geste, plein écran, et sur iPhone les notifications.
               </span>
             </span>

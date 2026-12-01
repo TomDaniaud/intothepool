@@ -91,7 +91,7 @@ export function PushToggle() {
       <div className="flex items-center justify-between gap-3">
         <span className="flex flex-col gap-0.5">
           <span className="display-xs uppercase">Sur cet appareil</span>
-          <span className="text-[13px] text-text-muted">
+          <span className="text-[0.8125rem] text-text-muted">
             {state === "ios-install"
               ? "Sur iPhone, elles n'arrivent qu'une fois l'app installée sur l'écran d'accueil."
               : state === "denied"

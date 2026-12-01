@@ -29,7 +29,7 @@ export function SectionLink({
   return (
     <Link href={href} className="flex items-center justify-between gap-3 px-4 pt-5 pb-2.5">
       <h2 className="display-s uppercase">{children}</h2>
-      <span className="flex shrink-0 items-center gap-1 text-[13px] font-bold text-text-secondary">
+      <span className="flex shrink-0 items-center gap-1 text-[0.8125rem] font-bold text-text-secondary">
         {aside}
         <Chevron className="text-ink" />
       </span>

@@ -175,7 +175,7 @@ export function SiteSearch() {
           }}
           onFocus={() => setOpen(true)}
           onKeyDown={onKeyDown}
-          className="h-[68px] w-full bg-on-ink pr-[18px] pl-[58px] text-[21px] font-semibold text-ink shadow-[inset_0_-5px_0_var(--color-live)] outline-offset-[-3px] placeholder:font-medium placeholder:text-text-muted"
+          className="h-[68px] w-full bg-on-ink pr-[18px] pl-[58px] text-[1.3125rem] font-semibold text-ink shadow-[inset_0_-5px_0_var(--color-live)] outline-offset-[-3px] placeholder:font-medium placeholder:text-text-muted"
         />
 
         {/* Par-dessus la page, de bord à bord de la colonne, juste sous l'en-tête sombre (pb-7) */}
@@ -214,11 +214,13 @@ export function SiteSearch() {
                       <span className="flex min-w-0 flex-1 flex-col">
                         <span className="display-xs truncate uppercase">{d.title}</span>
                         {d.meta && (
-                          <span className="truncate text-[13px] text-text-muted">{d.meta}</span>
+                          <span className="truncate text-[0.8125rem] text-text-muted">
+                            {d.meta}
+                          </span>
                         )}
                       </span>
                       <span
-                        className={`shrink-0 px-1.5 py-px text-[10px] font-extrabold uppercase tracking-wider ${type.className}`}
+                        className={`shrink-0 px-1.5 py-px text-[0.625rem] font-extrabold uppercase tracking-wider ${type.className}`}
                       >
                         {type.label}
                       </span>

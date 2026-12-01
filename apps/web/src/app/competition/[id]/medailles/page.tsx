@@ -77,7 +77,7 @@ export default async function CompetitionMedalsPage({
       {partial && started && (
         <div className="flex items-start gap-3 bg-level-int-tint px-4 py-3">
           <StatusBadge tone="partial">Résultats partiels</StatusBadge>
-          <p className="text-[13px] leading-snug text-ink">
+          <p className="text-[0.8125rem] leading-snug text-ink">
             Tableau provisoire : {medals.ranked} tour{medals.ranked > 1 ? "s" : ""} à médailles
             classé{medals.ranked > 1 ? "s" : ""} sur {medals.rounds}. Il sera complet une fois la
             compétition terminée et archivée.
@@ -115,7 +115,7 @@ export default async function CompetitionMedalsPage({
                   <th
                     key={m.key}
                     scope="col"
-                    className={`text-center text-[11px] font-extrabold uppercase text-ink ${m.className}`}
+                    className={`text-center text-[0.6875rem] font-extrabold uppercase text-ink ${m.className}`}
                   >
                     {m.label}
                   </th>

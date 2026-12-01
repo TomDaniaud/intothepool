@@ -2,12 +2,13 @@
 
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
+import { forgetMe } from "@/lib/me";
 import type { SearchHit } from "@/lib/search";
 
 type SwimmerHit = Extract<SearchHit, { type: "swimmer" }>;
 
 const input =
-  "h-14 w-full bg-surface-sunken px-4 text-[17px] font-semibold text-ink shadow-[inset_0_-3px_0_var(--color-line-strong)] focus:shadow-[inset_0_-3px_0_var(--color-ink)]";
+  "h-14 w-full bg-surface-sunken px-4 text-[1.0625rem] font-semibold text-ink shadow-[inset_0_-3px_0_var(--color-line-strong)] focus:shadow-[inset_0_-3px_0_var(--color-ink)]";
 
 const cap = (w: string) => w.toLowerCase().replace(/(^|[\s'-])\p{L}/gu, (m) => m.toUpperCase());
 
@@ -61,6 +62,7 @@ export function ProfileForm({
       setBusy(false);
       return;
     }
+    forgetMe();
     router.push(next);
     router.refresh();
   }
@@ -117,7 +119,7 @@ export function ProfileForm({
                     <span className="display-xs truncate uppercase">
                       {cap(h.firstName)} {cap(h.lastName)}
                     </span>
-                    <span className="truncate text-[13px] text-text-muted">
+                    <span className="truncate text-[0.8125rem] text-text-muted">
                       {[h.birthYear, h.clubName].filter(Boolean).join(" · ")}
                     </span>
                   </span>
@@ -136,10 +138,10 @@ export function ProfileForm({
         className="flex min-h-12 flex-col items-center justify-center bg-tile-strong px-4 py-2 text-ink disabled:opacity-60"
       >
         <span className="font-bold">Je ne suis pas nageur</span>
-        <span className="text-[13px] text-text-secondary">Parent, proche, supporter</span>
+        <span className="text-[0.8125rem] text-text-secondary">Parent, proche, supporter</span>
       </button>
 
-      {error && <p className="text-[15px] font-semibold text-danger">{error}</p>}
+      {error && <p className="text-[0.9375rem] font-semibold text-danger">{error}</p>}
     </div>
   );
 }

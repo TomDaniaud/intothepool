@@ -38,7 +38,9 @@ export async function rateLimit(
   try {
     const visitor = visitorFingerprint(
       clientIp(request),
-      process.env.RATE_LIMIT_SALT ?? DEFAULT_SALT,
+      // Le dépôt est public : sans RATE_LIMIT_SALT, on retombe sur un secret du serveur,
+      // jamais sur la valeur écrite ici, sinon une empreinte d'IP se retrouverait par essais
+      process.env.RATE_LIMIT_SALT ?? process.env.NEON_AUTH_COOKIE_SECRET ?? DEFAULT_SALT,
     );
     const result = await consumeRateLimit(getDb(), visitor, RULES[kind]);
     if (result.allowed) return null;

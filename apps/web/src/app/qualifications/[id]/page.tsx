@@ -31,7 +31,7 @@ export default async function QualificationGridPage({ params }: { params: Params
     <main>
       <PageHeader back={{ href: "/qualifications", label: "Grilles" }}>
         <h1 className="display-l mt-1 uppercase">{grid.name}</h1>
-        <p className="text-[15px] text-on-ink-secondary">
+        <p className="text-[0.9375rem] text-on-ink-secondary">
           Saison {grid.season - 1}-{grid.season}
           {grid.poolSize ? ` · temps à réaliser en bassin de ${grid.poolSize} m` : ""}
         </p>

@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 const buttonClass =
-  "flex min-h-12 items-center justify-center gap-2 px-3 text-[15px] font-bold disabled:opacity-60";
+  "flex min-h-12 items-center justify-center gap-2 px-3 text-[0.9375rem] font-bold disabled:opacity-60";
 
 /**
  * Partage de la carte de résultat : l'image elle-même quand le téléphone sait partager des
@@ -104,7 +104,7 @@ export function ShareCard({
           Enregistrer
         </button>
       </div>
-      <p className="min-h-5 text-center text-[13px] text-text-muted" aria-live="polite">
+      <p className="min-h-5 text-center text-[0.8125rem] text-text-muted" aria-live="polite">
         {message}
       </p>
     </div>

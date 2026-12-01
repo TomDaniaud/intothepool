@@ -19,6 +19,17 @@ export type ChangelogEntry = {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: "2026-12-01",
+    title: "Prêt pour la grande ouverture",
+    changes: [
+      "Une page Découvrir présente l'app en quelques lignes : à partager à votre club et aux autres parents.",
+      "Vous pouvez supprimer votre compte vous-même, depuis la page Compte : tout est effacé aussitôt.",
+      "Le texte suit la taille choisie dans les réglages de votre navigateur.",
+      "L'accueil et les fiches nageurs s'ouvrent plus vite, surtout quand le réseau est faible au bord du bassin.",
+      "Fiabilité : sécurité renforcée et mesure d'audience anonyme, sans cookie.",
+    ],
+  },
+  {
+    date: "2026-12-01",
     title: "Les qualifications aux championnats",
     changes: [
       "Les grilles de qualification des championnats de France, par âge et par épreuve, sur une page dédiée.",

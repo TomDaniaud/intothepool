@@ -27,7 +27,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 
 export default function PrivacyPage() {
   return (
-    <main className="flex flex-col gap-8 px-4 pt-6 text-[15px] leading-relaxed text-text-secondary">
+    <main className="flex flex-col gap-8 px-4 pt-6 text-[0.9375rem] leading-relaxed text-text-secondary">
       <h1 className="display-l uppercase text-ink">Mentions légales et confidentialité</h1>
 
       <Section title="Éditeur et hébergement">
@@ -67,15 +67,25 @@ export default function PrivacyPage() {
         <p>
           Ces données servent uniquement à faire fonctionner votre compte. Elles ne sont ni vendues,
           ni partagées, ni utilisées à des fins publicitaires. Elles sont conservées tant que le
-          compte existe ; écrivez à <Contact /> pour le supprimer.
+          compte existe. Vous pouvez le supprimer à tout moment depuis la page Compte (« Supprimer
+          mon compte ») : tout est alors effacé immédiatement et définitivement.
         </p>
       </Section>
 
       <Section title="Cookies et mesure d'audience">
         <p>
           Le seul cookie déposé est celui de votre session, quand vous êtes connecté. Il n'y a ni
-          publicité, ni outil de mesure d'audience, ni traceur tiers : aucun bandeau de consentement
-          n'est donc nécessaire.
+          publicité ni traceur publicitaire.
+        </p>
+        <p>
+          Pour savoir quelles pages servent et si le site s'affiche vite, Intothepool utilise la
+          mesure d'audience de son hébergeur (Vercel Web Analytics et Speed Insights). Elle ne
+          dépose aucun cookie et n'enregistre rien sur votre appareil : les visiteurs sont comptés à
+          partir d'une empreinte anonyme renouvelée chaque jour, sans conserver l'adresse IP, et
+          personne n'est suivi d'un jour à l'autre ni d'un site à l'autre. Les adresses des fiches
+          de nageurs sont anonymisées avant l'envoi (le numéro de licence est retiré). Ces
+          statistiques ne servent qu'à améliorer le site : aucun bandeau de consentement n'est donc
+          nécessaire.
         </p>
         <p>
           Pour limiter les abus, le nombre de requêtes est compté par visiteur à partir d'une

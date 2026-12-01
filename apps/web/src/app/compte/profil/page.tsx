@@ -3,20 +3,17 @@ import { redirect } from "next/navigation";
 import { ProfileForm } from "@/components/profile-form";
 import { PageHeader } from "@/components/ui";
 import { getCurrentUser } from "@/lib/auth/server";
+import { safeNext } from "@/lib/safe-path";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Profil", robots: { index: false, follow: false } };
-
-/** Page suivante autorisée : un chemin interne seulement */
-const safeNext = (value: string | undefined) =>
-  value?.startsWith("/") && !value.startsWith("//") ? value : "/compte";
 
 export default async function ProfilePage({
   searchParams,
 }: {
   searchParams: Promise<{ suite?: string }>;
 }) {
-  const next = safeNext((await searchParams).suite);
+  const next = safeNext((await searchParams).suite, "/compte");
   const user = await getCurrentUser();
   if (!user) redirect(`/connexion?suite=${encodeURIComponent("/compte/profil")}`);
   // Le nom du compte est « Prénom Nom » depuis l'inscription
@@ -27,7 +24,7 @@ export default async function ProfilePage({
     <main>
       <PageHeader back={{ href: "/compte", label: "Compte" }}>
         <h1 className="display-l mt-1 uppercase">Êtes-vous nageur ?</h1>
-        <p className="text-[15px] text-on-ink-secondary">
+        <p className="text-[0.9375rem] text-on-ink-secondary">
           Un nageur reçoit toutes les notifications sur sa propre fiche. Un parent ou un supporter
           reçoit le programme, la veille et les résultats des nageurs qu'il suit. Tout se règle
           ensuite dans le compte.

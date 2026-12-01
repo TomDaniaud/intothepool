@@ -11,6 +11,7 @@ export {
   type Account,
   type AccountRole,
   type AccountRow,
+  deleteAccount,
   getAccount,
   getNotificationSettings,
   isAccountProfile,
