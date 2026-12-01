@@ -3,11 +3,15 @@ import {
   computeProgression,
   consumeRateLimit,
   type EventProgression,
+  type EventQualification,
   getSwimmer,
   getSwimmerHistory,
   getSwimmerRaces,
   type PersonalRecord,
   personalRecords,
+  qualificationStatus,
+  seasonStart,
+  seasonTimes,
   todayInParis,
 } from "@intothepool/core";
 import { isFfnError } from "@intothepool/ffn";
@@ -19,6 +23,7 @@ import { Sparkline } from "@/components/sparkline";
 import { Notice, PageHeader, SectionTitle } from "@/components/ui";
 import { getViewer } from "@/lib/auth/server";
 import { displayName, formatIsoDate, formatTime } from "@/lib/format";
+import { getQualificationGrids } from "@/lib/qualification-grids";
 import { getDb, getFfn } from "@/lib/server";
 
 // Page personnelle (session) : jamais mise en cache ni indexée
@@ -68,14 +73,26 @@ export default async function ProgressionPage({ params }: { params: Promise<{ iu
         <Suspense
           fallback={<Notice>Récupération de l'historique sur Extranat… (quelques secondes)</Notice>}
         >
-          <Progression iuf={iuf} userId={user.id} />
+          <Progression
+            iuf={iuf}
+            userId={user.id}
+            swimmer={{ gender: swimmer.gender, birthYear: swimmer.birthYear }}
+          />
         </Suspense>
       )}
     </main>
   );
 }
 
-async function Progression({ iuf, userId }: { iuf: string; userId: string }) {
+async function Progression({
+  iuf,
+  userId,
+  swimmer,
+}: {
+  iuf: string;
+  userId: string;
+  swimmer: { gender: string | null; birthYear: number | null };
+}) {
   // Chaque consultation peut déclencher 2 requêtes Extranat : limite par compte
   const limit = await consumeRateLimit(getDb(), `user:${userId}`, [
     { name: "history-min", limit: 10, windowSeconds: 60 },
@@ -102,9 +119,13 @@ async function Progression({ iuf, userId }: { iuf: string; userId: string }) {
 
   const events = computeProgression(history.performances, todayInParis());
   // Records : historique Extranat complété par les courses en base (plus récentes parfois)
-  const records = personalRecords(
-    await getSwimmerRaces(getDb(), iuf).catch(() => []),
-    history.performances,
+  const races = await getSwimmerRaces(getDb(), iuf).catch(() => []);
+  const records = personalRecords(races, history.performances);
+  const qualifications = qualificationStatus(
+    await getQualificationGrids(),
+    swimmer,
+    seasonTimes(races, history.performances),
+    seasonStart(todayInParis()),
   );
   const recordOf = (e: EventProgression) =>
     records.find(
@@ -114,6 +135,7 @@ async function Progression({ iuf, userId }: { iuf: string; userId: string }) {
 
   return (
     <div className="flex flex-col">
+      <Qualifications list={qualifications} />
       {(["25", "50"] as const).map((pool) => {
         const list = events.filter((e) => e.poolSize === pool);
         if (list.length === 0) return null;
@@ -200,5 +222,78 @@ function EventCard({
         )}
       </p>
     </li>
+  );
+}
+
+/** Écart affiché tant que la qualification n'est pas obtenue (au-delà, trop loin pour compter) */
+const NEAR_GAP_CS = 300;
+
+/**
+ * Qualifications de la saison : par championnat, les épreuves obtenues et celles où il manque
+ * peu (moins de 3 secondes), d'après les grilles nationales de la FFN.
+ */
+function Qualifications({ list }: { list: EventQualification[] }) {
+  const byGrid = new Map<string, EventQualification[]>();
+  for (const q of list) {
+    if (!q.qualified && (q.gapCs === null || q.gapCs > NEAR_GAP_CS)) continue;
+    byGrid.set(q.gridName, [...(byGrid.get(q.gridName) ?? []), q]);
+  }
+  return (
+    <section>
+      <SectionTitle
+        aside={
+          <Link href="/qualifications" className="underline">
+            Grilles
+          </Link>
+        }
+      >
+        Qualifications
+      </SectionTitle>
+      {byGrid.size === 0 ? (
+        <p className="px-4 pb-2 text-[15px] text-text-muted">
+          Pas encore de temps proche d'une grille nationale cette saison.
+        </p>
+      ) : (
+        <ul className="flex flex-col">
+          {[...byGrid].map(([name, items]) => (
+            <li key={name} className="flex flex-col gap-1.5 border-b border-line px-4 py-3">
+              <span className="display-xs uppercase">{name}</span>
+              <ul className="flex flex-col gap-1">
+                {items
+                  .sort(
+                    (a, b) =>
+                      Number(b.qualified) - Number(a.qualified) || (a.gapCs ?? 0) - (b.gapCs ?? 0),
+                  )
+                  .map((q) => (
+                    <li
+                      key={`${q.stroke}-${q.distance}`}
+                      className="flex items-baseline justify-between gap-3 text-[14px]"
+                    >
+                      <span className={q.qualified ? "font-bold" : "text-text-secondary"}>
+                        {q.distance} {STROKES[q.stroke] ?? q.stroke} · {q.poolSize} m
+                      </span>
+                      <span className="text-right">
+                        {q.qualified ? (
+                          <span className="font-extrabold text-better-text">
+                            Qualifié en {formatTime(q.bestCs)}
+                          </span>
+                        ) : (
+                          <span>
+                            <span className="font-bold">{formatTime(q.bestCs)}</span>
+                            <span className="text-text-muted">
+                              {" "}
+                              · grille {formatTime(q.targetCs)} · manque {formatTime(q.gapCs)}
+                            </span>
+                          </span>
+                        )}
+                      </span>
+                    </li>
+                  ))}
+              </ul>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }

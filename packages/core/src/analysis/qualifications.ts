@@ -1,0 +1,171 @@
+/**
+ * Qualifications aux championnats nationaux : un nageur est qualifié sur une épreuve quand il a
+ * nagé, pendant la saison, sous le temps de la grille (bon bassin, bonne colonne d'âge selon son
+ * année de naissance). Fonctions pures : grilles Extranat + temps du nageur.
+ */
+import type { QualificationGrid } from "@intothepool/ffn";
+import type { HistoryTime, QualifyingSwim, RaceRecord } from "./moments";
+
+/** Un temps du nageur : course en base ou performance Extranat */
+export interface SeasonTime {
+  distance: number;
+  stroke: string;
+  poolSize: "25" | "50" | null;
+  timeCs: number;
+  date: string;
+  /** Résultat en base (carte à partager), null pour une performance connue seulement d'Extranat */
+  resultId?: string | null;
+  place?: string | null;
+}
+
+/**
+ * Tous les temps connus d'un nageur : courses en base (avec leur résultat) et historique
+ * Extranat ; une même course présente des deux côtés n'est gardée qu'une fois (celle en base).
+ */
+export function seasonTimes(
+  races: RaceRecord[],
+  history: Array<HistoryTime & { city?: string | null }>,
+): SeasonTime[] {
+  const key = (t: {
+    distance: number;
+    stroke: string;
+    poolSize: string | null;
+    date: string;
+    timeCs: number;
+  }) => `${t.poolSize}|${t.stroke}|${t.distance}|${t.date}|${t.timeCs}`;
+  const fromRaces: SeasonTime[] = races.map((r) => ({
+    distance: r.distance,
+    stroke: r.stroke,
+    poolSize: r.poolSize,
+    timeCs: r.timeCs,
+    date: r.date,
+    resultId: r.resultId,
+    place: r.location,
+  }));
+  const known = new Set(fromRaces.map(key));
+  const fromHistory: SeasonTime[] = history
+    .map((h) => ({
+      distance: h.distance,
+      stroke: h.stroke,
+      poolSize: h.poolSize,
+      timeCs: h.timeCs,
+      date: h.performedOn,
+      resultId: null,
+      place: h.city ?? null,
+    }))
+    .filter((t) => !known.has(key(t)));
+  return [...fromRaces, ...fromHistory];
+}
+
+/** Les courses qui ont donné une qualification, pour les moments */
+export function qualifyingSwims(status: EventQualification[]): QualifyingSwim[] {
+  return status.flatMap((q) =>
+    q.qualifyingSwim
+      ? [
+          {
+            gridName: q.gridName,
+            distance: q.distance,
+            stroke: q.stroke,
+            poolSize: q.poolSize,
+            timeCs: q.qualifyingSwim.timeCs,
+            date: q.qualifyingSwim.date,
+            resultId: q.qualifyingSwim.resultId ?? null,
+            place: q.qualifyingSwim.place ?? null,
+          },
+        ]
+      : [],
+  );
+}
+
+export interface EventQualification {
+  gridId: string;
+  gridName: string;
+  distance: number;
+  stroke: string;
+  poolSize: "25" | "50";
+  targetCs: number;
+  quota: number | null;
+  /** Meilleur temps de la saison dans le bassin de la grille */
+  bestCs: number | null;
+  qualified: boolean;
+  /** Écart au temps de la grille (> 0 : il manque encore ce temps) */
+  gapCs: number | null;
+  /** Première course de la saison sous le temps de la grille */
+  qualifyingSwim: SeasonTime | null;
+}
+
+/** Colonne d'âge d'une section pour une année de naissance (toutes catégories si une seule) */
+export function columnIndex(
+  columns: QualificationGrid["sections"][number]["columns"],
+  birthYear: number | null,
+): number {
+  if (
+    columns.length === 1 &&
+    columns[0]?.minBirthYear === null &&
+    columns[0]?.maxBirthYear === null
+  )
+    return 0;
+  if (birthYear === null) return -1;
+  return columns.findIndex(
+    (c) =>
+      (c.minBirthYear === null || birthYear >= c.minBirthYear) &&
+      (c.maxBirthYear === null || birthYear <= c.maxBirthYear),
+  );
+}
+
+/**
+ * Situation du nageur face à chaque grille : une ligne par épreuve où la grille fixe un temps
+ * pour son sexe et son âge. Les temps comptés sont ceux de la saison (`since`, 1er septembre) ;
+ * une grille d'une saison précédente s'applique à âge égal.
+ */
+export function qualificationStatus(
+  grids: QualificationGrid[],
+  swimmer: { gender: string | null; birthYear: number | null },
+  times: SeasonTime[],
+  since: string,
+): EventQualification[] {
+  const out: EventQualification[] = [];
+  for (const grid of grids) {
+    if (!grid.poolSize) continue;
+    const pool = String(grid.poolSize) as "25" | "50";
+    const section = grid.sections.find((s) => s.gender === swimmer.gender);
+    if (!section) continue;
+    // Les colonnes sont repérées par année de naissance pour la saison de la grille : appliquée
+    // à une autre saison (grille pas encore republiée), on compare à âge égal
+    const shift = Number(since.slice(0, 4)) + 1 - grid.season;
+    const col = columnIndex(
+      section.columns,
+      swimmer.birthYear === null ? null : swimmer.birthYear - shift,
+    );
+    if (col < 0) continue;
+    for (const row of section.rows) {
+      const cell = row.cells[col];
+      if (!cell || cell.timeCs === null) continue;
+      const swims = times
+        .filter(
+          (t) =>
+            t.distance === row.distance &&
+            t.stroke === row.stroke &&
+            t.poolSize === pool &&
+            t.date >= since,
+        )
+        .sort((a, b) => a.date.localeCompare(b.date) || a.timeCs - b.timeCs);
+      const best = swims.length ? Math.min(...swims.map((s) => s.timeCs)) : null;
+      const target = cell.timeCs;
+      out.push({
+        gridId: grid.id,
+        gridName: grid.name,
+        distance: row.distance,
+        stroke: row.stroke,
+        poolSize: pool,
+        targetCs: target,
+        quota: cell.quota,
+        bestCs: best,
+        qualified: best !== null && best <= target,
+        gapCs: best === null ? null : best - target,
+        qualifyingSwim: swims.find((s) => s.timeCs <= target) ?? null,
+      });
+    }
+  }
+  return out;
+}
