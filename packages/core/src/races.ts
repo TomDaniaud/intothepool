@@ -107,6 +107,7 @@ export interface ResultCard {
     lastName: string;
     firstName: string;
     gender: string | null;
+    birthYear: number | null;
   };
   /** Nombre de classés dans le tour */
   rankedCount: number;
@@ -124,6 +125,7 @@ export async function getResultCard(db: Database, resultId: string): Promise<Res
       lastName: swimmers.lastName,
       firstName: swimmers.firstName,
       swimmerGender: swimmers.gender,
+      birthYear: swimmers.birthYear,
       eventId: events.id,
     })
     .from(results)
@@ -153,6 +155,7 @@ export async function getResultCard(db: Database, resultId: string): Promise<Res
       lastName: row.lastName,
       firstName: row.firstName,
       gender: row.swimmerGender,
+      birthYear: row.birthYear,
     },
     rankedCount: count?.n ?? 0,
   };

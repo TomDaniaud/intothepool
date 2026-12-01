@@ -8,7 +8,11 @@ import {
   getSwimmerResults,
   matchEntryToEvent,
   parisDateTime,
+  qualificationStatus,
+  qualifyingSwims,
   type SwimmerResult,
+  seasonStart,
+  seasonTimes,
   todayInParis,
 } from "@intothepool/core";
 import { isFfnError, liveffnUrls, type SwimmerEntry } from "@intothepool/ffn";
@@ -41,6 +45,7 @@ import {
   humanizeCategories,
   statusLabel,
 } from "@/lib/format";
+import { getQualificationGrids } from "@/lib/qualification-grids";
 import { getDb, getFfn } from "@/lib/server";
 
 // Engagements en direct : la page est régénérée au plus toutes les 2 minutes (cache CDN)
@@ -65,23 +70,22 @@ export default async function SwimmerCompetitionPage({ params }: { params: Param
   ]);
   if (!swimmer || !competition) notFound();
 
-  const [results, programme, races, history] = await Promise.all([
+  const [results, programme, races, history, grids] = await Promise.all([
     competition.status === "frozen" ? getSwimmerResults(db, iuf, competitionId) : [],
     getCompetitionEvents(db, competitionId).catch(() => []),
     getSwimmerRaces(db, iuf).catch(() => []),
     getStoredHistory(db, iuf).catch(() => []),
+    getQualificationGrids(),
   ]);
-  // Cartes à partager : records et finales de cette compétition déjà en base (provisoires
-  // pendant la compétition) ; le lien ne s'affiche que pour son propre nageur
+  // Cartes à partager : records, médailles, finales et qualifications de cette compétition déjà
+  // en base (provisoires pendant la compétition) ; le lien ne s'affiche que pour son propre nageur
+  const since = seasonStart(competition.startDate);
+  const qualifying = qualifyingSwims(
+    qualificationStatus(grids, swimmer, seasonTimes(races, history), since),
+  );
   const cards = new Map(
-    computeMoments(races, history, "1900-01-01")
-      .filter(
-        (m) =>
-          m.race.competitionId === competitionId &&
-          m.race.eventId &&
-          m.race.resultId &&
-          (m.kinds.includes("record") || m.kinds.includes("final")),
-      )
+    computeMoments(races, history, since, qualifying)
+      .filter((m) => m.race.competitionId === competitionId && m.race.eventId && m.race.resultId)
       .map((m) => [m.race.eventId as string, m.race.resultId as string]),
   );
   // Heures d'ouverture des demi-journées, d'après tout le programme de la compétition

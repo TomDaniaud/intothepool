@@ -1,0 +1,792 @@
+
+<!DOCTYPE html>
+<html lang="fr" class="scroll-smooth">
+<head>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf8">
+    <title>Fédération Française de Natation</title>
+
+    <link rel="stylesheet" href="../media/css/newStyle.css">
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <link rel="stylesheet"
+          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+
+	<script type="text/javascript" src="../media/js/jquery-1.11.1.min.js"></script>
+	<script type="text/javascript" src="../media/js/jquery-ui.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/flowbite/1.8.1/flowbite.min.js"></script>
+
+    <meta name="description" content="Explorez les résultats officiels des compétitions de natation organisées par la Fédération Française de Natation. Retrouvez les performances des nageurs, les classements, les records et suivez l'actualité de la natation française. Plongez dans l'univers de la natation compétitive avec la FFN et restez à jour sur les événements nationaux et internationaux.">
+    <meta name="author" content="Fédération Française de Natation">
+    <meta name="rights" content="© Fédération Française de Natation. Tous droits réservés.">
+
+    <meta property="og:title" content="Fédération Française de Natation">
+    <meta property="og:description" content="Explorez les résultats officiels des compétitions de natation organisées par la FFN.">
+    <meta property="og:image" content="../media/img/logo/fb_tw.png">
+    <meta property="og:url" content="https://ffn.extranat.fr/webffn/">
+
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:site" content="@FFNatation">
+    <meta name="twitter:title" content="Fédération Française de Natation">
+    <meta name="twitter:description" content="Explorez les résultats officiels des compétitions de natation organisées par la FFN.">
+    <meta name="twitter:image" content="../media/img/logo/fb_tw.png">
+
+    <link rel="icon" type="image/png" href="../media/img/logo/favicon.ico">
+    <link rel="apple-touch-icon" sizes="180x180" href="../media/img/logo/apple-touch-icon.png">
+
+            <link rel="canonical" href="https://ffn.extranat.fr/webffn/">
+        <meta name="robots" content="index, follow">
+    </head>
+
+<body class="lg:ml-64">
+
+<div id="page-loader" class="fixed inset-0 bg-black bg-opacity-50 z-[100] flex justify-center items-center">
+    <div class="loader"></div>
+</div>
+
+<script src="../media/js/tooltip.js" type="text/JavaScript"></script>
+
+<script>
+ window.addEventListener('load', function() {
+  hideLoader();
+ });
+
+ function hideLoader() {
+  document.getElementById('page-loader').classList.add('hidden');
+ }
+</script>
+
+<header class="bg-white pt-20 lg:pt-28 not-for-print">
+    <div class="fixed lg:bg-white top-0 left-64 right-0 z-50 lg:shadow-md">
+        <div class="pl-4 pr-4 xl:pr-0 sm:pl-6">
+            <div class="flex h-24 items-center justify-center">
+                <div class="lg:flex lg:items-center lg:gap-12 lg:justify-center xl:justify-between lg:flex-wrap w-full">
+                    <a href="https://ffnatation.fr/" class="bg-[#111F69] py-2 px-6 text-white rounded-lg hidden min-[1740px]:flex flex-wrap items-center gap-4">
+                        <i class="fa-solid fa-arrow-left"></i>
+                        FFNATATION.FR
+                    </a>
+                    <nav aria-label="Global" class="hidden lg:block">
+                        <ul class="flex items-center gap-3 2xl:gap-6 text">
+                                                            <li> <a class="transition py-2 px-4 text-white rounded-lg bg-blue-600" href="index.php?idact=nat">Natation</a>
+                                                            <li> <a class="transition text-gray-500 hover:text-gray-500/75" href="index.php?idact=wp">Water-polo</a>
+                                                            <li> <a class="transition text-gray-500 hover:text-gray-500/75" href="index.php?idact=ns">Natation artistique</a>
+                                                            <li> <a class="transition text-gray-500 hover:text-gray-500/75" href="index.php?idact=pl">Plongeon</a>
+                                                            <li> <a class="transition text-gray-500 hover:text-gray-500/75" href="index.php?idact=eau">Eau libre</a>
+                                                            <li> <a class="transition text-gray-500 hover:text-gray-500/75" href="index.php?idact=ete">Natation estivale</a>
+                                                            <li> <a class="transition text-gray-500 hover:text-gray-500/75" href="index.php?idact=mtr">Maîtres</a>
+                                                            <li> <a class="transition text-gray-500 hover:text-gray-500/75" href="index.php?idact=ffn">FFN</a>
+                                                    </ul>
+                    </nav>
+                    <div class="hidden xl:flex flex-wrap items-center bg-[#111F69] text-white text-sm h-24 uppercase">
+                        <a href="https://www.liveffn.com/cgi-bin/liste_live.php" target="_blank" class="h-full w-28 border-r border-white justify-center flex-col items-center gap-2 hidden 2xl:flex">
+                            <i class="fa-solid fa-play"></i>
+                            Live
+                        </a>
+                        <a href="https://ffnboutique.com/" target="_blank" class="h-full w-28 border-r border-white justify-center flex-col items-center gap-2 hidden 2xl:flex">
+                            <i class="fa-solid fa-cart-shopping"></i>
+                            Boutique
+                        </a>
+                        <a href="https://extranat.fr/" target="_blank" class="h-full w-28 border-r border-white flex justify-center flex-col items-center gap-2">
+                            <i class="fa-solid fa-person-swimming"></i>
+                            Extranat
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="antialiased bg-gray-50 lg:hidden not-for-print">
+        <nav class="bg-white border-b border-gray-200 px-4 py-2.5 fixed left-0 right-0 top-0 z-50">
+            <div class="flex flex-wrap justify-between items-center">
+                <div class="flex justify-start items-center">
+                    <button data-drawer-target="drawer-navigation" data-drawer-toggle="drawer-navigation" aria-controls="drawer-navigation" class="p-2 mr-2 text-gray-600 rounded-lg cursor-pointer lg:hidden hover:text-gray-900 hover:bg-gray-100 focus:bg-gray-100 focus:ring-2 focus:ring-gray-100">
+                        <i class="fa-solid fa-bars"></i>
+                        <span class="sr-only">Menu</span>
+                    </button>
+                </div>
+                <a href="/" aria-label="Brand">
+                    <img src="../media/img/logo.svg" alt="FFN Logo" width="80px">
+                </a>
+            </div>
+        </nav>
+
+        <aside class="fixed top-0 left-0 z-40 w-64 h-screen pt-14 transition-transform -translate-x-full bg-white border-r border-gray-200 lg:translate-x-0 not-for-print" aria-label="Sidenav" id="drawer-navigation">
+            <div class="overflow-y-auto py-5 px-3 h-full bg-white">
+                <ul class="space-y-2">
+                    <a href="https://ffnatation.fr/" class="bg-[#111F69] py-2 px-6 text-white rounded-lg mb-4 flex flex-wrap items-center gap-4 xl:hidden">
+                        <i class="fa-solid fa-arrow-left"></i>
+                        FFNATATION.FR
+                    </a>
+                                            <li>
+                            <button type="button" class="flex items-center p-2 w-full text-base font-medium rounded-lg transition duration-75 group hover:bg-gray-100 text-[#111F69]" aria-controls="dropdown-pages-nat" data-collapse-toggle="dropdown-pages-nat">
+                                <span class="flex-1 ml-3 text-left whitespace-nowrap">Natation</span>
+                                <i class="fa-solid fa-chevron-down"></i>
+                            </button>
+
+                            <ul id="dropdown-pages-nat" class="hidden py-2 space-y-2">
+                                                                    <li>
+                                        <a href="/webffn/competitions.php?idact=nat" class="flex items-center p-2 pl-11 w-full text-base font-medium text-gray-900 rounded-lg transition duration-75 group hover:bg-gray-100">Les Résultats</a>
+                                    </li>
+                                                                    <li>
+                                        <a href="/webffn/nat_rankings.php?idact=nat" class="flex items-center p-2 pl-11 w-full text-base font-medium text-gray-900 rounded-lg transition duration-75 group hover:bg-gray-100">Les Rankings et ATR</a>
+                                    </li>
+                                                                    <li>
+                                        <a href="/webffn/nat_records.php?idact=nat" class="flex items-center p-2 pl-11 w-full text-base font-medium text-gray-900 rounded-lg transition duration-75 group hover:bg-gray-100">Les Records</a>
+                                    </li>
+                                                                    <li>
+                                        <a href="/webffn/nat_perfs.php?idact=nat" class="flex items-center p-2 pl-11 w-full text-base font-medium text-gray-900 rounded-lg transition duration-75 group hover:bg-gray-100">Les Qualifications</a>
+                                    </li>
+                                                                    <li>
+                                        <a href="/webffn/nat_indices.php?idact=nat" class="flex items-center p-2 pl-11 w-full text-base font-medium text-gray-900 rounded-lg transition duration-75 group hover:bg-gray-100">Indices de Performances</a>
+                                    </li>
+                                                                    <li>
+                                        <a href="/webffn/nat_recherche.php?idact=nat" class="flex items-center p-2 pl-11 w-full text-base font-medium text-gray-900 rounded-lg transition duration-75 group hover:bg-gray-100">Rechercher des Perf.</a>
+                                    </li>
+                                                                    <li>
+                                        <a href="/webffn/nat_classements.php?idact=nat" class="flex items-center p-2 pl-11 w-full text-base font-medium text-gray-900 rounded-lg transition duration-75 group hover:bg-gray-100">Les Classements (CNC)</a>
+                                    </li>
+                                                                    <li>
+                                        <a href="/webffn/nat_web.php?idact=nat" class="flex items-center p-2 pl-11 w-full text-base font-medium text-gray-900 rounded-lg transition duration-75 group hover:bg-gray-100">La Web Confront@tion</a>
+                                    </li>
+                                                                    <li>
+                                        <a href="/webffn/nat_avenirs.php?idact=nat" class="flex items-center p-2 pl-11 w-full text-base font-medium text-gray-900 rounded-lg transition duration-75 group hover:bg-gray-100">Le Challenge Avenirs</a>
+                                    </li>
+                                                                    <li>
+                                        <a href="/webffn/nat_informatique.php?idact=nat" class="flex items-center p-2 pl-11 w-full text-base font-medium text-gray-900 rounded-lg transition duration-75 group hover:bg-gray-100">Informatique & FFNex</a>
+                                    </li>
+                                                                    <li>
+                                        <a href="/webffn/calendrier.php?idact=nat" class="flex items-center p-2 pl-11 w-full text-base font-medium text-gray-900 rounded-lg transition duration-75 group hover:bg-gray-100">Calendrier Fédéral</a>
+                                    </li>
+                                                                    <li>
+                                        <a href="/webffn/meetings.php?idact=nat" class="flex items-center p-2 pl-11 w-full text-base font-medium text-gray-900 rounded-lg transition duration-75 group hover:bg-gray-100">Meeting labellisés</a>
+                                    </li>
+                                                            </ul>
+                        </li>
+                                            <li>
+                            <button type="button" class="flex items-center p-2 w-full text-base font-medium rounded-lg transition duration-75 group hover:bg-gray-100 text-gray-900" aria-controls="dropdown-pages-wp" data-collapse-toggle="dropdown-pages-wp">
+                                <span class="flex-1 ml-3 text-left whitespace-nowrap">Water-polo</span>
+                                <i class="fa-solid fa-chevron-down"></i>
+                            </button>
+
+                            <ul id="dropdown-pages-wp" class="hidden py-2 space-y-2">
+                                                                    <li>
+                                        <a href="/webffn/wp_results.php?idact=wp" class="flex items-center p-2 pl-11 w-full text-base font-medium text-gray-900 rounded-lg transition duration-75 group hover:bg-gray-100">Les Résultats</a>
+                                    </li>
+                                                                    <li>
+                                        <a href="/webffn/wp_calendar.php?idact=wp" class="flex items-center p-2 pl-11 w-full text-base font-medium text-gray-900 rounded-lg transition duration-75 group hover:bg-gray-100">Le Calendrier du WP</a>
+                                    </li>
+                                                                    <li>
+                                        <a href="/webffn/wp_buteur.php?idact=wp" class="flex items-center p-2 pl-11 w-full text-base font-medium text-gray-900 rounded-lg transition duration-75 group hover:bg-gray-100">Classements des buteurs</a>
+                                    </li>
+                                                                    <li>
+                                        <a href="/webffn/wp_stat.php?idact=wp" class="flex items-center p-2 pl-11 w-full text-base font-medium text-gray-900 rounded-lg transition duration-75 group hover:bg-gray-100">Statistiques</a>
+                                    </li>
+                                                                    <li>
+                                        <a href="/webffn/calendrier.php?idact=wp" class="flex items-center p-2 pl-11 w-full text-base font-medium text-gray-900 rounded-lg transition duration-75 group hover:bg-gray-100">Calendrier Fédéral</a>
+                                    </li>
+                                                            </ul>
+                        </li>
+                                            <li>
+                            <button type="button" class="flex items-center p-2 w-full text-base font-medium rounded-lg transition duration-75 group hover:bg-gray-100 text-gray-900" aria-controls="dropdown-pages-ns" data-collapse-toggle="dropdown-pages-ns">
+                                <span class="flex-1 ml-3 text-left whitespace-nowrap">Natation artistique</span>
+                                <i class="fa-solid fa-chevron-down"></i>
+                            </button>
+
+                            <ul id="dropdown-pages-ns" class="hidden py-2 space-y-2">
+                                                                    <li>
+                                        <a href="/webffn/na_competitions.php?idact=ns" class="flex items-center p-2 pl-11 w-full text-base font-medium text-gray-900 rounded-lg transition duration-75 group hover:bg-gray-100">Les Résultats</a>
+                                    </li>
+                                                                    <li>
+                                        <a href="/webffn/calendrier.php?idact=ns" class="flex items-center p-2 pl-11 w-full text-base font-medium text-gray-900 rounded-lg transition duration-75 group hover:bg-gray-100">Calendrier Fédéral</a>
+                                    </li>
+                                                            </ul>
+                        </li>
+                                            <li>
+                            <button type="button" class="flex items-center p-2 w-full text-base font-medium rounded-lg transition duration-75 group hover:bg-gray-100 text-gray-900" aria-controls="dropdown-pages-pl" data-collapse-toggle="dropdown-pages-pl">
+                                <span class="flex-1 ml-3 text-left whitespace-nowrap">Plongeon</span>
+                                <i class="fa-solid fa-chevron-down"></i>
+                            </button>
+
+                            <ul id="dropdown-pages-pl" class="hidden py-2 space-y-2">
+                                                                    <li>
+                                        <a href="/webffn/calendrier.php?idact=pl" class="flex items-center p-2 pl-11 w-full text-base font-medium text-gray-900 rounded-lg transition duration-75 group hover:bg-gray-100">Calendrier Fédéral</a>
+                                    </li>
+                                                            </ul>
+                        </li>
+                                            <li>
+                            <button type="button" class="flex items-center p-2 w-full text-base font-medium rounded-lg transition duration-75 group hover:bg-gray-100 text-gray-900" aria-controls="dropdown-pages-eau" data-collapse-toggle="dropdown-pages-eau">
+                                <span class="flex-1 ml-3 text-left whitespace-nowrap">Eau libre</span>
+                                <i class="fa-solid fa-chevron-down"></i>
+                            </button>
+
+                            <ul id="dropdown-pages-eau" class="hidden py-2 space-y-2">
+                                                                    <li>
+                                        <a href="/webffn/eau_compets.php?idact=eau" class="flex items-center p-2 pl-11 w-full text-base font-medium text-gray-900 rounded-lg transition duration-75 group hover:bg-gray-100">Les Résultats</a>
+                                    </li>
+                                                                    <li>
+                                        <a href="/webffn/eau_classements.php?idact=eau" class="flex items-center p-2 pl-11 w-full text-base font-medium text-gray-900 rounded-lg transition duration-75 group hover:bg-gray-100">Les Classements (CNC)</a>
+                                    </li>
+                                                                    <li>
+                                        <a href="/webffn/eau_records.php?idact=eau" class="flex items-center p-2 pl-11 w-full text-base font-medium text-gray-900 rounded-lg transition duration-75 group hover:bg-gray-100">Records de France 5 km</a>
+                                    </li>
+                                                                    <li>
+                                        <a href="/webffn/eau_rankings.php?idact=eau" class="flex items-center p-2 pl-11 w-full text-base font-medium text-gray-900 rounded-lg transition duration-75 group hover:bg-gray-100">Rankings Indoor 5 km</a>
+                                    </li>
+                                                                    <li>
+                                        <a href="/webffn/calendrier.php?idact=eau" class="flex items-center p-2 pl-11 w-full text-base font-medium text-gray-900 rounded-lg transition duration-75 group hover:bg-gray-100">Calendrier Fédéral</a>
+                                    </li>
+                                                            </ul>
+                        </li>
+                                            <li>
+                            <button type="button" class="flex items-center p-2 w-full text-base font-medium rounded-lg transition duration-75 group hover:bg-gray-100 text-gray-900" aria-controls="dropdown-pages-ete" data-collapse-toggle="dropdown-pages-ete">
+                                <span class="flex-1 ml-3 text-left whitespace-nowrap">Natation estivale</span>
+                                <i class="fa-solid fa-chevron-down"></i>
+                            </button>
+
+                            <ul id="dropdown-pages-ete" class="hidden py-2 space-y-2">
+                                                                    <li>
+                                        <a href="/webffn/competitions.php?idact=ete" class="flex items-center p-2 pl-11 w-full text-base font-medium text-gray-900 rounded-lg transition duration-75 group hover:bg-gray-100">Les Résultats</a>
+                                    </li>
+                                                                    <li>
+                                        <a href="/webffn/ete_rankings.php?idact=ete" class="flex items-center p-2 pl-11 w-full text-base font-medium text-gray-900 rounded-lg transition duration-75 group hover:bg-gray-100">Les Rankings</a>
+                                    </li>
+                                                                    <li>
+                                        <a href="/webffn/nat_perfs.php?idact=ete" class="flex items-center p-2 pl-11 w-full text-base font-medium text-gray-900 rounded-lg transition duration-75 group hover:bg-gray-100">Les Qualifications</a>
+                                    </li>
+                                                                    <li>
+                                        <a href="/webffn/nat_recherche.php?idact=ete" class="flex items-center p-2 pl-11 w-full text-base font-medium text-gray-900 rounded-lg transition duration-75 group hover:bg-gray-100">Rechercher des Perf.</a>
+                                    </li>
+                                                                    <li>
+                                        <a href="/webffn/ete_classements.php?idact=ete" class="flex items-center p-2 pl-11 w-full text-base font-medium text-gray-900 rounded-lg transition duration-75 group hover:bg-gray-100">Les Classements (CNC)</a>
+                                    </li>
+                                                                    <li>
+                                        <a href="/webffn/calendrier.php?idact=ete" class="flex items-center p-2 pl-11 w-full text-base font-medium text-gray-900 rounded-lg transition duration-75 group hover:bg-gray-100">Calendrier Fédéral</a>
+                                    </li>
+                                                            </ul>
+                        </li>
+                                            <li>
+                            <button type="button" class="flex items-center p-2 w-full text-base font-medium rounded-lg transition duration-75 group hover:bg-gray-100 text-gray-900" aria-controls="dropdown-pages-mtr" data-collapse-toggle="dropdown-pages-mtr">
+                                <span class="flex-1 ml-3 text-left whitespace-nowrap">Maîtres</span>
+                                <i class="fa-solid fa-chevron-down"></i>
+                            </button>
+
+                            <ul id="dropdown-pages-mtr" class="hidden py-2 space-y-2">
+                                                                    <li>
+                                        <a href="/webffn/competitions.php?idact=mtr" class="flex items-center p-2 pl-11 w-full text-base font-medium text-gray-900 rounded-lg transition duration-75 group hover:bg-gray-100">Les Résultats</a>
+                                    </li>
+                                                                    <li>
+                                        <a href="/webffn/mtr_rankings.php?idact=mtr" class="flex items-center p-2 pl-11 w-full text-base font-medium text-gray-900 rounded-lg transition duration-75 group hover:bg-gray-100">Les Rankings nationaux</a>
+                                    </li>
+                                                                    <li>
+                                        <a href="/webffn/mtr_circuit_federal.php?idact=mtr" class="flex items-center p-2 pl-11 w-full text-base font-medium text-gray-900 rounded-lg transition duration-75 group hover:bg-gray-100">Le Circuit Fédéral</a>
+                                    </li>
+                                                                    <li>
+                                        <a href="/webffn/mtr_records.php?idact=mtr" class="flex items-center p-2 pl-11 w-full text-base font-medium text-gray-900 rounded-lg transition duration-75 group hover:bg-gray-100">Les Records</a>
+                                    </li>
+                                                                    <li>
+                                        <a href="/webffn/mtr_classements.php?idact=mtr" class="flex items-center p-2 pl-11 w-full text-base font-medium text-gray-900 rounded-lg transition duration-75 group hover:bg-gray-100">Les Classements (CNC)</a>
+                                    </li>
+                                                                    <li>
+                                        <a href="/webffn/nat_recherche.php?idact=mtr" class="flex items-center p-2 pl-11 w-full text-base font-medium text-gray-900 rounded-lg transition duration-75 group hover:bg-gray-100">Rechercher des Perf.</a>
+                                    </li>
+                                                                    <li>
+                                        <a href="/webffn/mtr_perfs.php?idact=mtr" class="flex items-center p-2 pl-11 w-full text-base font-medium text-gray-900 rounded-lg transition duration-75 group hover:bg-gray-100">Les Qualifications</a>
+                                    </li>
+                                                                    <li>
+                                        <a href="/webffn/calendrier.php?idact=mtr" class="flex items-center p-2 pl-11 w-full text-base font-medium text-gray-900 rounded-lg transition duration-75 group hover:bg-gray-100">Calendrier Fédéral</a>
+                                    </li>
+                                                                    <li>
+                                        <a href="/webffn/meetings.php?idact=mtr" class="flex items-center p-2 pl-11 w-full text-base font-medium text-gray-900 rounded-lg transition duration-75 group hover:bg-gray-100">Meeting labellisés</a>
+                                    </li>
+                                                            </ul>
+                        </li>
+                                            <li>
+                            <button type="button" class="flex items-center p-2 w-full text-base font-medium rounded-lg transition duration-75 group hover:bg-gray-100 text-gray-900" aria-controls="dropdown-pages-ffn" data-collapse-toggle="dropdown-pages-ffn">
+                                <span class="flex-1 ml-3 text-left whitespace-nowrap">FFN</span>
+                                <i class="fa-solid fa-chevron-down"></i>
+                            </button>
+
+                            <ul id="dropdown-pages-ffn" class="hidden py-2 space-y-2">
+                                                                    <li>
+                                        <a href="/webffn/ffn_recompenses.php?idact=ffn" class="flex items-center p-2 pl-11 w-full text-base font-medium text-gray-900 rounded-lg transition duration-75 group hover:bg-gray-100">Récompenses fédérales</a>
+                                    </li>
+                                                                    <li>
+                                        <a href="/webffn/calendrier.php?idact=ffn" class="flex items-center p-2 pl-11 w-full text-base font-medium text-gray-900 rounded-lg transition duration-75 group hover:bg-gray-100">Calendrier Fédéral</a>
+                                    </li>
+                                                                    <li>
+                                        <a href="/webffn/recherche_licence.php?idact=ffn" class="flex items-center p-2 pl-11 w-full text-base font-medium text-gray-900 rounded-lg transition duration-75 group hover:bg-gray-100">Recherche Licence</a>
+                                    </li>
+                                                            </ul>
+                        </li>
+                                    </ul>
+            </div>
+        </aside>
+    </div>
+</header>
+
+<div id="docs-sidebar" class="hs-overlay hs-overlay-open:translate-x-0 -translate-x-full transition-all duration-300 transform hidden fixed top-0 left-0 bottom-0 z-[60] w-64 bg-white border-r border-gray-200 pt-7 pb-10 overflow-y-auto scrollbar-y lg:block lg:translate-x-0 lg:right-auto lg:bottom-0 not-for-print">
+    <div class="px-6 mb-4">
+        <a href="https://ffnatation.fr/" class="bg-[#111F69] py-2 px-6 text-white rounded-lg mb-4 flex flex-wrap items-center gap-4 min-[1740px]:hidden">
+            <i class="fa-solid fa-arrow-left"></i>
+            FFNATATION.FR
+        </a>
+        <a href="/" aria-label="Brand">
+            <img src="../media/img/logo.svg" alt="FFN Logo">
+        </a>
+    </div>
+    <nav class="hs-accordion-group p-6 w-full flex flex-col flex-wrap" data-hs-accordion-always-open>
+        <ul class="space-y-1.5">
+            <li class="mb-6 text-xl font-bold">Compétitions</li>
+
+                            <li> <a class="flex items-center gap-x-3.5 py-2 px-2.5 text-sm rounded-md transition duration-75 ease-in-out text-slate-700 hover:bg-gray-100" href="/webffn/competitions.php?idact=nat">Les Résultats</a>
+                            <li> <a class="flex items-center gap-x-3.5 py-2 px-2.5 text-sm rounded-md transition duration-75 ease-in-out text-slate-700 hover:bg-gray-100" href="/webffn/nat_rankings.php?idact=nat">Les Rankings et ATR</a>
+                            <li> <a class="flex items-center gap-x-3.5 py-2 px-2.5 text-sm rounded-md transition duration-75 ease-in-out text-slate-700 hover:bg-gray-100" href="/webffn/nat_records.php?idact=nat">Les Records</a>
+                            <li> <a class="flex items-center gap-x-3.5 py-2 px-2.5 text-sm rounded-md transition duration-75 ease-in-out text-slate-700 hover:bg-gray-100" href="/webffn/nat_perfs.php?idact=nat">Les Qualifications</a>
+                            <li> <a class="flex items-center gap-x-3.5 py-2 px-2.5 text-sm rounded-md transition duration-75 ease-in-out text-slate-700 hover:bg-gray-100" href="/webffn/nat_indices.php?idact=nat">Indices de Performances</a>
+                            <li> <a class="flex items-center gap-x-3.5 py-2 px-2.5 text-sm rounded-md transition duration-75 ease-in-out text-slate-700 hover:bg-gray-100" href="/webffn/nat_recherche.php?idact=nat">Rechercher des Perf.</a>
+                            <li> <a class="flex items-center gap-x-3.5 py-2 px-2.5 text-sm rounded-md transition duration-75 ease-in-out text-slate-700 hover:bg-gray-100" href="/webffn/nat_classements.php?idact=nat">Les Classements (CNC)</a>
+                            <li> <a class="flex items-center gap-x-3.5 py-2 px-2.5 text-sm rounded-md transition duration-75 ease-in-out text-slate-700 hover:bg-gray-100" href="/webffn/nat_web.php?idact=nat">La Web Confront@tion</a>
+                            <li> <a class="flex items-center gap-x-3.5 py-2 px-2.5 text-sm rounded-md transition duration-75 ease-in-out text-slate-700 hover:bg-gray-100" href="/webffn/nat_avenirs.php?idact=nat">Le Challenge Avenirs</a>
+                            <li> <a class="flex items-center gap-x-3.5 py-2 px-2.5 text-sm rounded-md transition duration-75 ease-in-out text-slate-700 hover:bg-gray-100" href="/webffn/nat_informatique.php?idact=nat">Informatique & FFNex</a>
+                            <li> <a class="flex items-center gap-x-3.5 py-2 px-2.5 text-sm rounded-md transition duration-75 ease-in-out text-slate-700 hover:bg-gray-100" href="/webffn/calendrier.php?idact=nat">Calendrier Fédéral</a>
+                            <li> <a class="flex items-center gap-x-3.5 py-2 px-2.5 text-sm rounded-md transition duration-75 ease-in-out text-slate-700 hover:bg-gray-100" href="/webffn/meetings.php?idact=nat">Meeting labellisés</a>
+                    </ul>
+    </nav>
+</div>
+
+<div class="container mx-auto px-3 min-h-screen mb-10">
+    <div class="mb-10">
+        <div class="sm:hidden">
+            <label for="Tab" class="sr-only">Onglets</label>
+            <select onchange="window.location.href = this.value" id="Tab" class="w-full rounded-md border-0 py-2 text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-indigo-600 sm:text-sm sm:leading-6">
+                                        <option value="nat_perfs.php?idact=nat&go=clt" >
+                            Annuaires Qualificatifs                        </option>
+                                            <option value="nat_perfs.php?idact=nat&go=clt_tps" selected>
+                            Grilles de qualification                        </option>
+                                </select>
+        </div>
+
+        <div class="hidden sm:block">
+            <div class="border-b border-gray-200">
+                <nav class="-mb-px flex gap-6">
+                                                <a href="nat_perfs.php?idact=nat&go=clt" class="shrink-0 border p-3 text-sm font-medium  text-gray-500 hover:text-gray-700 border-transparent">
+                                Annuaires Qualificatifs                            </a>
+                                                    <a href="nat_perfs.php?idact=nat&go=clt_tps" class="shrink-0 border p-3 text-sm font-medium  border-gray-300 border-b-white text-sky-600 rounded-t-lg">
+                                Grilles de qualification                            </a>
+                                        </nav>
+            </div>
+        </div>
+    </div>
+
+    <div id="main">
+        
+    <div class="relative block overflow-hidden rounded-lg border border-gray-100 p-4 sm:p-6 lg:p-8 shadow-md print-not-shadow mb-10">
+        <span class="absolute inset-x-0 bottom-0 h-2 bg-gradient-to-r from-[#4AB4E6] via-[#111F68] to-[#E2061A]"></span>
+
+        <button type="button" onclick="window.print()" class="hidden xl:block rounded-full bg-[#111F69] flex items-center justify-center w-14 h-14 text-xl text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 absolute bottom-6 right-4 shadow-xl">
+            <i class="fa-solid fa-print"></i>
+        </button>
+
+        <div class="sm:flex sm:justify-between sm:gap-4">
+            <div class="flex flex-wrap items-center">
+                <h3 class="text-lg font-bold text-gray-900 sm:text-2xl">Les classements qualificatifs (suivi en temps réel)</h3>
+                <span class="rounded-full bg-blue-100 px-2.5 py-0.5 text-sm text-blue-700 sm:ml-3 my-1 sm:my-0">
+                    Grilles des classements qualificatifs - Saison : 2025 / 2026                </span>
+            </div>
+        </div>
+
+        <div>
+            <p class="text-sm italic text-green-700">Pour plus de précisions règlementaires, veuillez vous référer à l'annuel règlements sportifs</p>
+        </div>
+
+
+        <div class="mt-10">
+            <p class="text-lg font-bold text-gray-900 mb-4">Filtres</p>
+
+            <form name="choix">
+                <div class="lg:inline-flex rounded-lg border border-gray-100 bg-gray-100 p-1 gap-2 items-center grid grid-cols-2 md:grid-cols-1">
+                    <select name="idsai" onChange="window.location=document.choix.idsai.options[document.choix.idsai.selectedIndex].value" class="rounded-md border-0 py-2 text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-indigo-600 sm:text-sm sm:leading-6 col-span-2 md:col-span-1"><option value="nat_perfs.php?idact=nat&go=clt_tps">---</option><option value="nat_perfs.php?idact=nat&go=clt_tps&idsai=2026" selected>2025 / 2026</option><option value="nat_perfs.php?idact=nat&go=clt_tps&idsai=2025" >2024 / 2025</option><option value="nat_perfs.php?idact=nat&go=clt_tps&idsai=2024" >2023 / 2024</option><option value="nat_perfs.php?idact=nat&go=clt_tps&idsai=2023" >2022 / 2023</option><option value="nat_perfs.php?idact=nat&go=clt_tps&idsai=2022" >2021 / 2022</option><option value="nat_perfs.php?idact=nat&go=clt_tps&idsai=2021" >2020 / 2021</option><option value="nat_perfs.php?idact=nat&go=clt_tps&idsai=2020" >2019 / 2020</option><option value="nat_perfs.php?idact=nat&go=clt_tps&idsai=2019" >2018 / 2019</option></select>                    <select name="idclt" onChange="window.location=document.choix.idclt.options[document.choix.idclt.selectedIndex].value" class="rounded-md border-0 py-2 text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-indigo-600 sm:text-sm sm:leading-6 col-span-2 md:col-span-1"><option value="nat_perfs.php?idact=nat&go=clt_tps">---</option><option value="nat_perfs.php?idact=nat&go=clt_tps&idsai=2026&idclt=89" >Championnats de France Elite</option><option value="nat_perfs.php?idact=nat&go=clt_tps&idsai=2026&idclt=90" >Challenge National</option><option value="nat_perfs.php?idact=nat&go=clt_tps&idsai=2026&idclt=91" >OPEN d'été</option><option value="nat_perfs.php?idact=nat&go=clt_tps&idsai=2026&idclt=88" >Championnats de France U18 50m</option><option value="nat_perfs.php?idact=nat&go=clt_tps&idsai=2026&idclt=96" >Championnats de France U13</option><option value="nat_perfs.php?idact=nat&go=clt_tps&idsai=2026&idclt=93" selected>Championnats de France en petit bassin</option><option value="nat_perfs.php?idact=nat&go=clt_tps&idsai=2026&idclt=95" >Championnats de France U18 25m</option></select>                </div>
+            </form>
+        </div>
+    </div>
+
+
+    <div class="relative overflow-x-auto shadow-md print-not-shadow sm:rounded-lg">
+        <table class="w-full text-sm text-left text-gray-500">
+                <thead class="border">
+                    <tr>
+                        <td colspan="3" class="text-center p-3">
+                            <p class="uppercase font-bold text-purple-800 text-xl">Championnats de France en petit bassin - DAMES</p>
+                            <p class="text-green-700 text-lg">Saison : <b>2025 / 2026</b></p>
+                            <p class="text-red-700 italic font-bold">Temps à réaliser exclusivement en bassin de 50 mètres</p>
+
+                        </td>
+                    </tr>
+                </thead>
+
+                <tbody class="text-center">
+                    <tr class="border">
+                        <td class="font-bold border" rowspan="2">Épreuves</td>
+                                                    <td class="font-bold border" colspan="2">Toutes catégories</td>
+                                            </tr>
+                    <tr class="border">
+                                                                                <td class="border" colspan="2">Effectif</td>
+                                            </tr>
+
+                                            <tr class="bg-gray-200">
+                            <td class="font-bold border">50 Nage Libre</td>
+                                                            <td class="border" colspan="2">48</td>
+                                                    </tr>
+                                            <tr class="bg-white">
+                            <td class="font-bold border">100 Nage Libre</td>
+                                                            <td class="border" colspan="2">60</td>
+                                                    </tr>
+                                            <tr class="bg-gray-200">
+                            <td class="font-bold border">200 Nage Libre</td>
+                                                            <td class="border" colspan="2">56</td>
+                                                    </tr>
+                                            <tr class="bg-white">
+                            <td class="font-bold border">400 Nage Libre</td>
+                                                            <td class="border" colspan="2">48</td>
+                                                    </tr>
+                                            <tr class="bg-gray-200">
+                            <td class="font-bold border">800 Nage Libre</td>
+                                                            <td class="border" colspan="2">32</td>
+                                                    </tr>
+                                            <tr class="bg-white">
+                            <td class="font-bold border">1500 Nage Libre</td>
+                                                            <td class="border" colspan="2">32</td>
+                                                    </tr>
+                                            <tr class="bg-gray-200">
+                            <td class="font-bold border">50 Dos</td>
+                                                            <td class="border" colspan="2">48</td>
+                                                    </tr>
+                                            <tr class="bg-white">
+                            <td class="font-bold border">100 Dos</td>
+                                                            <td class="border" colspan="2">60</td>
+                                                    </tr>
+                                            <tr class="bg-gray-200">
+                            <td class="font-bold border">200 Dos</td>
+                                                            <td class="border" colspan="2">56</td>
+                                                    </tr>
+                                            <tr class="bg-white">
+                            <td class="font-bold border">50 Brasse</td>
+                                                            <td class="border" colspan="2">48</td>
+                                                    </tr>
+                                            <tr class="bg-gray-200">
+                            <td class="font-bold border">100 Brasse</td>
+                                                            <td class="border" colspan="2">60</td>
+                                                    </tr>
+                                            <tr class="bg-white">
+                            <td class="font-bold border">200 Brasse</td>
+                                                            <td class="border" colspan="2">56</td>
+                                                    </tr>
+                                            <tr class="bg-gray-200">
+                            <td class="font-bold border">50 Papillon</td>
+                                                            <td class="border" colspan="2">48</td>
+                                                    </tr>
+                                            <tr class="bg-white">
+                            <td class="font-bold border">100 Papillon</td>
+                                                            <td class="border" colspan="2">60</td>
+                                                    </tr>
+                                            <tr class="bg-gray-200">
+                            <td class="font-bold border">200 Papillon</td>
+                                                            <td class="border" colspan="2">56</td>
+                                                    </tr>
+                                            <tr class="bg-white">
+                            <td class="font-bold border">200 4 Nages</td>
+                                                            <td class="border" colspan="2">56</td>
+                                                    </tr>
+                                            <tr class="bg-gray-200">
+                            <td class="font-bold border">400 4 Nages</td>
+                                                            <td class="border" colspan="2">40</td>
+                                                    </tr>
+                                    </tbody>
+                        <thead class="border">
+                    <tr>
+                        <td colspan="3" class="text-center p-3">
+                            <p class="uppercase font-bold text-purple-800 text-xl">Championnats de France en petit bassin - MESSIEURS</p>
+                            <p class="text-green-700 text-lg">Saison : <b>2025 / 2026</b></p>
+                            <p class="text-red-700 italic font-bold">Temps à réaliser exclusivement en bassin de 50 mètres</p>
+
+                        </td>
+                    </tr>
+                </thead>
+
+                <tbody class="text-center">
+                    <tr class="border">
+                        <td class="font-bold border" rowspan="2">Épreuves</td>
+                                                    <td class="font-bold border" colspan="2">Toutes catégories</td>
+                                            </tr>
+                    <tr class="border">
+                                                                                <td class="border" colspan="2">Effectif</td>
+                                            </tr>
+
+                                            <tr class="bg-gray-200">
+                            <td class="font-bold border">50 Nage Libre</td>
+                                                            <td class="border" colspan="2">48</td>
+                                                    </tr>
+                                            <tr class="bg-white">
+                            <td class="font-bold border">100 Nage Libre</td>
+                                                            <td class="border" colspan="2">60</td>
+                                                    </tr>
+                                            <tr class="bg-gray-200">
+                            <td class="font-bold border">200 Nage Libre</td>
+                                                            <td class="border" colspan="2">56</td>
+                                                    </tr>
+                                            <tr class="bg-white">
+                            <td class="font-bold border">400 Nage Libre</td>
+                                                            <td class="border" colspan="2">48</td>
+                                                    </tr>
+                                            <tr class="bg-gray-200">
+                            <td class="font-bold border">800 Nage Libre</td>
+                                                            <td class="border" colspan="2">32</td>
+                                                    </tr>
+                                            <tr class="bg-white">
+                            <td class="font-bold border">1500 Nage Libre</td>
+                                                            <td class="border" colspan="2">32</td>
+                                                    </tr>
+                                            <tr class="bg-gray-200">
+                            <td class="font-bold border">50 Dos</td>
+                                                            <td class="border" colspan="2">48</td>
+                                                    </tr>
+                                            <tr class="bg-white">
+                            <td class="font-bold border">100 Dos</td>
+                                                            <td class="border" colspan="2">60</td>
+                                                    </tr>
+                                            <tr class="bg-gray-200">
+                            <td class="font-bold border">200 Dos</td>
+                                                            <td class="border" colspan="2">56</td>
+                                                    </tr>
+                                            <tr class="bg-white">
+                            <td class="font-bold border">50 Brasse</td>
+                                                            <td class="border" colspan="2">48</td>
+                                                    </tr>
+                                            <tr class="bg-gray-200">
+                            <td class="font-bold border">100 Brasse</td>
+                                                            <td class="border" colspan="2">60</td>
+                                                    </tr>
+                                            <tr class="bg-white">
+                            <td class="font-bold border">200 Brasse</td>
+                                                            <td class="border" colspan="2">56</td>
+                                                    </tr>
+                                            <tr class="bg-gray-200">
+                            <td class="font-bold border">50 Papillon</td>
+                                                            <td class="border" colspan="2">48</td>
+                                                    </tr>
+                                            <tr class="bg-white">
+                            <td class="font-bold border">100 Papillon</td>
+                                                            <td class="border" colspan="2">60</td>
+                                                    </tr>
+                                            <tr class="bg-gray-200">
+                            <td class="font-bold border">200 Papillon</td>
+                                                            <td class="border" colspan="2">56</td>
+                                                    </tr>
+                                            <tr class="bg-white">
+                            <td class="font-bold border">200 4 Nages</td>
+                                                            <td class="border" colspan="2">56</td>
+                                                    </tr>
+                                            <tr class="bg-gray-200">
+                            <td class="font-bold border">400 4 Nages</td>
+                                                            <td class="border" colspan="2">40</td>
+                                                    </tr>
+                                    </tbody>
+                    </table>
+    </div>
+    </div>
+</div>
+
+
+
+<!-- Pied de page -->
+<div class="mt-8 w-full not-for-print">
+    <img src="../media/img/footer_wave.svg" alt="Footer" class="w-full">
+</div>
+<footer class="bg-[#111F69] not-for-print" aria-labelledby="footer-heading">
+    <div class="mx-auto max-w-7xl px-6 pb-8 lg:px-8 pt-4">
+        <div class="xl:grid xl:grid-cols-3 xl:gap-8">
+            <div class="mt-16 grid grid-cols-2 gap-8 xl:col-span-2 xl:mt-0">
+                <div class="md:grid md:grid-cols-2 md:gap-8">
+                    <div>
+                        <h3 class="text-sm font-semibold leading-6 text-white">ESPACE RESSOURCES</h3>
+                        <ul role="list" class="mt-6 space-y-4">
+                            <li>
+                                <a href="https://ffnatation.fr/le-statut-haut-niveau/" target="ffnatation" class="text-sm leading-6 text-gray-200 hover:text-white">Haut-Niveau</a>
+                            </li>
+                            <li>
+                                <a href="https://ffnatation.fr/gestion-administrative/" target="ffnatation" class="text-sm leading-6 text-gray-200 hover:text-white">Centre Fédéral de ressources</a>
+                            </li>
+                            <li>
+                                <a href="https://ffnatation.fr/boite-outils-natation-course/" target="ffnatation" class="text-sm leading-6 text-gray-200 hover:text-white">Outils compétitions</a>
+                            </li>
+                        </ul>
+                    </div>
+                    <div class="mt-10 md:mt-0">
+                        <h3 class="text-sm font-semibold leading-6 text-white">PARTENAIRES</h3>
+                        <ul role="list" class="mt-6 space-y-4">
+                            <li>
+                                <a href="https://ffnatation.fr/devenir-partenaire/" target="ffnatation" class="text-sm leading-6 text-gray-200 hover:text-white">Nous soutenir</a>
+                            </li>
+                            <li>
+                                <a href="https://ffnatation.fr/edf-partenaire-principal/" target="ffnatation" class="text-sm leading-6 text-gray-200 hover:text-white">Ils nous accompagnent</a>
+                            </li>
+                            <li>
+                                <a href="https://ffnatation.fr/vos-avantages-partenaires/" target="ffnatation" class="text-sm leading-6 text-gray-200 hover:text-white">Vos avantages partenaires</a>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="md:grid md:grid-cols-2 md:gap-8">
+                    <div>
+                        <h3 class="text-sm font-semibold leading-6 text-white">SITES COMPLÉMENTAIRES</h3>
+                        <ul role="list" class="space-y-4">
+                            <li>
+                                <a href="https://www.worldaquatics.com/" target="_blank" class="text-sm leading-6 text-gray-200 hover:text-white">World Aquatics</a>
+                            </li>
+                            <li>
+                                <a href="https://www.len.eu/" target="_blank" class="text-sm leading-6 text-gray-200 hover:text-white">LEN</a>
+                            </li>
+                            <li>
+                                <a href="https://www.aifn.fr/" target="_blank" class="text-sm leading-6 text-gray-200 hover:text-white">AIFN</a>
+                            </li>
+                            <li>
+                                <a href="https://ffnatation.e-marchespublics.com/pack/recherche_d_appels_d_offres_marches_publics_1_aapc_________1.html" target="_blank" class="text-sm leading-6 text-gray-200 hover:text-white">Appels d'offres</a>
+                            </li>
+                        </ul>
+
+                    </div>
+                    <div class="mt-10 md:mt-0">
+                        <h3 class="text-sm font-semibold leading-6 text-white">CONSULTER VOS RÉSULTATS</h3>
+                        <ul role="list" class="mt-6 space-y-4">
+                                                            <li>
+                                    <a href="index.php?idact=nat" class="text-sm leading-6 text-gray-300 hover:text-white">Natation</a>
+                                </li>
+                                                            <li>
+                                    <a href="index.php?idact=wp" class="text-sm leading-6 text-gray-300 hover:text-white">Water-polo</a>
+                                </li>
+                                                            <li>
+                                    <a href="index.php?idact=ns" class="text-sm leading-6 text-gray-300 hover:text-white">Natation artistique</a>
+                                </li>
+                                                            <li>
+                                    <a href="index.php?idact=pl" class="text-sm leading-6 text-gray-300 hover:text-white">Plongeon</a>
+                                </li>
+                                                            <li>
+                                    <a href="index.php?idact=eau" class="text-sm leading-6 text-gray-300 hover:text-white">Eau libre</a>
+                                </li>
+                                                            <li>
+                                    <a href="index.php?idact=ete" class="text-sm leading-6 text-gray-300 hover:text-white">Natation estivale</a>
+                                </li>
+                                                            <li>
+                                    <a href="index.php?idact=mtr" class="text-sm leading-6 text-gray-300 hover:text-white">Maîtres</a>
+                                </li>
+                                                            <li>
+                                    <a href="index.php?idact=ffn" class="text-sm leading-6 text-gray-300 hover:text-white">FFN</a>
+                                </li>
+                                                    </ul>
+                    </div>
+                </div>
+            </div>
+            <div class="space-y-8">
+                <h3 class="text-sm font-semibold leading-6 text-white">CONTACT</h3>
+                <ul role="list" class="mt-6 space-y-4">
+                    <li>
+                        <a href="https://ffnatation.fr/contact/" target="ffnatation" class="text-sm leading-6 text-gray-300 hover:text-white underline">Nous contacter</a>
+                    </li>
+                    <li>
+                        <a href="https://ffnatation.fr/stop-aux-violences-je-signale" target="ffnatation" class="text-sm leading-6 text-gray-300 hover:text-white border border-white rounded-full p-4 bg-red-600">Stop aux violences</a>
+                    </li>
+                    <li>
+                        <p class="text-white leading-6 font-semibold text-sm">104, Rue Martre, CS 70052</p>
+                        <p class="text-white leading-6 font-semibold text-sm">92583 CLICHY Cedex</p>
+                        <p class="text-white leading-6 font-semibold text-sm">Tél. : +33 (0)1 70 48 45 70</p>
+                    </li>
+                </ul>
+
+                <div class="flex space-x-6">
+                    <a href="https://twitter.com/FFNatation?ref_src=twsrc%5Egoogle%7Ctwcamp%5Eserp%7Ctwgr%5Eauthor" target="_blank" class="text-gray-200 hover:text-white">
+                        <span class="sr-only">Twitter</span>
+                        <i class="fa-brands fa-x-twitter"></i>
+                    </a>
+                    <a href="https://www.instagram.com/ffnatation/?hl=fr" target="_blank" class="text-gray-200 hover:text-white">
+                        <span class="sr-only">Instagram</span>
+                        <i class="fa-brands fa-instagram"></i>
+                    </a>
+                    <a href="https://fr.linkedin.com/company/f%C3%A9d%C3%A9ration-fran%C3%A7aise-de-natation" target="_blank" class="text-gray-200 hover:text-white">
+                        <span class="sr-only">LinkedIn</span>
+                        <i class="fa-brands fa-linkedin"></i>
+                    </a>
+                    <a href="https://www.youtube.com/channel/UC5CfuljS6XHTsa_O_4uDbkw/videos" target="_blank" class="text-gray-200 hover:text-white">
+                        <span class="sr-only">YouTube</span>
+                        <i class="fa-brands fa-youtube"></i>
+                    </a>
+                    <a href="https://www.facebook.com/FederationFrancaiseNatation/?locale=fr_FR" target="_blank" class="text-gray-200 hover:text-white">
+                        <span class="sr-only">Facebook</span>
+                        <i class="fa-brands fa-facebook"></i>
+                    </a>
+                </div>
+
+                <div class="flex flex-wrap w-full justify-end">
+                    <img src="../media/img/ffn_logo_white.svg" alt="Logo FFN White">
+                </div>
+            </div>
+        </div>
+        <div class="mt-8 pt-2 sm:mt-6 lg:mt-12 text-center text-white">
+            <div class="text-center text-white font-bold mb-4">
+                Vous ne retrouvez pas vos rubriques habituelles ? Contactez-nous : site.vitrine@ffnatation.fr
+            </div>
+            <div class="border-t border-white/10 pt-4">
+                <span class="m-1"><a href="https://ffnatation.fr/mentions-legales/" target="ffnatation">Mentions légales</a></span>
+                <span class="m-1"><a href="https://ffnatation.fr/credits/" target="ffnatation">Crédits</a></span>
+                <span class="m-1"><a href="https://ffnatation.fr/actualites/actu-reseau#tarteaucitron" target="ffnatation">Cookies</a></span>
+            </div>
+        </div>
+    </div>
+</footer>
+
+<script src="https://unpkg.com/@popperjs/core@2/dist/umd/popper.min.js"></script>
+<script src="https://unpkg.com/tippy.js@6/dist/tippy-bundle.umd.js"></script>
+<link rel="stylesheet" href="https://unpkg.com/tippy.js@6/themes/light.css"/>
+<script>
+    tippy('.tippy-button:not(.specific-tooltip)', {
+        allowHTML: true,
+        theme: 'light',
+        maxWidth: 'none',
+    });
+
+    // Pour l'info-bulle avec la classe 'specific-tooltip'
+    tippy('.specific-tooltip', {
+        allowHTML: true,
+        theme: 'light',
+        maxWidth: '250px',
+    });
+
+    tippy('.tippy-button-left', {
+        allowHTML: true,
+        theme: 'light',
+        placement: 'left',
+        trigger: 'click',
+        interactive: true,
+    });
+</script>
+
+<!-- Global site tag (gtag.js) - Google Analytics -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-9B2DSM3BM1"></script>
+					<script>
+					  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+
+  gtag('config', 'G-9B2DSM3BM1');
+</script>
+
+<script>
+ if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+   navigator.serviceWorker.register('sw.js');
+  });
+ }
+</script>
+
+
+</body>
+</html>

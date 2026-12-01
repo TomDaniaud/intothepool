@@ -358,3 +358,52 @@ export type CompetitionLevelCode = z.infer<typeof CompetitionLevelCodeSchema>;
 export type ExtranatSwimmer = z.infer<typeof ExtranatSwimmerSchema>;
 export type Performance = z.infer<typeof PerformanceSchema>;
 export type SwimmerPerformances = z.infer<typeof SwimmerPerformancesSchema>;
+
+// ---------------------------------------------------------------------------
+// Grilles de qualification aux championnats nationaux (Extranat)
+// ---------------------------------------------------------------------------
+
+/** Une grille publiée pour une saison : identifiant Extranat (idclt) et nom */
+export const QualificationGridRefSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  /** Année de fin de saison : 2026 pour 2025 / 2026 */
+  season: z.number().int(),
+});
+
+/** Colonne d'âge d'une grille : années de naissance couvertes (bornes incluses, null = ouverte) */
+export const QualificationColumnSchema = z.object({
+  label: z.string(),
+  minBirthYear: z.number().int().nullable(),
+  maxBirthYear: z.number().int().nullable(),
+});
+
+export const QualificationCellSchema = z.object({
+  /** Temps à réaliser ; null quand la sélection se fait seulement au classement */
+  timeCs: centiseconds.nullable(),
+  /** Nombre de places (« effectif ») */
+  quota: z.number().int().nonnegative().nullable(),
+});
+
+export const QualificationSectionSchema = z.object({
+  gender: z.enum(["F", "M"]),
+  columns: z.array(QualificationColumnSchema),
+  rows: z.array(
+    z.object({
+      distance: z.number().int().positive(),
+      stroke: StrokeSchema,
+      /** Une cellule par colonne, dans l'ordre ; null si l'épreuve n'est pas ouverte à cet âge */
+      cells: z.array(QualificationCellSchema.nullable()),
+    }),
+  ),
+});
+
+export const QualificationGridSchema = QualificationGridRefSchema.extend({
+  /** Bassin où les temps doivent être réalisés */
+  poolSize: z.union([z.literal(25), z.literal(50)]).nullable(),
+  sections: z.array(QualificationSectionSchema),
+});
+
+export type QualificationGridRef = z.infer<typeof QualificationGridRefSchema>;
+export type QualificationColumn = z.infer<typeof QualificationColumnSchema>;
+export type QualificationGrid = z.infer<typeof QualificationGridSchema>;

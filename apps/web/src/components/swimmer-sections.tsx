@@ -80,12 +80,17 @@ export interface MomentItem {
   race: MomentRace;
   kinds: MomentKind[];
   previousBestCs: number | null;
+  /** Championnats auxquels la course qualifie */
+  championships?: string[];
 }
 
 const PLACE_BG = ["bg-medal-gold", "bg-medal-silver", "bg-medal-bronze"];
-const KIND_ORDER: Record<string, number> = { podium: 0, final: 1, record: 2 };
+const KIND_ORDER: Record<string, number> = { podium: 0, qualification: 1, final: 2, record: 3 };
 
-/** Podiums d'abord (du meilleur rang), puis finales, puis records ; les plus récents devant */
+/**
+ * Podiums d'abord (du meilleur rang), puis qualifications, finales, records ; les plus récents
+ * devant
+ */
 export function byImportance(a: MomentItem, b: MomentItem) {
   const weight = (m: MomentItem) =>
     Math.min(...m.kinds.map((k) => KIND_ORDER[k] ?? 9)) * 10 +
@@ -94,9 +99,9 @@ export function byImportance(a: MomentItem, b: MomentItem) {
 }
 
 /**
- * Moments en cases : records battus, podiums, finales. Une case de podium prend la couleur de
- * sa médaille. La place est celle du tour LiveFFN : par catégorie quand le tour en a une,
- * toutes catégories sinon. Pour son propre nageur, un record ou une finale mène à sa carte.
+ * Moments en cases : records battus, podiums, finales, qualifications aux championnats. Une
+ * case de podium prend la couleur de sa médaille, une qualification la teinte nationale. La place est celle du tour LiveFFN : par catégorie quand le tour en a une,
+ * toutes catégories sinon. Pour son propre nageur, chaque moment en base mène à sa carte.
  */
 export function MomentTiles({
   iuf,
@@ -109,16 +114,19 @@ export function MomentTiles({
 }) {
   return (
     <ul className="grid grid-cols-2 gap-0.5">
-      {moments.map(({ race, kinds, previousBestCs }) => {
+      {moments.map(({ race, kinds, previousBestCs, championships }) => {
         const podium = kinds.includes("podium") && race.rank ? race.rank : null;
+        const qualified = kinds.includes("qualification") && championships?.length;
+        // Médaille : couleur du métal ; qualification : teinte du niveau national
         const className = `flex min-w-0 flex-1 flex-col gap-1 px-3 pt-3 pb-3.5 ${
-          podium ? `${PLACE_BG[podium - 1]} text-ink` : "bg-tile"
+          podium ? `${PLACE_BG[podium - 1]} text-ink` : qualified ? "bg-level-nat-tint" : "bg-tile"
         }`;
         const content = (
           <>
             <span className="eyebrow truncate">
               {[
                 podium ? (podium === 1 ? (gender === "F" ? "1re" : "1er") : `${podium}e`) : null,
+                qualified ? "qualifié" : null,
                 kinds.includes("final") ? race.round : null,
                 kinds.includes("record")
                   ? `record${race.poolSize ? ` ${race.poolSize} m` : ""}`
@@ -142,6 +150,11 @@ export function MomentTiles({
                 </span>
               )}
             </span>
+            {qualified ? (
+              <span className="truncate text-xs font-extrabold text-ink">
+                {championships?.join(" · ")}
+              </span>
+            ) : null}
             <span className={`truncate text-xs ${podium ? "text-ink/80" : "text-text-muted"}`}>
               {[
                 podium ? categoryLabel(race.category) : null,
@@ -158,12 +171,9 @@ export function MomentTiles({
             key={race.resultId ?? `${race.poolSize}-${race.stroke}-${race.distance}-${race.date}`}
             className="flex odd:[&>*]:pl-4"
           >
-            {/* La carte à partager : son propre nageur, pour un record ou une finale */}
-            <OwnCardTile
-              iuf={iuf}
-              resultId={kinds.includes("record") || kinds.includes("final") ? race.resultId : null}
-              className={className}
-            >
+            {/* La carte à partager : son propre nageur ; tout moment est un record, un podium, une
+                finale ou une qualification */}
+            <OwnCardTile iuf={iuf} resultId={race.resultId} className={className}>
               {content}
             </OwnCardTile>
           </li>

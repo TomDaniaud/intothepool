@@ -63,6 +63,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
               <Link href="/compte" className="text-on-ink">
                 Compte
               </Link>
+              <Link href="/qualifications" className="text-on-ink">
+                Qualifications
+              </Link>
               <Link href="/nouveautes" className="text-on-ink">
                 Nouveautés
               </Link>

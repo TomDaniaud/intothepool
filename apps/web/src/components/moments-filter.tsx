@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { type MomentItem, MomentTiles } from "@/components/swimmer-sections";
 
-type Kind = "all" | "record" | "podium" | "final";
+type Kind = "all" | "record" | "podium" | "final" | "qualification";
 type Pool = "all" | "25" | "50";
 
 function Choice<T extends string>({
@@ -44,7 +44,7 @@ function Choice<T extends string>({
   );
 }
 
-/** Moments de la saison filtrés par type (records, podiums, finales) et par bassin */
+/** Moments de la saison filtrés par type (records, podiums, finales, qualifications) et par bassin */
 export function MomentsFilter({
   iuf,
   moments,
@@ -72,6 +72,7 @@ export function MomentsFilter({
           { value: "record", label: "Records", count: count("record") },
           { value: "podium", label: "Podiums", count: count("podium") },
           { value: "final", label: "Finales", count: count("final") },
+          { value: "qualification", label: "Qualifs", count: count("qualification") },
         ]}
       />
       {pools.size > 1 && (
