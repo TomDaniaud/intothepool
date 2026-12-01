@@ -74,37 +74,37 @@
 /* Styles de texte du Design System (capitales ajoutées là où l'écran le demande) */
 @utility display-xl {
   font-family: var(--font-display);
-  font-size: 48px;
+  font-size: 3rem;
   line-height: 0.9;
   font-weight: 800;
 }
 @utility display-l {
   font-family: var(--font-display);
-  font-size: 42px;
+  font-size: 2.625rem;
   line-height: 0.92;
   font-weight: 800;
 }
 @utility display-m {
   font-family: var(--font-display);
-  font-size: 32px;
+  font-size: 2rem;
   line-height: 1;
   font-weight: 800;
 }
 @utility display-s {
   font-family: var(--font-display);
-  font-size: 26px;
+  font-size: 1.625rem;
   line-height: 1;
   font-weight: 800;
 }
 @utility display-xs {
   font-family: var(--font-display);
-  font-size: 21px;
+  font-size: 1.3125rem;
   line-height: 1.05;
   font-weight: 800;
 }
 @utility label-band {
   font-family: var(--font-display);
-  font-size: 17px;
+  font-size: 1.0625rem;
   line-height: 1.2;
   font-weight: 800;
   letter-spacing: 0.08em;
@@ -112,14 +112,14 @@
 }
 @utility label-tab {
   font-family: var(--font-display);
-  font-size: 13px;
+  font-size: 0.8125rem;
   line-height: 1.2;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 @utility eyebrow {
-  font-size: 12px;
+  font-size: 0.75rem;
   line-height: 1.2;
   font-weight: 800;
   letter-spacing: 0.08em;

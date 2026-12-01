@@ -43,7 +43,7 @@ export function EventRow({
         </span>
         <span className="flex min-w-0 flex-col gap-0.5">
           <span className="display-xs uppercase">{title}</span>
-          <span className="truncate text-[13px] text-text-muted">{subtitle}</span>
+          <span className="truncate text-[0.8125rem] text-text-muted">{subtitle}</span>
         </span>
         {badge ?? <span />}
       </button>

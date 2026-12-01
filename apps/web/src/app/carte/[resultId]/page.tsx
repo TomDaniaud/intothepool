@@ -59,7 +59,7 @@ export default async function ResultCardPage({ params }: { params: Params }) {
         }}
       >
         <h1 className="display-l mt-1 uppercase">Carte de résultat</h1>
-        <p className="text-[15px] text-on-ink-secondary">
+        <p className="text-[0.9375rem] text-on-ink-secondary">
           {name} · {race}
         </p>
       </PageHeader>

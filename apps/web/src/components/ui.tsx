@@ -136,7 +136,7 @@ export function Tile({
     <span className={`flex min-w-0 flex-col gap-0.5 px-2.5 pt-2.5 pb-3 first:pl-4 ${className}`}>
       <span className={`${bigClassName} truncate`}>{big}</span>
       {small ? (
-        <span className={`truncate text-[13px] font-semibold ${smallClassName}`}>{small}</span>
+        <span className={`truncate text-[0.8125rem] font-semibold ${smallClassName}`}>{small}</span>
       ) : null}
     </span>
   );
@@ -202,7 +202,7 @@ export function SectionTitle({ children, aside }: { children: ReactNode; aside?:
   return (
     <div className="flex items-baseline justify-between gap-3 px-4 pt-5 pb-2.5">
       <h2 className="display-s uppercase">{children}</h2>
-      {aside ? <span className="text-[13px] text-text-muted">{aside}</span> : null}
+      {aside ? <span className="text-[0.8125rem] text-text-muted">{aside}</span> : null}
     </div>
   );
 }
@@ -217,7 +217,7 @@ export function Notice({
 }) {
   return (
     <p
-      className={`px-4 py-3 text-[15px] ${
+      className={`px-4 py-3 text-[0.9375rem] ${
         tone === "warning" ? "bg-level-int-tint text-ink" : "bg-surface-sunken text-text-secondary"
       }`}
     >
@@ -268,7 +268,7 @@ export function CompetitionRow({
       className={`grid grid-cols-[56px_minmax(0,1fr)_auto] ${striped ? "bg-surface-sunken" : "bg-surface"}`}
     >
       <span
-        className={`grid place-items-center font-display text-[15px] font-extrabold uppercase tracking-wide ${s.solid}`}
+        className={`grid place-items-center font-display text-[0.9375rem] font-extrabold uppercase tracking-wide ${s.solid}`}
         title={s.label}
       >
         {s.short}
@@ -277,7 +277,7 @@ export function CompetitionRow({
         <span className="display-xs truncate uppercase">{humanizeCategories(title)}</span>
         <span className="truncate text-xs text-text-muted">{humanizeCategories(subtitle)}</span>
       </span>
-      <span className="flex items-center gap-2 pr-3.5 text-[13px] font-bold">
+      <span className="flex items-center gap-2 pr-3.5 text-[0.8125rem] font-bold">
         {dates}
         <Chevron />
       </span>
@@ -299,7 +299,7 @@ export function StatusBadge({ tone, children }: { tone: BadgeTone; children: Rea
   };
   return (
     <span
-      className={`inline-flex shrink-0 items-center gap-1 px-1 py-px text-[10px] font-extrabold uppercase tracking-wider ${styles[tone]}`}
+      className={`inline-flex shrink-0 items-center gap-1 px-1 py-px text-[0.625rem] font-extrabold uppercase tracking-wider ${styles[tone]}`}
     >
       {tone === "live" && <span className="live-dot size-1.5" aria-hidden="true" />}
       {children}
@@ -332,7 +332,7 @@ export function CompetitionTile({
         {pool ? ` · ${pool} m` : ""}
       </span>
       <span className="display-s px-3.5 pt-1.5 uppercase">{humanizeCategories(title)}</span>
-      <span className="px-3.5 pt-1 text-[13px] leading-snug text-text-secondary">
+      <span className="px-3.5 pt-1 text-[0.8125rem] leading-snug text-text-secondary">
         {humanizeCategories(subtitle)}
       </span>
       <span className="mt-auto flex items-center justify-between gap-2 px-3.5 pt-2.5 pb-3">

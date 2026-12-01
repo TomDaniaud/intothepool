@@ -22,7 +22,7 @@ export default async function SwimmerMomentsPage({ params }: { params: Promise<{
     <main>
       <PageHeader back={{ href: `/nageur/${iuf}`, label: name }}>
         <h1 className="display-l mt-1 uppercase">Moments</h1>
-        <p className="text-[15px] text-on-ink-secondary">
+        <p className="text-[0.9375rem] text-on-ink-secondary">
           {name} · saison {season(since)} : records battus, podiums, finales
         </p>
       </PageHeader>

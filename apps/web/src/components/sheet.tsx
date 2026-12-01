@@ -46,7 +46,7 @@ export function Sheet({
               {title}
             </span>
             {subtitle ? (
-              <span className="flex items-center gap-2 text-[13px] text-on-ink-secondary">
+              <span className="flex items-center gap-2 text-[0.8125rem] text-on-ink-secondary">
                 {aside}
                 {subtitle}
               </span>

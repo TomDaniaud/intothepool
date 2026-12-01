@@ -55,11 +55,11 @@ export function DeleteAccount() {
       <h2 id={`${inputId}-title`} className="display-xs uppercase text-danger">
         Supprimer mon compte
       </h2>
-      <p className="text-[15px] text-text-secondary">
+      <p className="text-[0.9375rem] text-text-secondary">
         Votre compte, vos nageurs suivis, vos réglages et les notifications de vos appareils sont
         effacés tout de suite et définitivement. Les fiches des nageurs restent sur le site.
       </p>
-      <label htmlFor={inputId} className="text-[15px] font-semibold text-ink">
+      <label htmlFor={inputId} className="text-[0.9375rem] font-semibold text-ink">
         Pour confirmer, tapez {WORD}
       </label>
       <input
@@ -72,7 +72,7 @@ export function DeleteAccount() {
         className="min-h-12 border border-line-strong bg-surface px-3 text-base text-ink"
       />
       {error && (
-        <p role="alert" className="text-[15px] font-semibold text-danger">
+        <p role="alert" className="text-[0.9375rem] font-semibold text-danger">
           {error}
         </p>
       )}

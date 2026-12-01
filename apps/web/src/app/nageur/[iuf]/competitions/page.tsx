@@ -28,7 +28,7 @@ export default async function SwimmerCompetitionsPage({
     <main>
       <PageHeader back={{ href: `/nageur/${iuf}`, label: name }}>
         <h1 className="display-l mt-1 uppercase">Compétitions</h1>
-        <p className="text-[15px] text-on-ink-secondary">{name}</p>
+        <p className="text-[0.9375rem] text-on-ink-secondary">{name}</p>
       </PageHeader>
       {live && (
         <section>
@@ -45,7 +45,7 @@ export default async function SwimmerCompetitionsPage({
       <section>
         <SectionTitle aside={past.length > 0 ? past.length : undefined}>Passées</SectionTitle>
         {past.length === 0 ? (
-          <p className="px-4 text-[15px] text-text-muted">Aucune compétition.</p>
+          <p className="px-4 text-[0.9375rem] text-text-muted">Aucune compétition.</p>
         ) : (
           <CompetitionRows iuf={iuf} items={past} />
         )}

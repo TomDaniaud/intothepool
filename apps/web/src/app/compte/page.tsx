@@ -23,7 +23,7 @@ export default async function AccountPage() {
     <main>
       <PageHeader>
         <h1 className="display-l uppercase">Compte</h1>
-        <p className="text-[15px] text-on-ink-secondary">
+        <p className="text-[0.9375rem] text-on-ink-secondary">
           {user ? user.email : "La consultation reste libre, sans compte."}
         </p>
       </PageHeader>
@@ -46,7 +46,7 @@ export default async function AccountPage() {
                       ? "Visiteur"
                       : "Êtes-vous nageur ?"}
                 </span>
-                <span className="truncate text-[13px] text-text-muted">
+                <span className="truncate text-[0.8125rem] text-text-muted">
                   {swimmer
                     ? displayName(swimmer.lastName, swimmer.firstName)
                     : account?.profile === "visitor"
@@ -66,7 +66,7 @@ export default async function AccountPage() {
             >
               <span className="flex min-w-0 flex-col gap-0.5">
                 <span className="display-xs uppercase">Gérer les notifications</span>
-                <span className="text-[13px] text-text-muted">
+                <span className="text-[0.8125rem] text-text-muted">
                   {account?.profile === "swimmer"
                     ? "Cet appareil, mes courses, nageurs suivis"
                     : "Cet appareil, nageurs suivis, nageur par nageur"}
@@ -104,7 +104,7 @@ export default async function AccountPage() {
         </div>
       ) : (
         <div className="flex flex-col gap-4 px-4 pt-5">
-          <p className="text-[15px] text-text-secondary">
+          <p className="text-[0.9375rem] text-text-secondary">
             Un compte permet de suivre des nageurs et d'accéder à leur progression.
           </p>
           <Link

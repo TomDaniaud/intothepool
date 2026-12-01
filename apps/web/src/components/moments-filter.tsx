@@ -87,7 +87,7 @@ export function MomentsFilter({
         />
       )}
       {shown.length === 0 ? (
-        <p className="px-4 pt-4 text-[15px] text-text-muted">Aucun moment pour ce choix.</p>
+        <p className="px-4 pt-4 text-[0.9375rem] text-text-muted">Aucun moment pour ce choix.</p>
       ) : (
         <MomentTiles iuf={iuf} moments={shown} gender={gender} />
       )}

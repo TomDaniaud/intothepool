@@ -27,7 +27,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 
 export default function PrivacyPage() {
   return (
-    <main className="flex flex-col gap-8 px-4 pt-6 text-[15px] leading-relaxed text-text-secondary">
+    <main className="flex flex-col gap-8 px-4 pt-6 text-[0.9375rem] leading-relaxed text-text-secondary">
       <h1 className="display-l uppercase text-ink">Mentions légales et confidentialité</h1>
 
       <Section title="Éditeur et hébergement">

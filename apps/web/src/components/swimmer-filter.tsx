@@ -44,7 +44,7 @@ export function SwimmerFilter({
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder={placeholder}
-          className="h-14 w-full bg-surface-sunken px-4 text-[17px] font-semibold text-ink shadow-[inset_0_-3px_0_var(--color-line-strong)] focus:shadow-[inset_0_-3px_0_var(--color-ink)]"
+          className="h-14 w-full bg-surface-sunken px-4 text-[1.0625rem] font-semibold text-ink shadow-[inset_0_-3px_0_var(--color-line-strong)] focus:shadow-[inset_0_-3px_0_var(--color-ink)]"
         />
         <span className="text-xs text-text-muted" aria-live="polite">
           {shown.length} nageur{shown.length > 1 ? "s" : ""}
@@ -56,7 +56,7 @@ export function SwimmerFilter({
             <Link href={`/nageur/${s.iuf}${suffix}`} className="flex items-center gap-3 px-4 py-3">
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <span className="display-xs truncate uppercase">{s.name}</span>
-                <span className="truncate text-[13px] text-text-muted">{s.meta}</span>
+                <span className="truncate text-[0.8125rem] text-text-muted">{s.meta}</span>
               </span>
               <Chevron />
             </Link>

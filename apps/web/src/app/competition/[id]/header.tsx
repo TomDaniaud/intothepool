@@ -42,7 +42,7 @@ export function CompetitionHeader({
       <h1 className="display-l mt-1 uppercase">
         {humanizeCategories(competition.location ?? competition.name)}
       </h1>
-      <p className="pb-2 text-[15px] text-on-ink-secondary">
+      <p className="pb-2 text-[0.9375rem] text-on-ink-secondary">
         {[
           humanizeCategories(competition.name),
           competition.poolSize ? `${competition.poolSize} m` : null,

@@ -81,7 +81,7 @@ export function TopNav() {
               key={t.href}
               href={t.href}
               aria-current={active ? "page" : undefined}
-              className={`label-tab flex min-h-14 w-[76px] flex-col items-center justify-center gap-1 px-1 text-[12px] ${
+              className={`label-tab flex min-h-14 w-[76px] flex-col items-center justify-center gap-1 px-1 text-[0.75rem] ${
                 active ? "bg-on-ink font-extrabold text-ink" : "bg-ink-raised text-on-ink-secondary"
               }`}
             >

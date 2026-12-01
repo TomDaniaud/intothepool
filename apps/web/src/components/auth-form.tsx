@@ -3,11 +3,12 @@
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 import { authClient } from "@/lib/auth/client";
+import { forgetMe } from "@/lib/me";
 
 type Step = "signin" | "signup" | "verify" | "forgot" | "reset";
 
 const input =
-  "h-14 w-full bg-surface-sunken px-4 text-[17px] font-semibold text-ink shadow-[inset_0_-3px_0_var(--color-line-strong)] focus:shadow-[inset_0_-3px_0_var(--color-ink)]";
+  "h-14 w-full bg-surface-sunken px-4 text-[1.0625rem] font-semibold text-ink shadow-[inset_0_-3px_0_var(--color-line-strong)] focus:shadow-[inset_0_-3px_0_var(--color-ink)]";
 const button =
   "flex min-h-12 items-center justify-center bg-ink px-4 font-bold text-on-ink disabled:opacity-60";
 
@@ -50,6 +51,7 @@ export function AuthForm({ next }: { next: string }) {
   }
 
   const done = () => {
+    forgetMe();
     router.push(created ? `/compte/profil?suite=${encodeURIComponent(next)}` : next);
     router.refresh();
   };
@@ -124,7 +126,7 @@ export function AuthForm({ next }: { next: string }) {
     <form onSubmit={onSubmit} className="flex flex-col gap-4">
       <h1 className="display-l uppercase">{titles[step]}</h1>
       {info && (
-        <p className="bg-surface-sunken px-4 py-3 text-[15px] text-text-secondary">{info}</p>
+        <p className="bg-surface-sunken px-4 py-3 text-[0.9375rem] text-text-secondary">{info}</p>
       )}
 
       {step === "signup" && (
@@ -195,7 +197,7 @@ export function AuthForm({ next }: { next: string }) {
         </label>
       )}
 
-      {error && <p className="text-[15px] font-semibold text-danger">{error}</p>}
+      {error && <p className="text-[0.9375rem] font-semibold text-danger">{error}</p>}
       <button type="submit" className={button} disabled={busy}>
         {busy ? "Un instant…" : titles[step]}
       </button>

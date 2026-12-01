@@ -49,7 +49,7 @@ export function MuteList({ items }: { items: MuteItem[] }) {
   return (
     <>
       {error ? (
-        <p role="alert" className="bg-level-int-tint px-4 py-3 text-[15px] text-ink">
+        <p role="alert" className="bg-level-int-tint px-4 py-3 text-[0.9375rem] text-ink">
           Le réglage n'a pas pu être enregistré. Réessayez.
         </p>
       ) : null}
@@ -61,7 +61,7 @@ export function MuteList({ items }: { items: MuteItem[] }) {
           >
             <span className="flex min-w-0 flex-col gap-0.5">
               <span className="display-xs truncate uppercase">{i.name}</span>
-              <span className="truncate text-[13px] text-text-muted">
+              <span className="truncate text-[0.8125rem] text-text-muted">
                 {muted.has(i.iuf) ? "Notifications coupées" : i.detail}
               </span>
             </span>

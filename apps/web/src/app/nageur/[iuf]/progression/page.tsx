@@ -46,14 +46,14 @@ export default async function ProgressionPage({ params }: { params: Promise<{ iu
         back={{ href: `/nageur/${iuf}`, label: displayName(swimmer.lastName, swimmer.firstName) }}
       >
         <h1 className="display-l mt-1 uppercase">Progression</h1>
-        <p className="text-[15px] text-on-ink-secondary">
+        <p className="text-[0.9375rem] text-on-ink-secondary">
           Records personnels par bassin, avec la date et le lieu, et évolution des temps par
           épreuve.
         </p>
       </PageHeader>
 
       {!user ? (
-        <div className="flex flex-col gap-3 px-4 pt-5 text-[15px] text-text-secondary">
+        <div className="flex flex-col gap-3 px-4 pt-5 text-[0.9375rem] text-text-secondary">
           Les analyses sont réservées aux comptes.{" "}
           <Link
             className="flex min-h-12 items-center justify-center bg-ink px-4 font-bold text-on-ink"

@@ -24,7 +24,7 @@ export default async function ProfilePage({
     <main>
       <PageHeader back={{ href: "/compte", label: "Compte" }}>
         <h1 className="display-l mt-1 uppercase">Êtes-vous nageur ?</h1>
-        <p className="text-[15px] text-on-ink-secondary">
+        <p className="text-[0.9375rem] text-on-ink-secondary">
           Un nageur reçoit toutes les notifications sur sa propre fiche. Un parent ou un supporter
           reçoit le programme, la veille et les résultats des nageurs qu'il suit. Tout se règle
           ensuite dans le compte.

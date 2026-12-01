@@ -223,12 +223,12 @@ export function InstallGuide() {
             <span id={titleId} className="display-xs uppercase">
               Installer l'app
             </span>
-            <span className="text-[13px] leading-snug text-on-ink-secondary">
+            <span className="text-[0.8125rem] leading-snug text-on-ink-secondary">
               {ios
                 ? "Sur iPhone et iPad, les notifications des nageurs suivis n'arrivent qu'une fois Intothepool sur l'écran d'accueil."
                 : "Sur l'écran d'accueil : ouverture en un geste, plein écran et notifications des nageurs suivis."}
             </span>
-            <span className="flex items-center gap-1 text-[13px] font-bold text-on-ink">
+            <span className="flex items-center gap-1 text-[0.8125rem] font-bold text-on-ink">
               {native
                 ? "Touchez pour installer"
                 : expanded

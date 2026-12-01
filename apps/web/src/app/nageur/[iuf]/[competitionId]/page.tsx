@@ -130,20 +130,20 @@ export default async function SwimmerCompetitionPage({ params }: { params: Param
               </div>
               <Tiles columns="1fr 1fr 1fr">
                 <Tile
-                  bigClassName="display-m text-[28px]"
+                  bigClassName="display-m text-[1.75rem]"
                   className={level.solid}
                   big={next.nextTiles.race}
                   small={next.nextTiles.round}
                   smallClassName=""
                 />
                 <Tile
-                  bigClassName="display-m text-[28px]"
+                  bigClassName="display-m text-[1.75rem]"
                   className="bg-ink-raised"
                   big={next.nextTiles.entry}
                   small={next.nextTiles.lane}
                 />
                 <Tile
-                  bigClassName="display-m text-[28px]"
+                  bigClassName="display-m text-[1.75rem]"
                   className="bg-ink-raised-3"
                   big={next.nextTiles.at}
                   small={next.startsAt ? waitLabel(next.startsAt, now) : undefined}
@@ -157,7 +157,7 @@ export default async function SwimmerCompetitionPage({ params }: { params: Param
         <h1 className="display-l mt-1 uppercase">
           {humanizeCategories(competition.location ?? competition.name)}
         </h1>
-        <p className="text-[15px] text-on-ink-secondary">
+        <p className="text-[0.9375rem] text-on-ink-secondary">
           {[
             humanizeCategories(competition.name),
             competition.poolSize ? `${competition.poolSize} m` : null,
@@ -199,7 +199,9 @@ export default async function SwimmerCompetitionPage({ params }: { params: Param
       >
         <span className="flex flex-col gap-0.5">
           <span className="display-xs uppercase">Programme et engagés</span>
-          <span className="text-[13px] text-text-muted">Toutes les épreuves de la compétition</span>
+          <span className="text-[0.8125rem] text-text-muted">
+            Toutes les épreuves de la compétition
+          </span>
         </span>
         <Chevron />
       </Link>
@@ -211,7 +213,9 @@ export default async function SwimmerCompetitionPage({ params }: { params: Param
       >
         <span className="flex flex-col gap-0.5">
           <span className="display-xs uppercase">Voir sur LiveFFN</span>
-          <span className="text-[13px] text-text-muted">La fiche officielle des engagements</span>
+          <span className="text-[0.8125rem] text-text-muted">
+            La fiche officielle des engagements
+          </span>
         </span>
         <Chevron />
       </a>

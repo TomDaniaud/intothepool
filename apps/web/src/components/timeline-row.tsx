@@ -62,7 +62,7 @@ export function TimelineRow({
   return (
     <div className="grid grid-cols-[56px_20px_minmax(0,1fr)] gap-x-2.5 pr-4 pl-1.5">
       <span
-        className={`display-xs pt-3.5 text-right ${muted ? "text-text-disabled" : "text-ink"} ${dot === "out" ? "line-through" : ""}`}
+        className={`display-xs pt-3.5 text-right ${muted ? "text-text-muted" : "text-ink"} ${dot === "out" ? "line-through" : ""}`}
       >
         {time}
       </span>
@@ -89,7 +89,7 @@ export function TimelineRow({
             >
               {title}
             </span>
-            {detail ? <span className="text-[13px] text-text-muted">{detail}</span> : null}
+            {detail ? <span className="text-[0.8125rem] text-text-muted">{detail}</span> : null}
           </div>
           {result ? (
             <div className="flex shrink-0 flex-col items-end">

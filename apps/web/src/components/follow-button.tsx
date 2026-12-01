@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { authClient } from "@/lib/auth/client";
+import { useMe } from "@/lib/me";
 
 const tileClass =
-  "flex min-h-12 items-center justify-center gap-1.5 px-2 text-[15px] disabled:opacity-60";
+  "flex min-h-12 items-center justify-center gap-1.5 px-2 text-[0.9375rem] disabled:opacity-60";
 
 const Star = ({ filled }: { filled: boolean }) => (
   <svg
@@ -28,11 +28,12 @@ const Star = ({ filled }: { filled: boolean }) => (
  * en cache. Suivi actif : case bleu-gris pâle, étoile pleine ; sinon case foncée.
  */
 export function FollowButton({ iuf, gender }: { iuf: string; gender: string | null }) {
-  const { data: session, isPending } = authClient.useSession();
+  const me = useMe();
+  const isPending = me === null;
   const [following, setFollowing] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
-  const signedIn = Boolean(session?.user);
+  const signedIn = Boolean(me?.signedIn);
   const followed = gender === "F" ? "Suivie" : "Suivi";
 
   useEffect(() => {
