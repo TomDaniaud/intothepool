@@ -2,6 +2,7 @@ import { getSwimmer } from "@intothepool/core";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { SyncAlertsSetting } from "@/components/account-settings";
+import { DeleteAccount } from "@/components/delete-account";
 import { InstallAppSection } from "@/components/install-app-row";
 import { SignOutButton } from "@/components/sign-out-button";
 import { Chevron, PageHeader, SectionTitle } from "@/components/ui";
@@ -96,8 +97,9 @@ export default async function AccountPage() {
             </div>
           </nav>
 
-          <div className="px-4 pt-6">
+          <div className="flex flex-col gap-3 px-4 pt-6">
             <SignOutButton />
+            <DeleteAccount />
           </div>
         </div>
       ) : (

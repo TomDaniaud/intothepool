@@ -67,7 +67,8 @@ export default function PrivacyPage() {
         <p>
           Ces données servent uniquement à faire fonctionner votre compte. Elles ne sont ni vendues,
           ni partagées, ni utilisées à des fins publicitaires. Elles sont conservées tant que le
-          compte existe ; écrivez à <Contact /> pour le supprimer.
+          compte existe. Vous pouvez le supprimer à tout moment depuis la page Compte (« Supprimer
+          mon compte ») : tout est alors effacé immédiatement et définitivement.
         </p>
       </Section>
 
