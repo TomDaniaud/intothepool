@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Barlow, Barlow_Condensed } from "next/font/google";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { Audience } from "@/components/audience";
 import { InstallGuide } from "@/components/install-guide";
 import { ServiceWorkerRegister } from "@/components/sw-register";
 import { TopNav } from "@/components/top-nav";
@@ -85,6 +86,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           </footer>
         </div>
         <InstallGuide />
+        <Audience />
       </body>
     </html>
   );

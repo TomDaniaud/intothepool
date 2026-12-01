@@ -75,8 +75,17 @@ export default function PrivacyPage() {
       <Section title="Cookies et mesure d'audience">
         <p>
           Le seul cookie déposé est celui de votre session, quand vous êtes connecté. Il n'y a ni
-          publicité, ni outil de mesure d'audience, ni traceur tiers : aucun bandeau de consentement
-          n'est donc nécessaire.
+          publicité ni traceur publicitaire.
+        </p>
+        <p>
+          Pour savoir quelles pages servent et si le site s'affiche vite, Intothepool utilise la
+          mesure d'audience de son hébergeur (Vercel Web Analytics et Speed Insights). Elle ne
+          dépose aucun cookie et n'enregistre rien sur votre appareil : les visiteurs sont comptés à
+          partir d'une empreinte anonyme renouvelée chaque jour, sans conserver l'adresse IP, et
+          personne n'est suivi d'un jour à l'autre ni d'un site à l'autre. Les adresses des fiches
+          de nageurs sont anonymisées avant l'envoi (le numéro de licence est retiré). Ces
+          statistiques ne servent qu'à améliorer le site : aucun bandeau de consentement n'est donc
+          nécessaire.
         </p>
         <p>
           Pour limiter les abus, le nombre de requêtes est compté par visiteur à partir d'une
