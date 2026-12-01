@@ -113,6 +113,9 @@ export default async function AccountPage() {
           >
             Se connecter ou créer un compte
           </Link>
+          <Link href="/decouvrir" className="text-sm font-semibold underline">
+            Découvrir l'app
+          </Link>
           <Link href="/nouveautes" className="text-sm font-semibold underline">
             Les nouveautés de l'app
           </Link>

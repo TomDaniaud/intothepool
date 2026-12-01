@@ -66,6 +66,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
               <Link href="/nouveautes" className="text-on-ink">
                 Nouveautés
               </Link>
+              <Link href="/decouvrir" className="text-on-ink">
+                Découvrir l'app
+              </Link>
               <Link href="/confidentialite" className="text-on-ink">
                 Mentions légales
               </Link>

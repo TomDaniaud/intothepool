@@ -9,6 +9,7 @@ export const revalidate = 86400;
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const home: MetadataRoute.Sitemap = [
     { url: absoluteUrl("/"), changeFrequency: "hourly", priority: 1 },
+    { url: absoluteUrl("/decouvrir"), changeFrequency: "monthly", priority: 0.6 },
     { url: absoluteUrl("/nouveautes"), changeFrequency: "weekly", priority: 0.3 },
   ];
   let entries: Awaited<ReturnType<typeof listSitemapEntries>>;
