@@ -9,7 +9,9 @@ import {
   isPersonalBest,
   isPodium,
   previousBest,
+  qualificationStatus,
   type ResultCard,
+  seasonStart,
 } from "@intothepool/core";
 import { ImageResponse } from "next/og";
 import {
@@ -20,6 +22,7 @@ import {
   humanizeCategories,
   raceLabel,
 } from "@/lib/format";
+import { getQualificationGrids } from "@/lib/qualification-grids";
 import { getDb } from "@/lib/server";
 
 export const CARD_WIDTH = 1080;
@@ -34,18 +37,30 @@ export interface CardData extends ResultCard {
   personalBest: boolean;
   podium: boolean;
   final: boolean;
+  /** Championnats dont la course bat le temps de qualification */
+  championships: string[];
 }
 
-/** Résultat et ce qu'il représente (record, podium, finale), à partir de la base seulement */
+/** Résultat et ce qu'il représente (record, podium, finale, qualification) */
 export async function loadCard(resultId: string): Promise<CardData | null> {
   if (!isResultId(resultId)) return null;
   const db = getDb();
   const card = await getResultCard(db, resultId);
   if (!card) return null;
-  const [races, history] = await Promise.all([
+  const [races, history, grids] = await Promise.all([
     getSwimmerRaces(db, card.swimmer.iuf),
     getStoredHistory(db, card.swimmer.iuf),
+    getQualificationGrids(),
   ]);
+  // Qualifications : la course bat le temps de la grille de son bassin, pour l'âge du nageur
+  const championships = qualificationStatus(
+    grids,
+    card.swimmer,
+    [{ ...card.race, resultId: card.race.resultId }],
+    seasonStart(card.race.date),
+  )
+    .filter((q) => q.qualified)
+    .map((q) => q.gridName);
   const previous = previousBest(card.race, races, history);
   const personalBest = isPersonalBest(card.race, previous);
   return {
@@ -54,6 +69,7 @@ export async function loadCard(resultId: string): Promise<CardData | null> {
     personalBest,
     podium: isPodium(card.race),
     final: isFinal(card.race),
+    championships: [...new Set(championships)],
   };
 }
 
@@ -75,6 +91,7 @@ export function cardSummary(c: CardData): string {
     c.race.round,
     place ? `${place} sur ${c.rankedCount}${c.race.provisional ? " (provisoire)" : ""}` : null,
     c.personalBest ? "record personnel" : null,
+    c.championships.length ? `qualifié : ${c.championships.join(", ")}` : null,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -219,7 +236,11 @@ export async function cardImage(c: CardData): Promise<ImageResponse> {
             >
               <span style={{ ...condensed, fontSize: 96, lineHeight: 1 }}>{place}</span>
               <span style={{ fontSize: 32 }}>
-                {c.race.provisional ? "classement provisoire" : `sur ${c.rankedCount}`}
+                {c.race.provisional
+                  ? "classement provisoire"
+                  : c.podium && c.race.rank
+                    ? ["médaille d'or", "médaille d'argent", "médaille de bronze"][c.race.rank - 1]
+                    : `sur ${c.rankedCount}`}
               </span>
             </div>
           ) : null}
@@ -256,6 +277,24 @@ export async function cardImage(c: CardData): Promise<ImageResponse> {
             {gain !== null && gain > 0 ? (
               <span style={{ ...condensed, fontSize: 64 }}>−{formatTime(gain)}</span>
             ) : null}
+          </div>
+        ) : null}
+
+        {c.championships.length > 0 ? (
+          <div
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              marginTop: c.personalBest ? 4 : 40,
+              padding: "24px 36px",
+              background: "#6a3df0",
+              color: "#ffffff",
+            }}
+          >
+            <span style={{ ...condensed, fontSize: 56, textTransform: "uppercase" }}>
+              {c.swimmer.gender === "F" ? "Qualifiée" : "Qualifié"}
+            </span>
+            <span style={{ fontSize: 36 }}>{c.championships.join(" · ")}</span>
           </div>
         ) : null}
 

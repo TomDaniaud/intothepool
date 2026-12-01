@@ -18,6 +18,16 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: "2026-12-01",
+    title: "Les qualifications aux championnats",
+    changes: [
+      "Les grilles de qualification des championnats de France, par âge et par épreuve, sur une page dédiée.",
+      "Dans la progression d'un nageur : les épreuves où il est qualifié, et le temps qui lui manque ailleurs.",
+      "Une qualification devient un moment de la saison, et sa carte à partager l'affiche.",
+      "Les médailles et les qualifications ont aussi leur carte à partager, pas seulement les records.",
+    ],
+  },
+  {
     date: "2026-11-30",
     title: "Vos notifications, à votre main",
     changes: [

@@ -46,7 +46,7 @@ export interface HistoryTime {
   city?: string | null;
 }
 
-export type MomentKind = "record" | "podium" | "final";
+export type MomentKind = "record" | "podium" | "final" | "qualification";
 
 /** Course d'un moment : en base (avec sa carte), ou seulement connue d'Extranat (resultId null) */
 export type MomentRace = Omit<RaceRecord, "resultId" | "competitionId"> & {
@@ -59,6 +59,20 @@ export interface Moment {
   kinds: MomentKind[];
   /** Record précédent, quand la course en bat un */
   previousBestCs: number | null;
+  /** Championnats auxquels cette course qualifie (première course sous le temps de la grille) */
+  championships?: string[];
+}
+
+/** Une qualification obtenue : la course qui l'a donnée et le championnat */
+export interface QualifyingSwim {
+  gridName: string;
+  distance: number;
+  stroke: string;
+  poolSize: "25" | "50";
+  timeCs: number;
+  date: string;
+  resultId?: string | null;
+  place?: string | null;
 }
 
 const sameEvent = (
@@ -129,6 +143,8 @@ export function computeMoments(
   races: RaceRecord[],
   history: HistoryTime[],
   since: string,
+  /** Courses qui qualifient à un championnat (voir qualificationStatus) */
+  qualifying: QualifyingSwim[] = [],
 ): Moment[] {
   const moments: Moment[] = [];
   for (const race of races) {
@@ -143,7 +159,60 @@ export function computeMoments(
     }
   }
   moments.push(...historyRecords(races, history, since));
+  addQualifications(
+    moments,
+    races,
+    qualifying.filter((q) => q.date >= since),
+  );
   return moments.sort((a, b) => instant(b.race) - instant(a.race));
+}
+
+/**
+ * Ajoute les qualifications aux moments : la course qui a qualifié devient (ou complète) un
+ * moment « qualification », avec le nom des championnats.
+ */
+function addQualifications(moments: Moment[], races: RaceRecord[], qualifying: QualifyingSwim[]) {
+  for (const q of qualifying) {
+    const same = (m: Moment) =>
+      q.resultId
+        ? m.race.resultId === q.resultId
+        : m.race.distance === q.distance &&
+          m.race.stroke === q.stroke &&
+          m.race.poolSize === q.poolSize &&
+          m.race.date === q.date &&
+          m.race.timeCs === q.timeCs;
+    let moment = moments.find(same);
+    if (!moment) {
+      const race = q.resultId ? races.find((r) => r.resultId === q.resultId) : undefined;
+      moment = {
+        race: race ?? {
+          resultId: null,
+          competitionId: null,
+          competitionName: "",
+          location: q.place ? capitalizePlace(q.place) : null,
+          level: "",
+          poolSize: q.poolSize,
+          startsAt: null,
+          date: q.date,
+          distance: q.distance,
+          stroke: q.stroke,
+          gender: "",
+          round: null,
+          category: null,
+          rank: null,
+          timeCs: q.timeCs,
+          points: null,
+          hasLaterRound: false,
+          provisional: false,
+        },
+        kinds: [],
+        previousBestCs: null,
+      };
+      moments.push(moment);
+    }
+    if (!moment.kinds.includes("qualification")) moment.kinds.push("qualification");
+    moment.championships = [...new Set([...(moment.championships ?? []), q.gridName])];
+  }
 }
 
 /**

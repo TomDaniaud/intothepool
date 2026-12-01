@@ -6,17 +6,22 @@ import {
   getSwimmer,
   getSwimmerCompetitions,
   getSwimmerRaces,
+  qualificationStatus,
+  qualifyingSwims,
   seasonStart,
+  seasonTimes,
   todayInParis,
 } from "@intothepool/core";
 import { notFound } from "next/navigation";
+import { getQualificationGrids } from "@/lib/qualification-grids";
 import { getDb } from "@/lib/server";
 
 export type SwimmerCompetition = Awaited<ReturnType<typeof getSwimmerCompetitions>>[number];
 
 /**
- * Données communes aux pages d'un nageur (fiche, compétitions, moments) : la base seulement,
- * aucune requête vers la FFN. 404 pour un IUF invalide ou une fiche retirée.
+ * Données communes aux pages d'un nageur (fiche, compétitions, moments) : la base, plus les
+ * grilles de qualification nationales (en cache un jour). 404 pour un IUF invalide ou une fiche
+ * retirée.
  */
 export async function loadSwimmer(iuf: string) {
   if (!/^-?\d+$/.test(iuf)) notFound();
@@ -24,11 +29,12 @@ export async function loadSwimmer(iuf: string) {
   const swimmer = await getSwimmer(db, iuf);
   if (!swimmer) notFound();
   const today = todayInParis();
-  const [competitions, races, history, followers] = await Promise.all([
+  const [competitions, races, history, followers, grids] = await Promise.all([
     getSwimmerCompetitions(db, iuf),
     getSwimmerRaces(db, iuf),
     getStoredHistory(db, iuf),
     countFollowers(db, iuf).catch(() => 0),
+    getQualificationGrids(),
   ]);
   const since = seasonStart(today);
   const isLive = (c: SwimmerCompetition) =>
@@ -38,6 +44,8 @@ export async function loadSwimmer(iuf: string) {
     .filter((c) => c !== live && (c.endDate ?? c.startDate) >= today && c.status !== "frozen")
     .reverse();
   const past = competitions.filter((c) => c !== live && !upcoming.includes(c));
+  // Qualifications aux championnats : temps de la saison face aux grilles nationales
+  const qualifications = qualificationStatus(grids, swimmer, seasonTimes(races, history), since);
   return {
     swimmer,
     followers,
@@ -45,7 +53,8 @@ export async function loadSwimmer(iuf: string) {
     upcoming,
     past,
     since,
-    moments: computeMoments(races, history, since),
+    qualifications,
+    moments: computeMoments(races, history, since, qualifyingSwims(qualifications)),
   };
 }
 

@@ -1,8 +1,14 @@
 import { FfnError } from "../errors";
 import type { HttpClient } from "../http/client";
-import type { ExtranatSwimmer, SwimmerPerformances } from "../models";
+import type {
+  ExtranatSwimmer,
+  QualificationGrid,
+  QualificationGridRef,
+  SwimmerPerformances,
+} from "../models";
 import { EXTRANAT_ORIGIN } from "../sources";
 import { parsePerformances, parseSwimmerSearch } from "./parsers";
+import { parseQualificationGrid, parseQualificationGridList } from "./qualifications";
 
 const BASE = `${EXTRANAT_ORIGIN}/webffn`;
 
@@ -16,6 +22,13 @@ export const extranatUrls = {
   swimmer: (id: string) => `${BASE}/nat_recherche.php?idact=nat&idrch_id=${iuf(id)}`,
   performances: (id: string, poolSize: 25 | 50) =>
     `${BASE}/nat_recherche.php?idact=nat&idrch_id=${iuf(id)}&idopt=prf&idbas=${poolSize}`,
+  /** Grilles de qualification : liste (saison en cours) ou grille d'un championnat */
+  qualificationGrids: (season?: number) =>
+    `${BASE}/nat_perfs.php?idact=nat&go=clt_tps${season ? `&idsai=${season}` : ""}`,
+  qualificationGrid: (season: number, id: string) => {
+    if (!/^\d+$/.test(id)) throw new FfnError("NOT_FOUND", `Grille invalide : "${id}"`);
+    return `${BASE}/nat_perfs.php?idact=nat&go=clt_tps&idsai=${season}&idclt=${id}`;
+  },
 };
 
 export interface ExtranatClient {
@@ -23,6 +36,10 @@ export interface ExtranatClient {
   searchSwimmers(query: string): Promise<ExtranatSwimmer[]>;
   /** Historique complet d'un nageur dans un bassin */
   getPerformances(iuf: string, poolSize: 25 | 50): Promise<SwimmerPerformances>;
+  /** Grilles de qualification nationales publiées (saison en cours par défaut) */
+  getQualificationGrids(season?: number): Promise<QualificationGridRef[]>;
+  /** Temps de qualification d'un championnat pour une saison */
+  getQualificationGrid(season: number, id: string): Promise<QualificationGrid>;
 }
 
 export function createExtranatClient(http: HttpClient): ExtranatClient {
@@ -40,5 +57,12 @@ export function createExtranatClient(http: HttpClient): ExtranatClient {
     },
     getPerformances: (id, poolSize) =>
       get(() => extranatUrls.performances(id, poolSize), parsePerformances),
+    getQualificationGrids: (season) =>
+      get(() => extranatUrls.qualificationGrids(season), parseQualificationGridList),
+    getQualificationGrid: (season, id) =>
+      get(
+        () => extranatUrls.qualificationGrid(season, id),
+        (body, url) => parseQualificationGrid(body, { id, season }, url),
+      ),
   };
 }

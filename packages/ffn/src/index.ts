@@ -3,6 +3,11 @@ export { FfnError, type FfnErrorCode, isFfnError } from "./errors";
 export { createExtranatClient, type ExtranatClient, extranatUrls } from "./extranat/client";
 export { parsePerformances, parseSwimmerSearch } from "./extranat/parsers";
 export {
+  parseQualificationColumn,
+  parseQualificationGrid,
+  parseQualificationGridList,
+} from "./extranat/qualifications";
+export {
   createHttpClient,
   DEFAULT_USER_AGENT,
   type HttpClient,

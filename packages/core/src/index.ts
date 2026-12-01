@@ -48,6 +48,7 @@ export {
   type PersonalRecord,
   personalRecords,
   previousBest,
+  type QualifyingSwim,
   type RaceRecord,
   seasonStart,
 } from "./analysis/moments";
@@ -57,6 +58,14 @@ export {
   type PerformanceInput,
   type ProgressionPoint,
 } from "./analysis/progression";
+export {
+  columnIndex,
+  type EventQualification,
+  qualificationStatus,
+  qualifyingSwims,
+  type SeasonTime,
+  seasonTimes,
+} from "./analysis/qualifications";
 export {
   type ClubMedals,
   type ClubSearchHit,
