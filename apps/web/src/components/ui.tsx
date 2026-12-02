@@ -7,6 +7,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { humanizeCategories } from "@/lib/format";
 import { BackLink } from "./back-link";
+import { ToggleLinks } from "./toggle";
 
 export { BackLink };
 
@@ -148,6 +149,9 @@ export function SegmentedLinks({
 }: {
   options: Array<{ href: string; label: string; active: boolean }>;
 }) {
+  // Deux entrées : une bascule A ⇄ B, avec la double flèche sur la jointure
+  const [a, b, ...rest] = options;
+  if (a && b && rest.length === 0) return <ToggleLinks options={[a, b]} />;
   return (
     <div
       className="grid gap-0.5"
