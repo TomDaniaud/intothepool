@@ -320,7 +320,7 @@ export async function cardImage(c: CardData): Promise<ImageResponse> {
         }}
       >
         {/* biome-ignore lint/performance/noImgElement: rendu d'image côté serveur (next/og) */}
-        <img src={LOGO} width={62} height={64} alt="" />
+        <img src={LOGO} width={67} height={64} alt="" />
         <span style={{ ...condensed, fontSize: 44, textTransform: "uppercase", letterSpacing: 3 }}>
           Intothepool
         </span>
