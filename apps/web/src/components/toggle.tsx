@@ -3,49 +3,31 @@ import type { ReactNode } from "react";
 
 /**
  * Bascule à deux options (A ⇄ B) : deux cases jointives, la case choisie en encre, l'autre
- * en tuile douce, et deux flèches fines et décalées (→ en haut, ← en bas) à cheval sur la jointure.
- * Les flèches laissent passer les touchers vers les cases et s'atténuent quand une option est
- * fermée. Réservée aux choix entre exactement deux options : à trois et plus, sans flèches.
+ * en tuile douce, et une double flèche grise (→ en haut, ← en bas) à cheval sur la jointure.
+ * Elle laisse passer les touchers vers les cases et s'atténue quand une option est fermée.
+ * Réservée aux choix entre exactement deux options : à trois et plus, sans flèche.
  */
 
-/** Flèche → en haut, ← en bas, décalées comme deux voies de circulation */
-function Arrows({ className }: { className: string }) {
+/**
+ * Double flèche centrée sur la jointure, d'un seul gris lisible sur l'encre comme sur la tuile
+ * douce (#7a8999 : environ 4,7:1 sur l'encre, 3:1 sur la tuile)
+ */
+function SwapMark({ dim, size }: { dim: boolean; size: "sm" | "xs" }) {
   return (
     <svg
       aria-hidden="true"
-      viewBox="0 0 40 16"
-      className={`absolute inset-0 size-full ${className}`}
-    >
-      <path d="M4 4h26M10 12h29" stroke="currentColor" strokeWidth="1.75" />
-      <path d="M29 0.5l8 3.5-8 3.5zM11 8.5l-8 3.5 8 3.5z" fill="currentColor" />
-    </svg>
-  );
-}
-
-/**
- * Deux flèches opposées centrées sur la jointure. Chaque moitié prend la couleur du texte de sa
- * case : blanche sur la case choisie (encre), encre sur l'autre.
- */
-function SwapMark({
-  active,
-  dim,
-  size,
-}: {
-  active: 0 | 1 | null;
-  dim: boolean;
-  size: "sm" | "xs";
-}) {
-  const tone = (i: 0 | 1) => (active === i ? "text-on-ink" : "text-ink");
-  return (
-    <span
-      aria-hidden="true"
-      className={`pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 ${
-        size === "sm" ? "h-4 w-10" : "h-[11px] w-7"
+      viewBox="0 0 26 18"
+      fill="currentColor"
+      stroke="currentColor"
+      strokeWidth="2.5"
+      strokeLinejoin="round"
+      className={`pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-text-disabled ${
+        size === "sm" ? "h-[18px] w-[26px]" : "h-[14px] w-5"
       } ${dim ? "opacity-40" : ""}`}
     >
-      <Arrows className={`${tone(0)} [clip-path:inset(0_50%_0_0)]`} />
-      <Arrows className={`${tone(1)} [clip-path:inset(0_0_0_50%)]`} />
-    </span>
+      <path d="M2 5h16M8 13h16" fill="none" />
+      <path d="M18 1.5l5.5 3.5-5.5 3.5zM8 9.5l-5.5 3.5 5.5 3.5z" />
+    </svg>
   );
 }
 
@@ -67,13 +49,11 @@ const tileClass = (active: boolean, side: 0 | 1, size: "sm" | "xs") =>
 
 function Frame({
   label,
-  active,
   dim,
   size = "sm",
   children,
 }: {
   label?: string;
-  active: 0 | 1 | null;
   dim: boolean;
   size?: "sm" | "xs";
   children: ReactNode;
@@ -84,12 +64,10 @@ function Frame({
       className="relative m-0 grid min-w-0 grid-cols-2 gap-0.5 border-0 p-0"
     >
       {children}
-      <SwapMark active={active} dim={dim} size={size} />
+      <SwapMark dim={dim} size={size} />
     </fieldset>
   );
 }
-
-const indexOf = (i: number): 0 | 1 | null => (i === 0 || i === 1 ? i : null);
 
 export interface ToggleOption<T> {
   value: T;
@@ -113,12 +91,7 @@ export function Toggle<T extends string | number>({
   size?: "sm" | "xs";
 }) {
   return (
-    <Frame
-      label={label}
-      active={indexOf(options.findIndex((o) => o.value === value))}
-      dim={options.some((o) => o.disabled)}
-      size={size}
-    >
+    <Frame label={label} dim={options.some((o) => o.disabled)} size={size}>
       {options.map((o, i) => (
         <button
           key={String(o.value)}
@@ -147,7 +120,7 @@ export function ToggleLinks({
   label?: string;
 }) {
   return (
-    <Frame label={label} active={indexOf(options.findIndex((o) => o.active))} dim={false}>
+    <Frame label={label} dim={false}>
       {options.map((o, i) => (
         <Link
           key={o.href}
