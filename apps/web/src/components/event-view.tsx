@@ -3,9 +3,10 @@
 import type { HeatsPage } from "@intothepool/ffn";
 import { matchLaneToResult } from "@intothepool/ffn/pure";
 import Link from "next/link";
-import { type ReactNode, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useLiveTick } from "@/components/auto-refresh";
 import { ResultTime } from "@/components/timeline-row";
+import { Toggle } from "@/components/toggle";
 import { levelStyle, Notice, StatusBadge } from "@/components/ui";
 import { formatTime, statusLabel } from "@/lib/format";
 import type { LiveResult, LiveRoundResults } from "@/lib/live-results";
@@ -25,72 +26,6 @@ const identity = (r: LiveResult) => ({
   birthYear: r.swimmer.birthYear,
   structureName: r.structureName,
 });
-
-function ToggleTile({
-  active,
-  disabled,
-  side,
-  onClick,
-  children,
-}: {
-  active: boolean;
-  disabled?: boolean;
-  /** Côté de la case dans sa paire : le texte s'écarte du rond posé sur la jointure */
-  side: "start" | "end";
-  onClick: () => void;
-  children: string;
-}) {
-  return (
-    <button
-      type="button"
-      aria-pressed={active}
-      disabled={disabled}
-      onClick={onClick}
-      className={`min-h-11 text-[0.8125rem] disabled:opacity-40 ${
-        side === "start" ? "pr-3 pl-0.5" : "pr-0.5 pl-3"
-      } ${
-        active
-          ? "bg-ink font-extrabold text-on-ink"
-          : "bg-tile-soft font-semibold text-text-secondary"
-      }`}
-    >
-      {children}
-    </button>
-  );
-}
-
-/**
- * Deux cases jointives qui basculent de l'une à l'autre : un rond encre à cheval sur la jointure,
- * double flèche blanche, lisible sur la case active comme sur l'inactive. Il laisse passer les
- * touchers vers les cases.
- */
-function TogglePair({ dim, children }: { dim: boolean; children: ReactNode }) {
-  return (
-    <div className="relative grid grid-cols-2 gap-0.5">
-      {children}
-      <span
-        aria-hidden="true"
-        className={`pointer-events-none absolute top-1/2 left-1/2 grid size-5 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-ink text-on-ink ring-2 ring-surface ${
-          dim ? "opacity-40" : ""
-        }`}
-      >
-        <svg
-          width="11"
-          height="11"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="3"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4" />
-        </svg>
-      </span>
-    </div>
-  );
-}
 
 /**
  * Toutes les séries d'une épreuve, avec deux bascules : séries ou classement, temps
@@ -235,41 +170,26 @@ export function EventView({
     <div className="flex flex-col">
       <div className="sticky top-0 z-10 flex flex-col gap-0.5 bg-surface pb-0.5">
         <div className="grid grid-cols-2 gap-0.5">
-          <TogglePair dim={!heats}>
-            <ToggleTile
-              side="start"
-              active={shownView === "heats"}
-              disabled={!heats}
-              onClick={() => setView("heats")}
-            >
-              Séries
-            </ToggleTile>
-            <ToggleTile
-              side="end"
-              active={shownView === "ranking"}
-              onClick={() => setView("ranking")}
-            >
-              Classement
-            </ToggleTile>
-          </TogglePair>
-          <TogglePair dim={!heats || !hasResults}>
-            <ToggleTile
-              side="start"
-              active={shownMode === "entry"}
-              disabled={!heats}
-              onClick={() => setMode("entry")}
-            >
-              Engagement
-            </ToggleTile>
-            <ToggleTile
-              side="end"
-              active={shownMode === "result"}
-              disabled={!hasResults}
-              onClick={() => setMode("result")}
-            >
-              Résultat
-            </ToggleTile>
-          </TogglePair>
+          <Toggle
+            label="Affichage"
+            size="xs"
+            value={shownView}
+            onChange={setView}
+            options={[
+              { value: "heats", label: "Séries", disabled: !heats },
+              { value: "ranking", label: "Classement" },
+            ]}
+          />
+          <Toggle
+            label="Temps"
+            size="xs"
+            value={shownMode}
+            onChange={setMode}
+            options={[
+              { value: "entry", label: "Engagement", disabled: !heats },
+              { value: "result", label: "Résultat", disabled: !hasResults },
+            ]}
+          />
         </div>
         {partial && (
           <div className="flex items-center gap-2 bg-level-int-tint px-4 py-2 text-[0.8125rem] font-semibold">

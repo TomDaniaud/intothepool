@@ -2,6 +2,7 @@
 
 import type { QualificationGrid } from "@intothepool/ffn";
 import { useState } from "react";
+import { Toggle } from "@/components/toggle";
 import { formatTime, raceLabel } from "@/lib/format";
 
 function Choice({
@@ -15,6 +16,10 @@ function Choice({
   onChange: (v: number) => void;
   label: string;
 }) {
+  // Deux options : une bascule A ⇄ B, avec la double flèche sur la jointure
+  const [a, b, ...rest] = options;
+  if (a && b && rest.length === 0)
+    return <Toggle label={label} value={value} onChange={onChange} options={[a, b]} />;
   return (
     <fieldset
       aria-label={label}
