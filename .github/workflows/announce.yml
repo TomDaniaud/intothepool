@@ -1,0 +1,54 @@
+name: Annonce par notification
+
+# À lancer à la main (Actions → Annonce par notification → Run workflow) : envoie un message
+# à tous les appareils abonnés aux notifications. Par défaut, simple aperçu : rien n'est envoyé
+# tant que « send » n'est pas coché. Chaque compte ne reçoit une annonce qu'une fois par « key ».
+# Requiert le secret DATABASE_URL (production), la variable NEXT_PUBLIC_VAPID_PUBLIC_KEY et
+# le secret VAPID_PRIVATE_KEY, comme la synchro.
+on:
+  workflow_dispatch:
+    inputs:
+      title:
+        description: "Titre de la notification"
+        required: true
+      body:
+        description: "Texte de la notification"
+        required: true
+      url:
+        description: "Page ouverte au toucher"
+        required: true
+        default: "https://intothepool.fr/"
+      key:
+        description: "Identifiant de l'annonce (une seule fois par compte)"
+        required: true
+      send:
+        description: "Envoyer pour de bon (sinon : aperçu)"
+        type: boolean
+        default: false
+
+jobs:
+  announce:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Annonce
+        run: >-
+          pnpm --filter @intothepool/core announce
+          --title "$TITLE" --body "$BODY" --url "$URL" --key "$KEY"
+          ${{ inputs.send && '--send' || '' }}
+        env:
+          # Saisies passées par l'environnement : jamais collées dans la commande
+          TITLE: ${{ inputs.title }}
+          BODY: ${{ inputs.body }}
+          URL: ${{ inputs.url }}
+          KEY: ${{ inputs.key }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          NEXT_PUBLIC_VAPID_PUBLIC_KEY: ${{ vars.NEXT_PUBLIC_VAPID_PUBLIC_KEY }}
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
