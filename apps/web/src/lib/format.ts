@@ -100,6 +100,21 @@ const STROKE_LABEL: Record<string, string> = {
 const GENDER_LABEL: Record<string, string> = { F: "Dames", M: "Messieurs", X: "Mixtes" };
 
 /** « 200 Dos », « Relais 4×100 Nage libre Mixtes » (genre ajouté sur demande) */
+const STROKE_SHORT: Record<string, string> = {
+  NL: "NL",
+  DOS: "Dos",
+  BRASSE: "BR",
+  PAP: "PAP",
+  "4N": "4N",
+};
+
+/** Nage abrégée : « NL », « Dos », « BR », « PAP », « 4N » */
+export const strokeShort = (stroke: string) => STROKE_SHORT[stroke] ?? stroke;
+
+/** Épreuve abrégée pour les tableaux : « 50 NL », « 200 BR » */
+export const shortRaceLabel = (race: { distance: number; stroke: string }) =>
+  `${race.distance} ${strokeShort(race.stroke)}`;
+
 export function raceLabel(
   race: { distance: number; stroke: string; isRelay: boolean; gender?: string },
   withGender = false,

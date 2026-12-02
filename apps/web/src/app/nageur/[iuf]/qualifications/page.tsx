@@ -1,27 +1,37 @@
+import { canAccess, getSwimmer, seasonStart, todayInParis } from "@intothepool/core";
 import type { Metadata } from "next";
-import { QualificationSummary } from "@/components/qualification-summary";
-import { PageHeader } from "@/components/ui";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { QualificationGrids } from "@/components/qualification-summary";
+import { Notice, PageHeader } from "@/components/ui";
+import { getViewer } from "@/lib/auth/server";
 import { displayName } from "@/lib/format";
-import { loadSwimmer, season } from "../data";
+import { loadQualifications } from "@/lib/qualifications";
+import { getDb } from "@/lib/server";
+import { season } from "../data";
 
-export const revalidate = 300;
-export function generateStaticParams() {
-  return [];
-}
-// Fiches de nageurs (souvent mineurs) : jamais indexées par les moteurs de recherche
+// Page personnelle (session, lecture Extranat) : jamais mise en cache ni indexée
+export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Qualifications",
   robots: { index: false, follow: false },
 };
 
-/** Qualifications de la saison d'un nageur face aux grilles nationales, championnat par championnat */
+/**
+ * Qualifications de la saison d'un nageur : une grille nage × distance par championnat. Offre
+ * premium : l'écart se mesure aussi au record, d'après l'historique Extranat.
+ */
 export default async function SwimmerQualificationsPage({
   params,
 }: {
   params: Promise<{ iuf: string }>;
 }) {
   const { iuf } = await params;
-  const { swimmer, since, qualifications } = await loadSwimmer(iuf);
+  if (!/^\d+$/.test(iuf)) notFound();
+  const swimmer = await getSwimmer(getDb(), iuf);
+  if (!swimmer) notFound();
+  const { user, viewer } = await getViewer();
   const name = displayName(swimmer.lastName, swimmer.firstName);
 
   return (
@@ -29,13 +39,52 @@ export default async function SwimmerQualificationsPage({
       <PageHeader back={{ href: `/nageur/${iuf}`, label: name }}>
         <h1 className="display-l mt-1 uppercase">Qualifications</h1>
         <p className="text-[0.9375rem] text-on-ink-secondary">
-          {name} · saison {season(since)} : épreuves qualifiées et à moins de 3 secondes des grilles
-          nationales de la FFN
+          {name} · saison {season(seasonStart(todayInParis()))} : chaque épreuve des grilles
+          nationales de la FFN, qualifiée ou avec le temps qui manque
         </p>
       </PageHeader>
-      <div className="pt-0.5">
-        <QualificationSummary list={qualifications} since={since} />
-      </div>
+      {!user ? (
+        <div className="flex flex-col gap-3 px-4 pt-5 text-[0.9375rem] text-text-secondary">
+          Les qualifications sont réservées aux comptes.{" "}
+          <Link
+            className="flex min-h-12 items-center justify-center bg-ink px-4 font-bold text-on-ink"
+            href={`/connexion?suite=/nageur/${iuf}/qualifications`}
+          >
+            Se connecter ou créer un compte
+          </Link>
+        </div>
+      ) : !canAccess("premium", viewer) ? (
+        <div className="pt-5">
+          <Notice>Cette analyse fait partie de l'offre premium.</Notice>
+        </div>
+      ) : (
+        <Suspense
+          fallback={
+            <div className="pt-5">
+              <Notice>Récupération de l'historique sur Extranat… (quelques secondes)</Notice>
+            </div>
+          }
+        >
+          <Grids iuf={iuf} swimmer={swimmer} userId={user.id} />
+        </Suspense>
+      )}
     </main>
+  );
+}
+
+async function Grids({
+  iuf,
+  swimmer,
+  userId,
+}: {
+  iuf: string;
+  swimmer: { gender: string | null; birthYear: number | null };
+  userId: string;
+}) {
+  const { list, since } = await loadQualifications(iuf, swimmer, userId);
+  return (
+    <div className="pt-5">
+      <QualificationGrids list={list} since={since} />
+    </div>
   );
 }

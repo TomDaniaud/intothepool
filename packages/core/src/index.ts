@@ -64,8 +64,10 @@ export {
   type EventQualification,
   qualificationStatus,
   qualifyingSwims,
+  referenceGap,
   type SeasonTime,
   seasonTimes,
+  targetQualification,
 } from "./analysis/qualifications";
 export {
   type ClubMedals,
