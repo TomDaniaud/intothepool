@@ -88,23 +88,25 @@ describe("isPodium", () => {
 });
 
 describe("computeMoments", () => {
-  it("records, finales et podiums de la saison, du plus récent au plus ancien", () => {
+  it("médailles seulement : un record ou une finale sans médaille n'est pas un moment", () => {
     const races = [
       race("2026-06-01", 6500), // saison précédente : base du record
-      race("2026-10-01", 6450), // record
-      race("2026-10-01", 6470, {
+      race("2026-10-01", 6450), // record seul : pas un moment
+      race("2026-10-01", 6440, {
         round: "Finale A",
         rank: 2,
         startsAt: new Date("2026-10-01T16:00:00Z"),
-      }),
-      race("2026-11-10", 6460), // rien
+      }), // médaille, finale et record : étiquettes du moment
+      race("2026-10-02", 6460, { round: "Finale B", rank: 1 }), // finale B : pas une médaille
+      race("2026-11-10", 6460, { rank: 3 }), // médaille en série finale
     ];
     const moments = computeMoments(races, [], seasonStart("2026-11-29"));
     expect(moments.map((m) => [m.race.date, m.kinds])).toEqual([
-      ["2026-10-01", ["podium", "final"]],
-      ["2026-10-01", ["record"]],
+      ["2026-11-10", ["podium"]],
+      ["2026-10-01", ["record", "podium", "final"]],
     ]);
-    expect(moments[1]?.previousBestCs).toBe(6500);
+    expect(moments[1]?.previousBestCs).toBe(6450);
+    expect(moments[0]?.previousBestCs).toBeNull();
   });
 });
 
@@ -141,25 +143,33 @@ describe("personalRecords", () => {
 });
 
 describe("computeMoments, historique Extranat", () => {
-  it("ajoute les records connus seulement d'Extranat, meilleur temps du jour, sans doublon", () => {
+  it("un record connu seulement d'Extranat n'est un moment que s'il qualifie", () => {
     const inBase = race("2026-10-11", 6000);
-    const moments = computeMoments(
-      [inBase],
-      [
-        { ...hist("2026-06-01", 6100), city: "ANNECY" },
-        { ...hist("2026-10-11", 6000), city: "CLUSES" }, // déjà en base
-        { ...hist("2026-11-07", 5990), city: "VILLEFRANCHE-SUR-SAÔNE" },
-        { ...hist("2026-11-07", 5950), city: "VILLEFRANCHE-SUR-SAÔNE" },
-        { ...hist("2026-11-08", 5970), city: "LYON" }, // pas un record
-      ],
-      "2026-09-01",
-    );
-    expect(
-      moments.map((m) => [m.race.date, m.race.resultId, m.race.timeCs, m.previousBestCs]),
-    ).toEqual([
-      ["2026-11-07", null, 5950, 6000],
-      ["2026-10-11", inBase.resultId, 6000, 6100],
+    const history = [
+      { ...hist("2026-06-01", 6100), city: "ANNECY" },
+      { ...hist("2026-10-11", 6000), city: "CLUSES" }, // déjà en base
+      { ...hist("2026-11-07", 5990), city: "VILLEFRANCHE-SUR-SAÔNE" },
+      { ...hist("2026-11-07", 5950), city: "VILLEFRANCHE-SUR-SAÔNE" },
+      { ...hist("2026-11-08", 5970), city: "LYON" }, // pas un record
+    ];
+    expect(computeMoments([inBase], history, "2026-09-01")).toEqual([]);
+
+    const moments = computeMoments([inBase], history, "2026-09-01", [
+      {
+        gridName: "Championnats de France",
+        distance: 100,
+        stroke: "NL",
+        poolSize: "25",
+        timeCs: 5950,
+        date: "2026-11-07",
+        resultId: null,
+        place: "VILLEFRANCHE-SUR-SAÔNE",
+      },
     ]);
+    expect(
+      moments.map((m) => [m.race.date, m.race.resultId, m.race.timeCs, m.kinds, m.previousBestCs]),
+    ).toEqual([["2026-11-07", null, 5950, ["record", "qualification"], 6000]]);
     expect(moments[0]?.race.location).toBe("Villefranche-sur-Saône");
+    expect(moments[0]?.championships).toEqual(["Championnats de France"]);
   });
 });
