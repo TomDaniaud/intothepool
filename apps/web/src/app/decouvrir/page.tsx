@@ -362,15 +362,17 @@ export default function DiscoverPage() {
         lead="Fini les programmes en PDF et les rafraîchissements au bord du bassin. Ouvrez sa fiche : tout est là, dans l'ordre."
       >
         <ul className="flex flex-col gap-3.5">
-          <Point color="bg-level-reg" strong="Ses courses à l'heure près.">
-            Chaque épreuve avec l'heure prévue, la série et le couloir dès qu'ils sont publiés.
+          <Point color="bg-level-reg" strong="Au bord du bassin au bon moment.">
+            Ses épreuves seules, avec l'heure, la série et le couloir : vous savez quand descendre
+            et où regarder, sans éplucher tout le programme.
           </Point>
-          <Point color="bg-signal-live" strong="Le résultat en direct.">
-            Le temps, la place, et l'écart avec son temps d'engagement, souligné en vert quand c'est
-            plus rapide.
+          <Point color="bg-signal-live" strong="Bonne course ou pas, vous le savez tout de suite.">
+            Le temps, la place et l'écart avec son temps d'engagement arrivent quelques minutes
+            après la touche, même si vous étiez à la buvette.
           </Point>
-          <Point color="bg-level-nat" strong="Les finales, avant même qu'elles existent.">
-            Les finales possibles s'affichent dès le matin, et se confirment avec le couloir.
+          <Point color="bg-level-nat" strong="Votre journée s'organise dès le matin.">
+            Ses finales possibles sont prévues d'avance, puis confirmées avec l'heure et le couloir
+            : vous savez s'il faut rester l'après-midi.
           </Point>
         </ul>
       </Section>
@@ -381,7 +383,7 @@ export default function DiscoverPage() {
         kicker="Notifications"
         tone="ink"
         title="Le téléphone vibre au bon moment"
-        lead="À la buvette, au travail ou dans les bouchons : vous savez quand il nage, et comment ça s'est passé."
+        lead="Au travail, sur la route ou dans les gradins : vous savez quand il nage, et comment ça s'est passé."
       >
         <ol className="flex flex-col gap-4">
           {NOTIFS.map((n) => (
