@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { SiteSearch } from "@/components/site-search";
 import { Sparkline } from "@/components/sparkline";
 import { ResultTime, TimelineRow } from "@/components/timeline-row";
 import { LiveStrip, levelStyle, StatusBadge } from "@/components/ui";
 import { DiscoverActions, SharePageButton } from "./actions";
 
 const DESCRIPTION =
-  "Sachez quand votre enfant nage et comment s'est passée sa course : heure, série, couloir, temps et place en direct, notifications et progression de la saison. Gratuit, sans publicité.";
+  "Nageur ou parent, ne ratez plus une seule course FFN : heure, série, couloir, temps et place en direct, notifications et progression de la saison. Gratuit, sans publicité.";
 
 export const metadata: Metadata = {
   title: "Découvrir l'app",
@@ -18,7 +19,7 @@ export const metadata: Metadata = {
     url: "/decouvrir",
     siteName: "Intothepool",
     locale: "fr_FR",
-    title: "Intothepool · Ne ratez plus une seule de ses courses",
+    title: "Intothepool · Ne ratez plus une seule course FFN",
     description: DESCRIPTION,
   },
   twitter: { card: "summary_large_image" },
@@ -323,22 +324,14 @@ export default function DiscoverPage() {
           aria-hidden="true"
         />
         <div className="relative flex flex-col gap-5 px-4 pt-9 pb-8">
-          <p className="eyebrow flex items-center gap-2 text-level-dep">
-            <span className="live-dot scale-75 [--live-dot-color:var(--color-level-dep)]" />
-            Natation · compétitions FFN
-          </p>
           <h1 className="font-display text-[3.25rem] leading-[0.88] font-extrabold uppercase min-[420px]:text-[4rem]">
-            Ne ratez plus <span className="text-level-dep">une seule</span> de ses courses
+            Ne ratez plus <span className="text-level-dep">une seule</span> course FFN
           </h1>
           <p className="text-[1.0625rem] leading-relaxed text-on-ink-secondary">
-            L'heure de passage, la série, le couloir. Puis le temps et la place, quelques minutes
-            après l'arrivée. Intothepool suit votre nageur pendant toute la compétition, et vous
-            prévient au bon moment.
+            Heure, série, couloir, puis le résultat en direct. Et une notification au bon moment.
           </p>
-          <DiscoverActions />
-          <p className="text-[0.8125rem] font-semibold text-on-ink-muted">
-            Gratuit · sans publicité · sans compte pour consulter
-          </p>
+          <SiteSearch />
+          <DiscoverActions withSearch={false} />
         </div>
         <div className="relative px-4">
           <PhoneMock />
@@ -503,7 +496,7 @@ export default function DiscoverPage() {
             </ol>
           </div>
         </div>
-        <DiscoverActions tone="light" />
+        <DiscoverActions tone="light" withSearch={false} />
       </Section>
 
       {/* -------------------------------------------------------------- Confiance */}
@@ -561,7 +554,8 @@ export default function DiscoverPage() {
           Cherchez votre nageur, suivez-le avec un compte gratuit, et laissez le téléphone vous
           prévenir.
         </p>
-        <DiscoverActions />
+        <SiteSearch />
+        <DiscoverActions withSearch={false} />
       </section>
     </main>
   );

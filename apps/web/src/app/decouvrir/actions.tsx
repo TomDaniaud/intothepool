@@ -41,15 +41,22 @@ const Arrow = () => (
 );
 
 /**
- * Les deux actions de la page, en cases jointives : installer l'app (tutoriel du téléphone) et
- * chercher un nageur. Déjà installée, on propose « Mes nageurs » ; sur ordinateur, où il n'y a rien
- * à installer, la recherche passe devant et une ligne explique comment l'avoir sur le téléphone.
+ * Les actions de la page, en cases jointives : installer l'app (tutoriel du téléphone) et, sauf
+ * quand la barre de recherche est déjà là, chercher un nageur. Déjà installée : « Mes nageurs ».
+ * Sur ordinateur, rien à installer : une ligne explique comment l'avoir sur le téléphone.
  */
-export function DiscoverActions({ tone = "dark" }: { tone?: "dark" | "light" }) {
+export function DiscoverActions({
+  tone = "dark",
+  withSearch = true,
+}: {
+  tone?: "dark" | "light";
+  /** Sans le lien « Chercher un nageur » quand la barre de recherche est déjà à côté */
+  withSearch?: boolean;
+}) {
   const where = useWhere();
   const primary = tone === "dark" ? "bg-level-dep text-ink" : "bg-ink text-on-ink";
   const secondary = tone === "dark" ? "bg-ink-raised text-on-ink" : "bg-tile-strong text-ink";
-  const search = (
+  const search = withSearch && (
     <Link href="/#recherche" className={`${base} ${where === "desktop" ? primary : secondary}`}>
       Chercher un nageur
     </Link>
@@ -58,7 +65,7 @@ export function DiscoverActions({ tone = "dark" }: { tone?: "dark" | "light" }) 
   return (
     <div className="flex flex-col gap-2">
       <div
-        className={`grid grid-cols-1 gap-0.5 ${where === "desktop" ? "" : "min-[420px]:grid-cols-2"}`}
+        className={`grid grid-cols-1 gap-0.5 ${where !== "desktop" && withSearch ? "min-[420px]:grid-cols-2" : ""}`}
       >
         {where === "installed" ? (
           <Link href="/mes-nageurs" className={`${base} ${primary}`}>

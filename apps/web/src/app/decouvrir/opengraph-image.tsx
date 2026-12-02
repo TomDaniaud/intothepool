@@ -1,7 +1,7 @@
 import { ImageResponse } from "next/og";
 
 /** Aperçu de la page Découvrir quand le lien est partagé (WhatsApp, messageries, réseaux) */
-export const alt = "Intothepool : ne ratez plus une seule de ses courses";
+export const alt = "Intothepool : ne ratez plus une seule course FFN";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -60,7 +60,7 @@ export default async function Image() {
           >
             <span>NE RATEZ PLUS</span>
             <span style={{ color: "#00bfb3" }}>UNE SEULE</span>
-            <span>DE SES COURSES</span>
+            <span>COURSE FFN</span>
           </div>
           <span style={{ fontSize: 32, color: "#c9d6e5", marginTop: "auto" }}>
             Heure, série, couloir, résultats en direct. Gratuit.
