@@ -1,7 +1,13 @@
 import type { QualificationGrid } from "@intothepool/ffn";
 import { describe, expect, it } from "vitest";
 import { computeMoments } from "../src/analysis/moments";
-import { columnIndex, qualificationStatus, qualifyingSwims } from "../src/analysis/qualifications";
+import {
+  columnIndex,
+  qualificationStatus,
+  qualifyingSwims,
+  referenceGap,
+  targetQualification,
+} from "../src/analysis/qualifications";
 
 const grid: QualificationGrid = {
   id: "91",
@@ -99,5 +105,57 @@ describe("grille d'une saison précédente", () => {
       targetCs: 6800,
       qualified: true,
     });
+  });
+});
+
+describe("épreuve cible", () => {
+  const swimmer = { gender: "M", birthYear: 2011 };
+
+  it("la plus proche des épreuves pas encore validées, au record faute de temps cette saison", () => {
+    const status = qualificationStatus(
+      [grid],
+      swimmer,
+      [
+        // Saison passée seulement : le record sert de référence
+        { distance: 100, stroke: "DOS", poolSize: "50", timeCs: 6850, date: "2025-06-01" },
+        { distance: 50, stroke: "NL", poolSize: "50", timeCs: 2900, date: "2025-10-01" },
+        // Un 25 m ne compte pas pour une grille en 50 m
+        { distance: 50, stroke: "NL", poolSize: "25", timeCs: 2700, date: "2025-10-02" },
+      ],
+      "2025-09-01",
+    );
+    const dos = status.find((s) => s.stroke === "DOS");
+    expect(dos).toMatchObject({ bestCs: null, recordCs: 6850, recordDate: "2025-06-01" });
+    expect(dos && referenceGap(dos)).toEqual({ gapCs: 50, fromRecord: true });
+    expect(targetQualification(status)).toMatchObject({ stroke: "DOS", distance: 100 });
+  });
+
+  it("préfère un temps à gagner à un record déjà sous la grille (à refaire cette saison)", () => {
+    const status = qualificationStatus(
+      [grid],
+      swimmer,
+      [
+        { distance: 100, stroke: "DOS", poolSize: "50", timeCs: 6600, date: "2025-06-01" },
+        { distance: 50, stroke: "NL", poolSize: "50", timeCs: 2850, date: "2025-06-01" },
+      ],
+      "2025-09-01",
+    );
+    expect(targetQualification(status)).toMatchObject({ stroke: "NL" });
+    const onlyRedo = status.filter((s) => s.stroke === "DOS");
+    expect(targetQualification(onlyRedo)).toMatchObject({ stroke: "DOS" });
+  });
+
+  it("la dernière qualification quand tout est validé ; null sans aucun temps", () => {
+    const status = qualificationStatus(
+      [grid],
+      swimmer,
+      [
+        { distance: 100, stroke: "DOS", poolSize: "50", timeCs: 6700, date: "2025-11-01" },
+        { distance: 50, stroke: "NL", poolSize: "50", timeCs: 2700, date: "2025-12-01" },
+      ],
+      "2025-09-01",
+    );
+    expect(targetQualification(status)).toMatchObject({ stroke: "NL", qualified: true });
+    expect(targetQualification(qualificationStatus([grid], swimmer, [], "2025-09-01"))).toBeNull();
   });
 });

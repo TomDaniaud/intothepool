@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { ProgressionPreview } from "@/components/progression-preview";
-import { QualificationTarget, qualifiedCount } from "@/components/qualification-summary";
+import { QualificationPreview } from "@/components/qualification-preview";
 import {
   byImportance,
   CompetitionRows,
@@ -31,9 +31,7 @@ const MOMENTS_PREVIEW = 4;
  */
 export default async function SwimmerPage({ params }: { params: Promise<{ iuf: string }> }) {
   const { iuf } = await params;
-  const { swimmer, followers, live, upcoming, past, since, moments, qualifications } =
-    await loadSwimmer(iuf);
-  const qualified = qualifiedCount(qualifications);
+  const { swimmer, followers, live, upcoming, past, since, moments } = await loadSwimmer(iuf);
   const total = (live ? 1 : 0) + upcoming.length + past.length;
   // IUF négatif = nageur étranger sans historique FFN : pas de progression
   const ffn = !iuf.startsWith("-");
@@ -81,13 +79,8 @@ export default async function SwimmerPage({ params }: { params: Promise<{ iuf: s
       {/* Grilles nationales françaises : pas pour un nageur étranger sans historique FFN */}
       {ffn && (
         <section>
-          <SectionLink
-            href={`/nageur/${iuf}/qualifications`}
-            aside={qualified > 0 ? `${qualified} qualif${qualified > 1 ? "s" : ""}` : undefined}
-          >
-            Qualifications
-          </SectionLink>
-          <QualificationTarget list={qualifications} since={since} />
+          <SectionLink href={`/nageur/${iuf}/qualifications`}>Qualifications</SectionLink>
+          <QualificationPreview iuf={iuf} />
         </section>
       )}
     </main>

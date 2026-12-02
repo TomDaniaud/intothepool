@@ -8,7 +8,8 @@
     ".": "./src/index.ts",
     "./db": "./src/db/index.ts",
     "./notifications": "./src/notifications/types.ts",
-    "./moments": "./src/analysis/moments.ts"
+    "./moments": "./src/analysis/moments.ts",
+    "./qualifications": "./src/analysis/qualifications.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

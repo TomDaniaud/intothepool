@@ -53,7 +53,6 @@ export async function loadSwimmer(iuf: string) {
     upcoming,
     past,
     since,
-    qualifications,
     moments: computeMoments(races, history, since, qualifyingSwims(qualifications)),
   };
 }
