@@ -1,5 +1,5 @@
 /**
- * Records personnels et « moments » d'un nageur : records battus, finales, podiums.
+ * Records personnels et « moments » d'un nageur : médailles et qualifications aux championnats.
  * Fonctions pures : elles ne lisent que des courses (résultats LiveFFN en base) et,
  * quand il est connu, l'historique Extranat.
  */
@@ -136,8 +136,10 @@ export function isPodium(
 }
 
 /**
- * Moments d'une période (une saison) : records battus, finales, podiums, du plus récent au plus
- * ancien. Les records sont jugés sur toutes les courses connues, pas seulement celles de la période.
+ * Moments d'une période (une saison), du plus récent au plus ancien : une médaille (podium) ou
+ * une qualification à un championnat. Un record battu ou une finale n'en crée pas à lui seul,
+ * mais reste une étiquette du moment (« 1er · Finale A · record 25 m »). Les records sont jugés
+ * sur toutes les courses connues, pas seulement celles de la période.
  */
 export function computeMoments(
   races: RaceRecord[],
@@ -164,7 +166,9 @@ export function computeMoments(
     races,
     qualifying.filter((q) => q.date >= since),
   );
-  return moments.sort((a, b) => instant(b.race) - instant(a.race));
+  return moments
+    .filter((m) => m.kinds.includes("podium") || m.kinds.includes("qualification"))
+    .sort((a, b) => instant(b.race) - instant(a.race));
 }
 
 /**
@@ -217,7 +221,8 @@ function addQualifications(moments: Moment[], races: RaceRecord[], qualifying: Q
 
 /**
  * Records battus connus seulement d'Extranat (compétition absente de la base, ou pas encore
- * figée) : le meilleur temps du jour sur chaque épreuve, s'il bat tout ce qui précède.
+ * figée) : le meilleur temps du jour sur chaque épreuve, s'il bat tout ce qui précède. Ils ne
+ * restent des moments que si la course qualifie aussi à un championnat.
  */
 function historyRecords(races: RaceRecord[], history: HistoryTime[], since: string): Moment[] {
   const bestOfDay = new Map<string, HistoryTime>();

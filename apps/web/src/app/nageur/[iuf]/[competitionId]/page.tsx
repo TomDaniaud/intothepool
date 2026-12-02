@@ -77,8 +77,8 @@ export default async function SwimmerCompetitionPage({ params }: { params: Param
     getStoredHistory(db, iuf).catch(() => []),
     getQualificationGrids(),
   ]);
-  // Cartes à partager : records, médailles, finales et qualifications de cette compétition déjà
-  // en base (provisoires pendant la compétition) ; le lien ne s'affiche que pour son propre nageur
+  // Cartes à partager : médailles et qualifications de cette compétition déjà en base (un record
+  // ou une finale seuls n'en ont plus) ; le lien ne s'affiche que pour son propre nageur
   const since = seasonStart(competition.startDate);
   const qualifying = qualifyingSwims(
     qualificationStatus(grids, swimmer, seasonTimes(races, history), since),

@@ -80,6 +80,8 @@ export function qualifyingSwims(status: EventQualification[]): QualifyingSwim[] 
 export interface EventQualification {
   gridId: string;
   gridName: string;
+  /** Saison de la grille (2026 = 2025-2026) : une saison passée s'applique à âge égal */
+  gridSeason: number;
   distance: number;
   stroke: string;
   poolSize: "25" | "50";
@@ -155,6 +157,7 @@ export function qualificationStatus(
       out.push({
         gridId: grid.id,
         gridName: grid.name,
+        gridSeason: grid.season,
         distance: row.distance,
         stroke: row.stroke,
         poolSize: pool,

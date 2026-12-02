@@ -85,22 +85,19 @@ export interface MomentItem {
 }
 
 const PLACE_BG = ["bg-medal-gold", "bg-medal-silver", "bg-medal-bronze"];
-const KIND_ORDER: Record<string, number> = { podium: 0, qualification: 1, final: 2, record: 3 };
-
 /**
- * Podiums d'abord (du meilleur rang), puis qualifications, finales, records ; les plus récents
- * devant
+ * Médailles d'abord (de l'or au bronze), puis qualifications ; à importance égale, les plus
+ * récents devant
  */
 export function byImportance(a: MomentItem, b: MomentItem) {
-  const weight = (m: MomentItem) =>
-    Math.min(...m.kinds.map((k) => KIND_ORDER[k] ?? 9)) * 10 +
-    (m.kinds.includes("podium") ? (m.race.rank ?? 9) : 0);
+  const weight = (m: MomentItem) => (m.kinds.includes("podium") ? (m.race.rank ?? 3) : 4);
   return weight(a) - weight(b) || b.race.date.localeCompare(a.race.date);
 }
 
 /**
- * Moments en cases : records battus, podiums, finales, qualifications aux championnats. Une
- * case de podium prend la couleur de sa médaille, une qualification la teinte nationale. La place est celle du tour LiveFFN : par catégorie quand le tour en a une,
+ * Moments en cases : médailles et qualifications aux championnats, avec la finale et le record
+ * battu en étiquettes. Une case de médaille prend la couleur de son métal, une qualification la
+ * teinte nationale. La place est celle du tour LiveFFN : par catégorie quand le tour en a une,
  * toutes catégories sinon. Pour son propre nageur, chaque moment en base mène à sa carte.
  */
 export function MomentTiles({
@@ -171,8 +168,8 @@ export function MomentTiles({
             key={race.resultId ?? `${race.poolSize}-${race.stroke}-${race.distance}-${race.date}`}
             className="flex odd:[&>*]:pl-4"
           >
-            {/* La carte à partager : son propre nageur ; tout moment est un record, un podium, une
-                finale ou une qualification */}
+            {/* La carte à partager : son propre nageur ; tout moment est une médaille ou une
+                qualification */}
             <OwnCardTile iuf={iuf} resultId={race.resultId} className={className}>
               {content}
             </OwnCardTile>

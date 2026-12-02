@@ -18,6 +18,16 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: "2026-12-02",
+    title: "Médailles et qualifications à l'honneur",
+    changes: [
+      "Les moments de la saison, ce sont désormais les médailles et les qualifications aux championnats.",
+      "Les records restent sur les courbes de Progression, les finales sur la frise de chaque compétition.",
+      "Une nouvelle section Qualifications sur la fiche nageur : les épreuves qualifiées, puis celles où il manque moins de 3 secondes.",
+      "Chaque championnat mène à sa grille, et une page complète réunit toutes les qualifications du nageur.",
+    ],
+  },
+  {
     date: "2026-12-01",
     title: "Prêt pour la grande ouverture",
     changes: [
