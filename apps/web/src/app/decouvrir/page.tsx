@@ -366,9 +366,9 @@ export default function DiscoverPage() {
             Ses épreuves seules, avec l'heure, la série et le couloir : vous savez quand descendre
             et où regarder, sans éplucher tout le programme.
           </Point>
-          <Point color="bg-signal-live" strong="Bonne course ou pas, vous le savez tout de suite.">
-            Le temps, la place et l'écart avec son temps d'engagement arrivent quelques minutes
-            après la touche, même si vous étiez à la buvette.
+          <Point color="bg-signal-live" strong="Bonne course ou pas, ça se voit d'un coup d'œil.">
+            Son temps est souligné en vert s'il bat son temps d'engagement, en rouge sinon. Avec sa
+            place, quelques minutes après l'arrivée.
           </Point>
           <Point color="bg-level-nat" strong="Votre journée s'organise dès le matin.">
             Ses finales possibles sont prévues d'avance, puis confirmées avec l'heure et le couloir
