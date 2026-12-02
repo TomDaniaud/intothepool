@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { isStandalone, openInstallGuide } from "@/components/install-guide";
+import { RowContent, rowClass } from "@/components/settings-list";
 import { SectionTitle } from "@/components/ui";
 import { installPlatform } from "@/lib/install-platform";
 
@@ -75,5 +76,39 @@ export function InstallAppSection() {
         )}
       </div>
     </section>
+  );
+}
+
+/**
+ * Ligne « Installer l'app » d'une liste de réglages : sur téléphone dans le navigateur, elle
+ * rouvre le tutoriel ; une fois l'app installée, elle le dit ; sur ordinateur, rien.
+ */
+export function InstallAppRow() {
+  const [state, setState] = useState<State>("loading");
+  useEffect(() => {
+    if (isStandalone()) {
+      setState("installed");
+      return;
+    }
+    const forced = DEV && new URLSearchParams(location.search).has("tuto");
+    const phone = installPlatform(navigator.userAgent, navigator.maxTouchPoints) !== "other";
+    setState(forced || phone ? "browser" : "hidden");
+  }, []);
+  if (state === "loading" || state === "hidden") return null;
+  if (state === "installed") {
+    return (
+      <div className={rowClass}>
+        <RowContent
+          label="App installée"
+          detail="Sur l'écran d'accueil de cet appareil"
+          chevron={false}
+        />
+      </div>
+    );
+  }
+  return (
+    <button type="button" onClick={openInstallGuide} className={rowClass}>
+      <RowContent label="Installer l'app" detail="Sur l'écran d'accueil, en quelques gestes" />
+    </button>
   );
 }

@@ -19,6 +19,15 @@ export type ChangelogEntry = {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: "2026-12-02",
+    title: "Un compte plus simple",
+    changes: [
+      "La page Compte tient en deux groupes : l'app (qualifications, nouveautés, installation) et les paramètres.",
+      "La suppression du compte se trouve dans Compte et données, à l'abri d'un geste malheureux.",
+      "Un style plus léger : moins de capitales et de gras dans les listes.",
+    ],
+  },
+  {
+    date: "2026-12-02",
     title: "Médailles et qualifications à l'honneur",
     changes: [
       "Les moments de la saison, ce sont désormais les médailles et les qualifications aux championnats.",
