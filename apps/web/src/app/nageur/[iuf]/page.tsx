@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { ProgressionPreview } from "@/components/progression-preview";
-import { QualificationSummary, qualifiedCount } from "@/components/qualification-summary";
+import { QualificationPreview } from "@/components/qualification-preview";
 import {
   byImportance,
   CompetitionRows,
@@ -21,21 +21,17 @@ export function generateStaticParams() {
 // Fiches de nageurs (souvent mineurs) : jamais indexées par les moteurs de recherche
 export const metadata: Metadata = { robots: { index: false, follow: false } };
 
-/** Compétitions passées, moments et épreuves par championnat montrés en aperçu ; le reste est
- * sur la page de la section */
+/** Compétitions passées et moments montrés en aperçu ; le reste est sur la page de la section */
 const PAST_PREVIEW = 3;
 const MOMENTS_PREVIEW = 4;
-const QUALIFICATIONS_PREVIEW = 3;
 
 /**
- * Fiche nageur : quatre sections en aperçu, Compétitions, Moments, Qualifications, Progression.
- * Toucher le titre d'une section ouvre sa page complète.
+ * Fiche nageur : quatre sections en aperçu, Compétitions, Moments, Progression, Qualifications
+ * (l'épreuve cible). Toucher le titre d'une section ouvre sa page complète.
  */
 export default async function SwimmerPage({ params }: { params: Promise<{ iuf: string }> }) {
   const { iuf } = await params;
-  const { swimmer, followers, live, upcoming, past, since, moments, qualifications } =
-    await loadSwimmer(iuf);
-  const qualified = qualifiedCount(qualifications);
+  const { swimmer, followers, live, upcoming, past, since, moments } = await loadSwimmer(iuf);
   const total = (live ? 1 : 0) + upcoming.length + past.length;
   // IUF négatif = nageur étranger sans historique FFN : pas de progression
   const ffn = !iuf.startsWith("-");
@@ -73,27 +69,18 @@ export default async function SwimmerPage({ params }: { params: Promise<{ iuf: s
         </section>
       )}
 
-      {/* Grilles nationales françaises : pas pour un nageur étranger sans historique FFN */}
-      {ffn && (
-        <section>
-          <SectionLink
-            href={`/nageur/${iuf}/qualifications`}
-            aside={qualified > 0 ? `${qualified} qualif${qualified > 1 ? "s" : ""}` : undefined}
-          >
-            Qualifications
-          </SectionLink>
-          <QualificationSummary
-            list={qualifications}
-            since={since}
-            limit={QUALIFICATIONS_PREVIEW}
-          />
-        </section>
-      )}
-
       {ffn && (
         <section>
           <SectionLink href={`/nageur/${iuf}/progression`}>Progression</SectionLink>
           <ProgressionPreview iuf={iuf} />
+        </section>
+      )}
+
+      {/* Grilles nationales françaises : pas pour un nageur étranger sans historique FFN */}
+      {ffn && (
+        <section>
+          <SectionLink href={`/nageur/${iuf}/qualifications`}>Qualifications</SectionLink>
+          <QualificationPreview iuf={iuf} />
         </section>
       )}
     </main>

@@ -19,19 +19,41 @@ export type ChangelogEntry = {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: "2026-12-02",
+    title: "Un compte plus simple",
+    changes: [
+      "La page Compte tient en deux groupes : l'app (qualifications, nouveautés, installation) et les paramètres.",
+      "La suppression du compte se trouve dans Compte et données, à l'abri d'un geste malheureux.",
+      "Un style plus léger : moins de capitales et de gras dans les listes.",
+    ],
+  },
+  {
+    date: "2026-12-02",
     title: "Médailles et qualifications à l'honneur",
     changes: [
       "Les moments de la saison, ce sont désormais les médailles et les qualifications aux championnats.",
       "Les records restent sur les courbes de Progression, les finales sur la frise de chaque compétition.",
-      "Une nouvelle section Qualifications sur la fiche nageur : les épreuves qualifiées, puis celles où il manque moins de 3 secondes.",
-      "Chaque championnat mène à sa grille, et une page complète réunit toutes les qualifications du nageur.",
+      "Nouveau dans l'offre premium : la section Qualifications de la fiche nageur montre l'épreuve cible, la plus proche du temps de qualification.",
+      "Sa page complète montre, pour chaque championnat, une grille nage par distance : qualifié, ou le temps qui manque.",
+      "Pas encore nagé en 50 m cette saison ? L'écart se mesure à son record, d'après l'historique FFN.",
+      "Les grilles de qualification tiennent en un seul tableau, une ligne par épreuve et une colonne par âge.",
     ],
   },
   {
     date: "2026-12-02",
     title: "Un seul geste pour basculer",
     changes: [
-      "Partout où l'app propose deux choix (séries ou classement, engagement ou résultat, dames ou messieurs, compétitions ou nageurs d'un club), une petite double flèche bleue rappelle qu'on passe de l'un à l'autre.",
+      "Partout où l'app propose deux choix (séries ou classement, engagement ou résultat, dames ou messieurs, compétitions ou nageurs d'un club), une double flèche sur la jointure rappelle qu'on passe de l'un à l'autre.",
+    ],
+  },
+  {
+    date: "2026-12-02",
+    title: "Une nouvelle page Découvrir",
+    changes: [
+      "La page Découvrir montre l'app en images : la frise du jour de compétition, les notifications, les cartes à partager et la progression.",
+      "La recherche est directement en haut de la page, avec un bouton pour installer l'app sur l'écran d'accueil.",
+      "Un bouton pour envoyer la page aux familles de votre club.",
+      "Le lien de la page s'affiche avec un bel aperçu quand vous le partagez dans une messagerie.",
+      "Le nom Intothepool, en haut à gauche, ouvre désormais cette page ; l'onglet Accueil mène toujours à la recherche.",
     ],
   },
   {

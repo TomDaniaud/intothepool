@@ -3,32 +3,35 @@ import type { ReactNode } from "react";
 
 /**
  * Bascule à deux options (A ⇄ B) : deux cases jointives, la case choisie en encre, l'autre
- * en tuile douce, et une double flèche bleue dans un rond blanc posée à cheval sur la jointure.
- * Le rond laisse passer les touchers vers les cases et s'atténue quand une option est fermée.
- * Réservée aux choix entre exactement deux options : à trois et plus, des cases sans flèche.
+ * en tuile douce, et un rond encre cerclé de blanc, double flèche blanche, à cheval sur la
+ * jointure. Il laisse passer les touchers vers les cases et s'atténue quand une option est
+ * fermée. Réservée aux choix entre exactement deux options : à trois et plus, sans rond.
  */
 
-/** Rond blanc à double flèche, centré sur la jointure des deux cases */
-function SwapMark({ dim }: { dim: boolean }) {
+/**
+ * Rond encre, liseré blanc et double flèche blanche (dessin « arrows-exchange » de Tabler
+ * Icons, licence MIT), centré sur la jointure : le liseré le détache de la case encre.
+ */
+function SwapMark({ dim, size }: { dim: boolean; size: "sm" | "xs" }) {
   return (
     <span
       aria-hidden="true"
-      className={`pointer-events-none absolute top-1/2 left-1/2 grid size-5 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-surface text-level-reg ring-2 ring-surface ${
-        dim ? "opacity-40" : ""
-      }`}
+      className={`pointer-events-none absolute top-1/2 left-1/2 grid -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-2 border-surface bg-ink text-on-ink ${
+        size === "sm" ? "size-7" : "size-6"
+      } ${dim ? "opacity-40" : ""}`}
     >
       <svg
-        width="11"
-        height="11"
+        aria-hidden="true"
         viewBox="0 0 24 24"
         fill="none"
         stroke="currentColor"
-        strokeWidth="3"
+        strokeWidth="2.25"
         strokeLinecap="round"
         strokeLinejoin="round"
-        aria-hidden="true"
+        className={size === "sm" ? "size-4" : "size-3.5"}
       >
-        <path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4" />
+        <path d="M7 10h14l-4 -4" />
+        <path d="M17 14h-14l4 4" />
       </svg>
     </span>
   );
@@ -38,18 +41,36 @@ function SwapMark({ dim }: { dim: boolean }) {
 const tileClass = (active: boolean, side: 0 | 1, size: "sm" | "xs") =>
   `flex min-h-11 items-center justify-center text-center ${
     size === "sm" ? "text-sm" : "text-[0.8125rem]"
-  } ${side === 0 ? "pr-3.5 pl-1" : "pr-1 pl-3.5"} ${
+  } ${
+    size === "sm"
+      ? side === 0
+        ? "pr-5 pl-1"
+        : "pr-1 pl-5"
+      : side === 0
+        ? "pr-4 pl-0.5"
+        : "pr-0.5 pl-4"
+  } ${
     active ? "bg-ink font-extrabold text-on-ink" : "bg-tile-soft font-semibold text-text-secondary"
   }`;
 
-function Frame({ label, dim, children }: { label?: string; dim: boolean; children: ReactNode }) {
+function Frame({
+  label,
+  dim,
+  size = "sm",
+  children,
+}: {
+  label?: string;
+  dim: boolean;
+  size?: "sm" | "xs";
+  children: ReactNode;
+}) {
   return (
     <fieldset
       aria-label={label}
       className="relative m-0 grid min-w-0 grid-cols-2 gap-0.5 border-0 p-0"
     >
       {children}
-      <SwapMark dim={dim} />
+      <SwapMark dim={dim} size={size} />
     </fieldset>
   );
 }
@@ -76,7 +97,7 @@ export function Toggle<T extends string | number>({
   size?: "sm" | "xs";
 }) {
   return (
-    <Frame label={label} dim={options.some((o) => o.disabled)}>
+    <Frame label={label} dim={options.some((o) => o.disabled)} size={size}>
       {options.map((o, i) => (
         <button
           key={String(o.value)}

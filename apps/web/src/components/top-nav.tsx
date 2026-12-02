@@ -66,9 +66,10 @@ export function TopNav() {
     >
       {/* Historique interne de l'onglet, pour les boutons retour des en-têtes */}
       <BackTracker />
+      {/* Le nom de l'app mène à sa présentation ; l'accueil reste dans l'onglet Accueil */}
       <Link
-        href="/"
-        aria-current={pathname === "/" ? "page" : undefined}
+        href="/decouvrir"
+        aria-current={pathname === "/decouvrir" ? "page" : undefined}
         className="flex items-center px-4 font-display text-lg font-extrabold uppercase tracking-wider"
       >
         Intothepool
