@@ -3,35 +3,41 @@ import type { ReactNode } from "react";
 
 /**
  * Bascule à deux options (A ⇄ B) : deux cases jointives, la case choisie en encre, l'autre
- * en tuile douce, et une double flèche grise (→ en haut, ← en bas) à cheval sur la jointure.
- * Elle laisse passer les touchers vers les cases et s'atténue quand une option est fermée.
- * Réservée aux choix entre exactement deux options : à trois et plus, sans flèche.
+ * en tuile douce, et un rond encre cerclé de blanc, double flèche blanche, à cheval sur la
+ * jointure. Il laisse passer les touchers vers les cases et s'atténue quand une option est
+ * fermée. Réservée aux choix entre exactement deux options : à trois et plus, sans rond.
  */
 
 /**
- * Double flèche centrée sur la jointure, d'un seul gris lisible sur l'encre comme sur la tuile
- * douce (#7a8999 : environ 4,7:1 sur l'encre, 3:1 sur la tuile)
+ * Rond encre, liseré blanc et double flèche blanche (dessin « arrows-exchange » de Tabler
+ * Icons, licence MIT), centré sur la jointure : le liseré le détache de la case encre.
  */
 function SwapMark({ dim, size }: { dim: boolean; size: "sm" | "xs" }) {
   return (
-    <svg
+    <span
       aria-hidden="true"
-      viewBox="0 0 26 18"
-      fill="currentColor"
-      stroke="currentColor"
-      strokeWidth="2.5"
-      strokeLinejoin="round"
-      className={`pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-text-disabled ${
-        size === "sm" ? "h-[18px] w-[26px]" : "h-[14px] w-5"
+      className={`pointer-events-none absolute top-1/2 left-1/2 grid -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-2 border-surface bg-ink text-on-ink ${
+        size === "sm" ? "size-7" : "size-6"
       } ${dim ? "opacity-40" : ""}`}
     >
-      <path d="M2 5h16M8 13h16" fill="none" />
-      <path d="M18 1.5l5.5 3.5-5.5 3.5zM8 9.5l-5.5 3.5 5.5 3.5z" />
-    </svg>
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.25"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className={size === "sm" ? "size-4" : "size-3.5"}
+      >
+        <path d="M7 10h14l-4 -4" />
+        <path d="M17 14h-14l4 4" />
+      </svg>
+    </span>
   );
 }
 
-/** Classes d'une case : le texte s'écarte des flèches posées sur la jointure */
+/** Classes d'une case : le texte s'écarte du rond posé sur la jointure */
 const tileClass = (active: boolean, side: 0 | 1, size: "sm" | "xs") =>
   `flex min-h-11 items-center justify-center text-center ${
     size === "sm" ? "text-sm" : "text-[0.8125rem]"
