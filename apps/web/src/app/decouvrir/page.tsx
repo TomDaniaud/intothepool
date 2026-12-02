@@ -330,7 +330,7 @@ export default function DiscoverPage() {
           <p className="text-[1.0625rem] leading-relaxed text-on-ink-secondary">
             Heure, série, couloir, puis le résultat en direct. Et une notification au bon moment.
           </p>
-          <SiteSearch />
+          <SiteSearch placeholder="Un nageur, une compétition…" />
           <DiscoverActions withSearch={false} />
         </div>
         <div className="relative px-4">
@@ -554,7 +554,7 @@ export default function DiscoverPage() {
           Cherchez votre nageur, suivez-le avec un compte gratuit, et laissez le téléphone vous
           prévenir.
         </p>
-        <SiteSearch />
+        <SiteSearch placeholder="Un nageur, une compétition…" />
         <DiscoverActions withSearch={false} />
       </section>
     </main>
