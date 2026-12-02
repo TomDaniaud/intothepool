@@ -25,6 +25,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       "Les records restent sur les courbes de Progression, les finales sur la frise de chaque compétition.",
       "Une nouvelle section Qualifications sur la fiche nageur : l'épreuve cible, la plus proche du temps de qualification.",
       "Sa page complète montre, pour chaque championnat, une grille nage par distance : qualifié, ou le temps qui manque.",
+      "Les grilles de qualification tiennent en un seul tableau, une ligne par épreuve et une colonne par âge.",
     ],
   },
   {

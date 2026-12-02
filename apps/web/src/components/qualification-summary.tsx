@@ -5,23 +5,12 @@
 import type { EventQualification } from "@intothepool/core";
 import Link from "next/link";
 import { Chevron } from "@/components/ui";
-import { formatIsoDate, formatTime } from "@/lib/format";
+import { formatIsoDate, formatTime, shortRaceLabel as shortRace, strokeShort } from "@/lib/format";
 
 /** Écart sous lequel une épreuve est « à portée » (mise en avant dans la grille) */
 export const NEAR_GAP_CS = 300;
 
 const STROKES = ["NL", "DOS", "BRASSE", "PAP", "4N"] as const;
-const STROKE_SHORT: Record<string, string> = {
-  NL: "NL",
-  DOS: "Dos",
-  BRASSE: "BR",
-  PAP: "PAP",
-  "4N": "4N",
-};
-
-/** « 50 PAP », « 200 BR » */
-export const shortRace = (q: { distance: number; stroke: string }) =>
-  `${q.distance} ${STROKE_SHORT[q.stroke] ?? q.stroke}`;
 
 /** Nombre d'épreuves qualifiées, toutes grilles confondues */
 export function qualifiedCount(list: EventQualification[]) {
@@ -211,7 +200,7 @@ export function QualificationGrids({ list, since }: { list: EventQualification[]
               ))}
               {strokes.map((s) => (
                 <div key={s} className="contents">
-                  <span className="eyebrow flex items-center pl-4">{STROKE_SHORT[s]}</span>
+                  <span className="eyebrow flex items-center pl-4">{strokeShort(s)}</span>
                   {distances.map((d) => (
                     <EventCell key={d} q={find(s, d)} />
                   ))}
