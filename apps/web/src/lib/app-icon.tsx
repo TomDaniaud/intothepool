@@ -13,7 +13,7 @@ const LOGO = `data:image/svg+xml;base64,${readFileSync(join(process.cwd(), "publ
  */
 export function appIcon(size: number, safe = false) {
   // Largeur du logo : le reste est la marge laissée aux lanceurs qui arrondissent l'icône
-  const logo = size * (safe ? 0.52 : 0.6);
+  const logo = size * (safe ? 0.56 : 0.66);
   return new ImageResponse(
     <div
       style={{
