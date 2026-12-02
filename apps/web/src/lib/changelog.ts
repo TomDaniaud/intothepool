@@ -31,7 +31,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: "2026-12-02",
     title: "Un seul geste pour basculer",
     changes: [
-      "Partout où l'app propose deux choix (séries ou classement, engagement ou résultat, dames ou messieurs, compétitions ou nageurs d'un club), une petite double flèche bleue rappelle qu'on passe de l'un à l'autre.",
+      "Partout où l'app propose deux choix (séries ou classement, engagement ou résultat, dames ou messieurs, compétitions ou nageurs d'un club), une double flèche sur la jointure rappelle qu'on passe de l'un à l'autre.",
     ],
   },
   {
