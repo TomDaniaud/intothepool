@@ -47,7 +47,12 @@ function describe(hit: SearchHit): { href: string; title: string; meta: string }
  * Champ de recherche principal, posé dans un en-tête sombre. Les suggestions (nageurs,
  * compétitions, clubs mêlés par pertinence) s'ouvrent par-dessus la page, en liste déroulante.
  */
-export function SiteSearch() {
+export function SiteSearch({
+  placeholder = "Ex. Vernay Léa, Lyon, Dauphins",
+}: {
+  /** Texte indicatif du champ (la page Découvrir en donne un générique) */
+  placeholder?: string;
+} = {}) {
   const router = useRouter();
   const inputId = useId();
   const listId = useId();
@@ -167,7 +172,7 @@ export function SiteSearch() {
           aria-autocomplete="list"
           aria-activedescendant={active >= 0 ? `${listId}-${active}` : undefined}
           autoComplete="off"
-          placeholder="Ex. Vernay Léa, Lyon, Dauphins"
+          placeholder={placeholder}
           value={query}
           onChange={(e) => {
             setQuery(e.target.value);

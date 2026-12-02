@@ -37,6 +37,17 @@ export const CHANGELOG: ChangelogEntry[] = [
     ],
   },
   {
+    date: "2026-12-02",
+    title: "Une nouvelle page Découvrir",
+    changes: [
+      "La page Découvrir montre l'app en images : la frise du jour de compétition, les notifications, les cartes à partager et la progression.",
+      "La recherche est directement en haut de la page, avec un bouton pour installer l'app sur l'écran d'accueil.",
+      "Un bouton pour envoyer la page aux familles de votre club.",
+      "Le lien de la page s'affiche avec un bel aperçu quand vous le partagez dans une messagerie.",
+      "Le nom Intothepool, en haut à gauche, ouvre désormais cette page ; l'onglet Accueil mène toujours à la recherche.",
+    ],
+  },
+  {
     date: "2026-12-01",
     title: "Prêt pour la grande ouverture",
     changes: [
