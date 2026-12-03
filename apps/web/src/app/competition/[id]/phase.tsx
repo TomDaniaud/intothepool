@@ -27,9 +27,14 @@ export function eventPhase(
   return now - event.startsAt.getTime() < 20 * 60 * 1000 ? "live" : "done";
 }
 
-export function PhaseBadge({ phase }: { phase: EventPhase }) {
-  return phase === "live" ? (
-    <StatusBadge tone="live">En cours</StatusBadge>
+/**
+ * « En cours » reste un badge plein (c'est maintenant) ; « Résultats » devient une mention
+ * discrète dans les listes (`quiet`), sinon toutes les lignes d'une journée finie crient en vert.
+ */
+export function PhaseBadge({ phase, quiet = false }: { phase: EventPhase; quiet?: boolean }) {
+  if (phase === "live") return <StatusBadge tone="live">En cours</StatusBadge>;
+  return quiet ? (
+    <span className="shrink-0 text-[0.8125rem] font-medium text-signal-done">Résultats</span>
   ) : (
     <StatusBadge tone="done">Résultats</StatusBadge>
   );

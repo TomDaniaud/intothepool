@@ -150,7 +150,7 @@ export default async function CompetitionPage({ params }: { params: Promise<{ id
         time={e.startsAt ? formatClock(e.startsAt) : "–"}
         title={raceLabel(e, true)}
         subtitle={[e.round, categoryLabel(e.category)].filter(Boolean).join(" · ")}
-        badge={phase ? <PhaseBadge phase={phase} /> : undefined}
+        badge={phase ? <PhaseBadge phase={phase} quiet /> : undefined}
         muted={phase === null}
         // Pas de filet juste avant le séparateur pointillé de la demi-journée
         border={!next || next.day !== here.day || next.half === here.half}
