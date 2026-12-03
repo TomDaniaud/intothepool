@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { openInstallGuide } from "@/components/install-guide";
+import { Skeleton, SkeletonLine } from "@/components/ui";
 
 type State = "loading" | "unsupported" | "ios-install" | "denied" | "off" | "on" | "busy";
 
@@ -84,7 +85,20 @@ export function PushToggle() {
     setState("off");
   };
 
-  if (state === "loading" || state === "unsupported") return null;
+  if (state === "unsupported") return null;
+  // Lecture de l'abonnement de l'appareil : la ligne garde sa place
+  if (state === "loading")
+    return (
+      <section aria-hidden="true" className="flex flex-col gap-2 border-b border-line px-4 py-4">
+        <div className="flex items-center justify-between gap-3">
+          <span className="flex flex-col gap-0.5">
+            <SkeletonLine className="display-xs w-40" />
+            <SkeletonLine className="w-52 text-[0.8125rem]" />
+          </span>
+          <Skeleton className="h-11 w-20 shrink-0" />
+        </div>
+      </section>
+    );
 
   return (
     <section className="flex flex-col gap-2 border-b border-line px-4 py-4">

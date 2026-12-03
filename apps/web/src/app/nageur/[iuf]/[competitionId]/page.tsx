@@ -119,7 +119,7 @@ export default async function SwimmerCompetitionPage({ params }: { params: Param
       <PageHeader
         back={{ href: `/nageur/${iuf}`, label: displayName(swimmer.firstName, swimmer.lastName) }}
         aside={
-          // Page régénérée au plus toutes les 2 min : l'heure de génération est celle de la lecture
+          // Page gardée une minute au plus par le CDN : l'heure de rendu est celle de la lecture
           archived ? "résultats définitifs" : `mis à jour à ${formatClock(now)}`
         }
         tiles={
