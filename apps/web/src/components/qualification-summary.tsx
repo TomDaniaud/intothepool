@@ -38,16 +38,25 @@ export function QualificationEmpty() {
 }
 
 /**
- * Aperçu de la fiche : l'épreuve cible (voir targetQualification), en une case vers la grille du
- * championnat. Sans temps cette saison dans le bassin de la grille, le record sert de référence.
+ * Aperçu de la fiche : l'épreuve cible (voir targetQualification), en une case vers la page
+ * des qualifications du nageur. Sans temps cette saison dans le bassin de la grille, le record sert de référence.
  */
-export function QualificationTarget({ q, since }: { q: EventQualification; since: string }) {
+export function QualificationTarget({
+  q,
+  since,
+  href,
+}: {
+  q: EventQualification;
+  since: string;
+  /** Page ouverte au toucher : les qualifications du nageur */
+  href: string;
+}) {
   const gap = q.qualified ? null : referenceGap(q);
   const shownCs = gap?.fromRecord ? q.recordCs : q.bestCs;
   return (
     <div className="flex flex-col gap-1.5">
       <Link
-        href={`/qualifications/${q.gridId}`}
+        href={href}
         className={`flex items-center justify-between gap-3 px-4 pt-3 pb-3.5 ${
           q.qualified ? "bg-level-nat-tint" : "bg-tile"
         }`}

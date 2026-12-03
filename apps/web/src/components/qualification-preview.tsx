@@ -32,7 +32,13 @@ export function QualificationPreview({ iuf }: { iuf: string }) {
     return <div className="h-28 animate-pulse bg-tile" aria-hidden="true" />;
   }
   if (preview.state === "ok")
-    return <QualificationTarget q={preview.target} since={preview.since} />;
+    return (
+      <QualificationTarget
+        q={preview.target}
+        since={preview.since}
+        href={`/nageur/${iuf}/qualifications`}
+      />
+    );
   if (preview.state === "empty" || preview.state === "none") return <QualificationEmpty />;
 
   const href = `/nageur/${iuf}/qualifications`;

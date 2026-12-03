@@ -19,6 +19,17 @@ export type ChangelogEntry = {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: "2026-12-03",
+    title: "Plus léger à lire",
+    changes: [
+      "Le programme d'une compétition se lit plus facilement : les épreuves en texte normal, les résultats signalés par un simple sigle encadré.",
+      "Les compétitions s'écrivent en minuscules (« Romans-sur-Isère ») dans les listes.",
+      "La page Compte range ses groupes sous des bandeaux, comme les journées de compétition.",
+      "Progression : une bascule pour passer du bassin de 25 m à celui de 50 m.",
+      "Sur la fiche nageur, l'aperçu des qualifications ouvre ses qualifications, et non la grille générale.",
+    ],
+  },
+  {
+    date: "2026-12-03",
     title: "Connexion plus rapide",
     changes: [
       "Le téléphone propose de lui-même l'e-mail et le mot de passe enregistrés pour Intothepool.",
