@@ -136,9 +136,11 @@ export default async function CompetitionPage({ params }: { params: Promise<{ id
       );
     } else if (previous.half !== here.half) {
       rows.push(
-        <div key={`half-${e.id}`} className="flex items-center gap-3 px-4 py-4">
+        <div key={`half-${e.id}`} className="flex items-center gap-3 px-4 py-2">
           <span className="flex-1 border-t-2 border-dashed border-line-strong" />
-          <span className="label-band">{here.half}</span>
+          <span className="text-[0.8125rem] font-semibold tracking-wider text-text-secondary uppercase">
+            {here.half}
+          </span>
           <span className="flex-1 border-t-2 border-dashed border-line-strong" />
         </div>,
       );
