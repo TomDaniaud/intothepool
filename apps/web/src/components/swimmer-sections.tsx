@@ -27,13 +27,9 @@ export function SectionLink({
   aside?: ReactNode;
 }) {
   return (
-    // Bandeau de section du Design System, cliquable vers la page complète
-    <Link
-      href={href}
-      className="flex items-center justify-between gap-3 bg-tile-soft px-4 pt-2.5 pb-2"
-    >
-      <h2 className="label-band">{children}</h2>
-      <span className="flex shrink-0 items-center gap-1 text-[0.8125rem] font-medium text-text-secondary">
+    <Link href={href} className="flex items-center justify-between gap-3 px-4 pt-5 pb-2.5">
+      <h2 className="display-s uppercase">{children}</h2>
+      <span className="flex shrink-0 items-center gap-1 text-[0.8125rem] font-bold text-text-secondary">
         {aside}
         <Chevron className="text-ink" />
       </span>
