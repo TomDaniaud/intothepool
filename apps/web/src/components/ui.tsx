@@ -3,9 +3,16 @@
  * Règle des tuiles : cases jointives (2 px) pour les chiffres d'une même course, les grilles de
  * compétitions, les choix exclusifs et les actions ; lignes simples partout ailleurs.
  */
+
+import { capitalizePlace } from "@intothepool/core/moments";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { humanizeCategories } from "@/lib/format";
+
+/** « ROMANS-SUR-ISÈRE » (écrit en capitales par la FFN) → « Romans-sur-Isère » */
+const placeCase = (text: string) =>
+  text === text.toUpperCase() && /\p{L}/u.test(text) ? capitalizePlace(text) : text;
+
 import { BackLink } from "./back-link";
 import { ToggleLinks } from "./toggle";
 
@@ -278,10 +285,12 @@ export function CompetitionRow({
         {s.short}
       </span>
       <span className="flex min-w-0 flex-col px-3 py-2.5">
-        <span className="display-xs truncate uppercase">{humanizeCategories(title)}</span>
+        <span className="truncate text-[1rem] font-medium">
+          {humanizeCategories(placeCase(title))}
+        </span>
         <span className="truncate text-xs text-text-muted">{humanizeCategories(subtitle)}</span>
       </span>
-      <span className="flex items-center gap-2 pr-3.5 text-[0.8125rem] font-bold">
+      <span className="flex items-center gap-2 pr-3.5 text-[0.8125rem] font-semibold">
         {dates}
         <Chevron />
       </span>

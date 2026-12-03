@@ -56,12 +56,12 @@ export function QualificationTarget({ q, since }: { q: EventQualification; since
           <span className="eyebrow truncate">
             {q.qualified ? "qualifié" : "objectif"} · {q.gridName}
           </span>
-          <span className="display-xs uppercase">
+          <span className="text-[0.9375rem] font-medium">
             {shortRace(q)} · {q.poolSize} m
           </span>
           <span className="flex items-baseline gap-2">
             <span className="display-m">{formatTime(shownCs)}</span>
-            <span className="text-xs font-extrabold">
+            <span className="text-xs font-semibold">
               grille {formatTime(q.targetCs)}
               {gap && gap.gapCs > 0 ? (
                 <span className="text-text-secondary"> · manque {formatTime(gap.gapCs)}</span>
@@ -180,7 +180,7 @@ export function QualificationGrids({ list, since }: { list: EventQualification[]
               className="flex items-center justify-between gap-3 bg-tile px-4 py-3"
             >
               <span className="flex min-w-0 flex-col gap-0.5">
-                <span className="display-xs truncate uppercase">{g.name}</span>
+                <span className="truncate text-[1rem] font-medium">{g.name}</span>
                 <span className="text-xs text-text-muted">
                   Bassin de {g.poolSize} m
                   {count > 0 ? ` · ${count} qualif${count > 1 ? "s" : ""}` : ""}
