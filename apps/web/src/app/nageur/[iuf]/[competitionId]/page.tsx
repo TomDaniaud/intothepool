@@ -48,14 +48,10 @@ import {
 import { getQualificationGrids } from "@/lib/qualification-grids";
 import { getDb, getFfn } from "@/lib/server";
 
-// Engagements en direct : la page est régénérée au plus toutes les 2 minutes (cache CDN)
-export const revalidate = 120;
-
-// Aucune page générée au build : chacune l'est à la première visite, puis servie depuis le cache
-// et régénérée au plus une fois par période de revalidation (protège la base et LiveFFN)
-export function generateStaticParams() {
-  return [];
-}
+// Rendu à chaque demande, sans cache ISR (des dizaines de milliers de fiches, presque jamais
+// relues : chaque écriture ISR était perdue). Le CDN garde la page quelques minutes, voir
+// next.config.ts
+export const dynamic = "force-dynamic";
 export const metadata: Metadata = { robots: { index: false, follow: false } };
 
 type Params = Promise<{ iuf: string; competitionId: string }>;
