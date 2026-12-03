@@ -134,7 +134,7 @@ export function MomentTiles({
                 .filter(Boolean)
                 .join(" · ")}
             </span>
-            <span className="truncate text-[0.9375rem] font-medium">
+            <span className="display-xs truncate uppercase">
               {raceLabel({ ...race, isRelay: false })}
             </span>
             <span className="flex items-baseline gap-2">
@@ -148,7 +148,7 @@ export function MomentTiles({
               )}
             </span>
             {qualified ? (
-              <span className="truncate text-xs font-semibold text-ink">
+              <span className="truncate text-xs font-extrabold text-ink">
                 {championships?.join(" · ")}
               </span>
             ) : null}
