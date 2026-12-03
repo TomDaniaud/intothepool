@@ -18,6 +18,14 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: "2026-12-03",
+    title: "Connexion plus rapide",
+    changes: [
+      "Le téléphone propose de lui-même l'e-mail et le mot de passe enregistrés pour Intothepool.",
+      "Les messages d'erreur de connexion sont lus par les lecteurs d'écran.",
+    ],
+  },
+  {
     date: "2026-12-02",
     title: "Un compte plus simple",
     changes: [

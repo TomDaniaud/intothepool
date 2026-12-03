@@ -123,10 +123,17 @@ export function AuthForm({ next }: { next: string }) {
   };
 
   return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-4">
+    // method et action explicites : les gestionnaires de mots de passe (trousseau iCloud,
+    // Chrome, Android) y reconnaissent un formulaire de connexion
+    <form method="post" action="#" onSubmit={onSubmit} className="flex flex-col gap-4">
       <h1 className="display-l uppercase">{titles[step]}</h1>
       {info && (
-        <p className="bg-surface-sunken px-4 py-3 text-[0.9375rem] text-text-secondary">{info}</p>
+        <p
+          role="status"
+          className="bg-surface-sunken px-4 py-3 text-[0.9375rem] text-text-secondary"
+        >
+          {info}
+        </p>
       )}
 
       {step === "signup" && (
@@ -136,6 +143,7 @@ export function AuthForm({ next }: { next: string }) {
             <input
               className={input}
               required
+              name="given-name"
               value={firstName}
               onChange={(e) => setFirstName(e.target.value)}
               autoComplete="given-name"
@@ -146,6 +154,7 @@ export function AuthForm({ next }: { next: string }) {
             <input
               className={input}
               required
+              name="family-name"
               value={lastName}
               onChange={(e) => setLastName(e.target.value)}
               autoComplete="family-name"
@@ -160,10 +169,16 @@ export function AuthForm({ next }: { next: string }) {
           <input
             className={input}
             type="email"
+            name="email"
+            id="email"
+            inputMode="email"
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            autoComplete="email"
+            // « username » associe l'e-mail au mot de passe enregistré
+            autoComplete="username"
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? "auth-error" : undefined}
           />
         </label>
       )}
@@ -174,6 +189,7 @@ export function AuthForm({ next }: { next: string }) {
           <input
             className={`${input} tracking-widest`}
             inputMode="numeric"
+            name="one-time-code"
             required
             value={code}
             onChange={(e) => setCode(e.target.value)}
@@ -182,22 +198,36 @@ export function AuthForm({ next }: { next: string }) {
         </label>
       )}
 
+      {/* Étape « nouveau mot de passe » : l'e-mail caché permet au gestionnaire d'enregistrer le
+          nouveau mot de passe pour le bon compte */}
+      {step === "reset" && (
+        <input type="email" name="email" value={email} autoComplete="username" readOnly hidden />
+      )}
+
       {(step === "signin" || step === "signup" || step === "reset") && (
         <label className="flex flex-col gap-1 text-sm font-bold text-text-secondary">
           {step === "reset" ? "Nouveau mot de passe" : "Mot de passe"}
           <input
             className={input}
             type="password"
+            name="password"
+            id="password"
             required
             minLength={8}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             autoComplete={step === "signin" ? "current-password" : "new-password"}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? "auth-error" : undefined}
           />
         </label>
       )}
 
-      {error && <p className="text-[0.9375rem] font-semibold text-danger">{error}</p>}
+      {error && (
+        <p id="auth-error" role="alert" className="text-[0.9375rem] font-semibold text-danger">
+          {error}
+        </p>
+      )}
       <button type="submit" className={button} disabled={busy}>
         {busy ? "Un instant…" : titles[step]}
       </button>
