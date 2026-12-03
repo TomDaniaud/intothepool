@@ -9,9 +9,12 @@ import { Chevron } from "@/components/ui";
 
 export function SettingsGroup({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <section className="pt-6">
-      <h2 className="px-4 pb-2 text-[0.8125rem] font-semibold text-text-muted">{label}</h2>
-      <div className="flex flex-col border-y border-line bg-surface">{children}</div>
+    <section>
+      {/* Bandeau de section du Design System (comme les journées de la frise) */}
+      <h2 className="bg-tile-soft px-4 pt-2.5 pb-2">
+        <span className="label-band">{label}</span>
+      </h2>
+      <div className="flex flex-col border-b border-line bg-surface">{children}</div>
     </section>
   );
 }

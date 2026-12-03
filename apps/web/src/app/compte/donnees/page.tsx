@@ -24,11 +24,11 @@ export default async function AccountDataPage() {
       <SettingsGroup label="Confidentialité">
         <SettingsLink href="/confidentialite" label="Mentions légales et confidentialité" />
       </SettingsGroup>
-      <section className="pt-6">
-        <h2 className="px-4 pb-2 text-[0.8125rem] font-semibold text-text-muted">
-          Supprimer le compte
+      <section>
+        <h2 className="bg-tile-soft px-4 pt-2.5 pb-2">
+          <span className="label-band">Supprimer le compte</span>
         </h2>
-        <div className="flex flex-col gap-3 border-y border-line bg-surface px-4 py-4">
+        <div className="flex flex-col gap-3 border-b border-line bg-surface px-4 py-4">
           <p className="text-[0.875rem] text-text-secondary">
             Votre compte, vos nageurs suivis et vos réglages sont effacés aussitôt, sans retour
             possible. Les résultats publics des nageurs ne sont pas concernés.
