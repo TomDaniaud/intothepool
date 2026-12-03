@@ -28,13 +28,15 @@ export function eventPhase(
 }
 
 /**
- * « En cours » reste un badge plein (c'est maintenant) ; « Résultats » devient une mention
- * discrète dans les listes (`quiet`), sinon toutes les lignes d'une journée finie crient en vert.
+ * « En cours » reste un badge plein (c'est maintenant) ; dans les listes (`quiet`), « Résultats »
+ * reste un sigle mais seulement encadré, sinon toutes les lignes d'une journée finie crient en vert.
  */
 export function PhaseBadge({ phase, quiet = false }: { phase: EventPhase; quiet?: boolean }) {
   if (phase === "live") return <StatusBadge tone="live">En cours</StatusBadge>;
   return quiet ? (
-    <span className="shrink-0 text-[0.8125rem] font-medium text-signal-done">Résultats</span>
+    <span className="inline-flex shrink-0 items-center border border-signal-done px-1 py-px text-[0.625rem] font-extrabold uppercase tracking-wider text-signal-done">
+      Résultats
+    </span>
   ) : (
     <StatusBadge tone="done">Résultats</StatusBadge>
   );
