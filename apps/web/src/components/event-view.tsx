@@ -342,7 +342,7 @@ function EventSkeleton() {
             <div
               // biome-ignore lint/suspicious/noArrayIndexKey: lignes vides, toutes pareilles
               key={i}
-              className={`grid grid-cols-[44px_minmax(0,1fr)_auto] ${i % 2 === 0 ? "bg-surface-sunken" : "bg-surface"}`}
+              className="grid grid-cols-[44px_minmax(0,1fr)_auto] bg-surface"
             >
               <Skeleton />
               <span className="flex min-w-0 flex-col justify-center gap-0.5 px-3 py-2">

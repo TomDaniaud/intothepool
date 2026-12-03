@@ -19,6 +19,15 @@ export type ChangelogEntry = {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: "2026-12-03",
+    title: "Des pages qui ne sautent plus",
+    changes: [
+      "Mes nageurs, sur l'accueil, garde sa place pendant le chargement : les compétitions ne descendent plus d'un coup.",
+      "Le bouton Suivre, la progression, les qualifications, les résultats d'une course et les séries s'affichent d'abord en gris, à leur taille.",
+      "Une fiche nageur ou la frise d'une compétition s'esquisse dès le toucher, le temps que les données arrivent.",
+    ],
+  },
+  {
+    date: "2026-12-03",
     title: "Connexion plus rapide",
     changes: [
       "Le téléphone propose de lui-même l'e-mail et le mot de passe enregistrés pour Intothepool.",
