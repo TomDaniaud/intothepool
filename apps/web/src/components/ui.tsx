@@ -109,7 +109,7 @@ export function PageHeader({
         </div>
       )}
       <div className={`flex flex-col gap-1.5 ${tiles ? "" : "pb-5"}`}>{children}</div>
-      {tiles ? <div className="-mx-4 mt-1">{tiles}</div> : null}
+      {tiles ? <div className="-mx-1 mt-1 mb-3 overflow-hidden rounded-md">{tiles}</div> : null}
     </header>
   );
 }
@@ -308,7 +308,7 @@ export function CompetitionRow({
   return (
     <Link
       href={href}
-      className={`grid grid-cols-[56px_minmax(0,1fr)_auto] ${striped ? "bg-surface-sunken" : "bg-surface"}`}
+      className={`grid grid-cols-[56px_minmax(0,1fr)_auto] overflow-hidden rounded-md ${striped ? "bg-surface-sunken" : "bg-surface-sunken"}`}
     >
       <span
         className={`grid place-items-center font-display text-[0.9375rem] font-extrabold uppercase tracking-wide ${s.solid}`}

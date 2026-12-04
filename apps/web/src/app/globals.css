@@ -67,43 +67,43 @@
   --color-kind-club: #a14a12;
   --color-kind-club-tint: #fde8d7;
 
-  --font-display: var(--font-barlow-condensed), "Arial Narrow", system-ui, sans-serif;
-  --font-body: var(--font-barlow), system-ui, -apple-system, sans-serif;
+  --font-display: var(--font-montserrat), system-ui, sans-serif;
+  --font-body: var(--font-inter), system-ui, -apple-system, sans-serif;
 }
 
 /* Styles de texte du Design System (capitales ajoutées là où l'écran le demande) */
 @utility display-xl {
   font-family: var(--font-display);
-  font-size: 3rem;
-  line-height: 0.9;
+  font-size: 2.0625rem;
+  line-height: 1.05;
   font-weight: 800;
 }
 @utility display-l {
   font-family: var(--font-display);
-  font-size: 2.625rem;
-  line-height: 0.92;
+  font-size: 1.8125rem;
+  line-height: 1.05;
   font-weight: 800;
 }
 @utility display-m {
   font-family: var(--font-display);
-  font-size: 2rem;
-  line-height: 1;
+  font-size: 1.375rem;
+  line-height: 1.1;
   font-weight: 800;
 }
 @utility display-s {
   font-family: var(--font-display);
-  font-size: 1.625rem;
-  line-height: 1;
+  font-size: 1.125rem;
+  line-height: 1.15;
   font-weight: 800;
 }
 @utility display-xs {
   font-family: var(--font-display);
-  font-size: 1.3125rem;
-  line-height: 1.05;
+  font-size: 0.9375rem;
+  line-height: 1.2;
   font-weight: 800;
 }
 @utility label-band {
-  font-family: var(--font-display);
+  font-family: var(--font-body);
   font-size: 1.0625rem;
   line-height: 1.2;
   font-weight: 800;
@@ -111,11 +111,11 @@
   text-transform: uppercase;
 }
 @utility label-tab {
-  font-family: var(--font-display);
-  font-size: 0.8125rem;
+  font-family: var(--font-body);
+  font-size: 0.625rem;
   line-height: 1.2;
   font-weight: 700;
-  letter-spacing: 0.06em;
+  letter-spacing: 0;
   text-transform: uppercase;
 }
 @utility eyebrow {
@@ -124,6 +124,24 @@
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
+}
+
+/* Chiffres (temps, écarts) : la police du texte, chiffres à chasse fixe */
+@utility figure-m {
+  font-family: var(--font-body);
+  font-size: 1.375rem;
+  line-height: 1.1;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+@utility figure-s {
+  font-family: var(--font-body);
+  font-size: 1.1875rem;
+  line-height: 1.1;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
 }
 
 /* Panneau qui monte du bas (série) */

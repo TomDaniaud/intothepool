@@ -58,9 +58,9 @@ export function CompetitionRows({
   live?: boolean;
 }) {
   return (
-    <div className="flex flex-col gap-0.5">
+    <div className="flex flex-col gap-1.5 px-3">
       {items.map((c, i) => (
-        <div key={c.id} className="flex flex-col">
+        <div key={c.id} className="flex flex-col overflow-hidden rounded-md">
           <CompetitionRow
             href={`/nageur/${iuf}/${c.id}`}
             level={c.level}
@@ -110,12 +110,12 @@ export function MomentTiles({
   gender: string | null;
 }) {
   return (
-    <ul className="grid grid-cols-2 gap-0.5">
+    <ul className="grid grid-cols-2 gap-1.5 px-3">
       {moments.map(({ race, kinds, previousBestCs, championships }) => {
         const podium = kinds.includes("podium") && race.rank ? race.rank : null;
         const qualified = kinds.includes("qualification") && championships?.length;
         // Médaille : couleur du métal ; qualification : teinte du niveau national
-        const className = `flex min-w-0 flex-1 flex-col gap-1 px-3 pt-3 pb-3.5 ${
+        const className = `flex min-w-0 flex-1 flex-col gap-1 rounded-md px-3 pt-3 pb-3.5 ${
           podium ? `${PLACE_BG[podium - 1]} text-ink` : qualified ? "bg-level-nat-tint" : "bg-tile"
         }`;
         const content = (
@@ -138,7 +138,7 @@ export function MomentTiles({
               {raceLabel({ ...race, isRelay: false })}
             </span>
             <span className="flex items-baseline gap-2">
-              <span className="display-m">{formatTime(race.timeCs)}</span>
+              <span className="figure-m">{formatTime(race.timeCs)}</span>
               {previousBestCs !== null && (
                 <span
                   className={`text-xs font-extrabold ${podium ? "text-ink" : "text-better-text"}`}
@@ -166,7 +166,7 @@ export function MomentTiles({
         return (
           <li
             key={race.resultId ?? `${race.poolSize}-${race.stroke}-${race.distance}-${race.date}`}
-            className="flex odd:[&>*]:pl-4"
+            className="flex"
           >
             {/* La carte à partager : son propre nageur ; tout moment est une médaille ou une
                 qualification */}

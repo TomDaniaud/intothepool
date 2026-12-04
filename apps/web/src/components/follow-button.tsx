@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { useMe } from "@/lib/me";
 
 const tileClass =
-  "flex min-h-12 items-center justify-center gap-1.5 px-2 text-[0.9375rem] disabled:opacity-60";
+  "flex min-h-12 items-center justify-center gap-1.5 rounded-md px-2 text-[0.9375rem] disabled:opacity-60";
 
 const Star = ({ filled }: { filled: boolean }) => (
   <svg

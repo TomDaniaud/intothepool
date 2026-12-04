@@ -70,7 +70,7 @@ export function TopNav() {
       <Link
         href="/decouvrir"
         aria-current={pathname === "/decouvrir" ? "page" : undefined}
-        className="flex items-center px-4 font-display text-lg font-extrabold uppercase tracking-wider"
+        className="flex items-center px-3 font-display text-[0.9375rem] font-extrabold uppercase"
       >
         Intothepool
       </Link>
@@ -82,7 +82,7 @@ export function TopNav() {
               key={t.href}
               href={t.href}
               aria-current={active ? "page" : undefined}
-              className={`label-tab flex min-h-14 w-[76px] flex-col items-center justify-center gap-1 px-1 text-[0.75rem] ${
+              className={`label-tab flex min-h-14 w-[76px] whitespace-nowrap flex-col items-center justify-center gap-1 px-0.5 ${
                 active ? "bg-on-ink font-extrabold text-ink" : "bg-ink-raised text-on-ink-secondary"
               }`}
             >

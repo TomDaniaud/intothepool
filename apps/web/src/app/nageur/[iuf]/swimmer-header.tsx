@@ -29,7 +29,7 @@ export function SwimmerHeader({
     <PageHeader
       back={{ href: "/", label: "Accueil" }}
       tiles={
-        <div className={`grid gap-0.5 ${ffn ? "grid-cols-2" : "grid-cols-1"}`}>
+        <div className={`grid gap-1.5 ${ffn ? "grid-cols-2" : "grid-cols-1"}`}>
           {ffn && <FollowButton iuf={iuf} gender={swimmer.gender} />}
           <ShareButton title={name} />
         </div>

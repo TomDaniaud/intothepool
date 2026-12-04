@@ -41,7 +41,7 @@ export default async function SwimmerPage({ params }: { params: Promise<{ iuf: s
   const ffn = !iuf.startsWith("-");
 
   return (
-    <main>
+    <main className="pb-6">
       <SwimmerHeader iuf={iuf} swimmer={swimmer} followers={followers} />
 
       <section>

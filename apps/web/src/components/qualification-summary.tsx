@@ -57,7 +57,7 @@ export function QualificationTarget({
     <div className="flex flex-col gap-1.5">
       <Link
         href={href}
-        className={`flex items-center justify-between gap-3 px-4 pt-3 pb-3.5 ${
+        className={`mx-3 flex items-center justify-between gap-3 rounded-md px-3.5 pt-3 pb-3.5 ${
           q.qualified ? "bg-level-nat-tint" : "bg-tile"
         }`}
       >
@@ -69,7 +69,7 @@ export function QualificationTarget({
             {shortRace(q)} · {q.poolSize} m
           </span>
           <span className="flex items-baseline gap-2">
-            <span className="display-m">{formatTime(shownCs)}</span>
+            <span className="figure-m">{formatTime(shownCs)}</span>
             <span className="text-xs font-extrabold">
               grille {formatTime(q.targetCs)}
               {gap && gap.gapCs > 0 ? (
