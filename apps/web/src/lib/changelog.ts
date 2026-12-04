@@ -18,6 +18,14 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: "2026-12-04",
+    title: "Connexion avec Google",
+    changes: [
+      "Un bouton « Continuer avec Google » permet de se connecter ou de créer son compte en un geste.",
+      "L'e-mail et le mot de passe restent possibles, comme avant.",
+    ],
+  },
+  {
     date: "2026-12-03",
     title: "Des pages qui ne sautent plus",
     changes: [
