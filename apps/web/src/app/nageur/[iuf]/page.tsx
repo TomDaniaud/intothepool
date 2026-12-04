@@ -8,6 +8,7 @@ import {
   SectionLink,
 } from "@/components/swimmer-sections";
 import { loadSwimmer, season } from "./data";
+import { swimmerMetadata } from "./meta";
 import { SwimmerHeader } from "./swimmer-header";
 
 // Rendu à chaque demande, sans cache ISR (des dizaines de milliers de fiches, presque jamais
@@ -16,7 +17,13 @@ import { SwimmerHeader } from "./swimmer-header";
 export const dynamic = "force-dynamic";
 
 // Fiches de nageurs (souvent mineurs) : jamais indexées par les moteurs de recherche
-export const metadata: Metadata = { robots: { index: false, follow: false } };
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ iuf: string }>;
+}): Promise<Metadata> {
+  return swimmerMetadata((await params).iuf, "fiche");
+}
 
 /** Compétitions passées et moments montrés en aperçu ; le reste est sur la page de la section */
 const PAST_PREVIEW = 3;

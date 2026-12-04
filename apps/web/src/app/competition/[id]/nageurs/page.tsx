@@ -3,6 +3,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { SwimmerFilter } from "@/components/swimmer-filter";
 import { Notice } from "@/components/ui";
+import { humanizeCategories } from "@/lib/format";
+import { competitionMetadata, competitionPlace } from "@/lib/seo-competition";
 import { getDb } from "@/lib/server";
 import { CompetitionHeader } from "../header";
 
@@ -10,7 +12,27 @@ export const revalidate = 300;
 export function generateStaticParams() {
   return [];
 }
-export const metadata: Metadata = { robots: { index: false, follow: false } };
+// La liste nomme des nageurs (souvent mineurs) : jamais indexée, mais le lien a son aperçu
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+  const noindex = { robots: { index: false, follow: false } };
+  const { id } = await params;
+  const competition = /^\d+$/.test(id) ? await getCompetition(getDb(), id) : null;
+  if (!competition) return noindex;
+  const place = competitionPlace(competition) ?? humanizeCategories(competition.name);
+  return {
+    ...competitionMetadata(competition, {
+      title: `Engagés · ${place}`,
+      description: `Nageurs engagés à ${humanizeCategories(competition.name)}, ${place} : retrouvez leurs courses, séries et résultats.`,
+      path: `/competition/${id}/nageurs`,
+      extraKeywords: ["engagés", "liste des nageurs"],
+    }),
+    ...noindex,
+  };
+}
 
 export default async function CompetitionSwimmersPage({
   params,

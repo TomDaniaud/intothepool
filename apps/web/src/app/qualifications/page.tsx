@@ -2,12 +2,30 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Chevron, Notice, PageHeader } from "@/components/ui";
 import { getQualificationGrids } from "@/lib/qualification-grids";
+import { breadcrumbs, keywords, shareMetadata } from "@/lib/seo";
+import { absoluteUrl, JsonLd } from "@/lib/site";
 
 export const revalidate = 86400;
+const DESCRIPTION =
+  "Les temps à réaliser pour se qualifier aux championnats de France de natation, par âge et par épreuve, d'après les grilles de la FFN.";
 export const metadata: Metadata = {
   title: "Grilles de qualification",
-  description:
-    "Les temps à réaliser pour se qualifier aux championnats de France, par âge et par épreuve.",
+  description: DESCRIPTION,
+  alternates: { canonical: "/qualifications" },
+  keywords: keywords(
+    "grilles de qualification natation",
+    "temps qualificatifs FFN",
+    "temps de qualification championnats de France",
+    "championnats de France jeunes",
+    "championnats de France élite",
+  ),
+  ...shareMetadata({
+    title: "Grilles de qualification aux championnats de France",
+    description: DESCRIPTION,
+    path: "/qualifications",
+    image: "/qualifications/apercu",
+    imageAlt: "Grilles de qualification aux championnats de France de natation",
+  }),
 };
 
 /** Liste des grilles de qualification nationales de la saison */
@@ -16,6 +34,23 @@ export default async function QualificationsPage() {
   const season = grids[0]?.season;
   return (
     <main>
+      <JsonLd data={breadcrumbs([{ name: "Grilles de qualification", path: "/qualifications" }])} />
+      {grids.length > 0 && (
+        <JsonLd
+          data={{
+            "@context": "https://schema.org",
+            "@type": "ItemList",
+            name: "Grilles de qualification aux championnats de France",
+            numberOfItems: grids.length,
+            itemListElement: grids.map((g, i) => ({
+              "@type": "ListItem",
+              position: i + 1,
+              name: g.name,
+              url: absoluteUrl(`/qualifications/${g.id}`),
+            })),
+          }}
+        />
+      )}
       <PageHeader back={{ href: "/", label: "Accueil" }}>
         <h1 className="display-l mt-1 uppercase">Grilles de qualification</h1>
         <p className="text-[0.9375rem] text-on-ink-secondary">

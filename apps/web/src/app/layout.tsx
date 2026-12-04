@@ -6,7 +6,8 @@ import { Audience } from "@/components/audience";
 import { InstallGuide } from "@/components/install-guide";
 import { ServiceWorkerRegister } from "@/components/sw-register";
 import { TopNav } from "@/components/top-nav";
-import { SITE_URL } from "@/lib/site";
+import { BASE_KEYWORDS, SITE_DESCRIPTION, SITE_NAME, siteGraph } from "@/lib/seo";
+import { JsonLd, SITE_URL } from "@/lib/site";
 import "./globals.css";
 
 const barlow = Barlow({
@@ -24,9 +25,26 @@ const barlowCondensed = Barlow_Condensed({
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: { default: "Intothepool", template: "%s · Intothepool" },
-  description:
-    "Engagements, séries et résultats de natation, à partir des données publiques de la FFN.",
+  title: {
+    default: "Intothepool · Résultats de natation FFN en direct",
+    template: "%s · Intothepool",
+  },
+  description: SITE_DESCRIPTION,
+  applicationName: SITE_NAME,
+  keywords: BASE_KEYWORDS,
+  category: "sports",
+  creator: SITE_NAME,
+  publisher: SITE_NAME,
+  formatDetection: { telephone: false, address: false, email: false },
+  // Aperçu par défaut des liens ; chaque page publique précise le sien (voir lib/seo.ts)
+  openGraph: {
+    type: "website",
+    siteName: SITE_NAME,
+    locale: "fr_FR",
+    title: "Intothepool · Résultats de natation FFN en direct",
+    description: SITE_DESCRIPTION,
+  },
+  twitter: { card: "summary_large_image" },
   // Installée sur l'écran d'accueil iOS : plein écran, barre d'état sur le fond encre
   appleWebApp: { capable: true, title: "Intothepool", statusBarStyle: "black-translucent" },
 };
@@ -38,6 +56,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang="fr" className={`${barlow.variable} ${barlowCondensed.variable}`}>
       <body className="min-h-dvh bg-tile-soft antialiased">
         {/* Colonne mobile : sur grand écran, l'app reste centrée à la largeur d'un téléphone large */}
+        <JsonLd data={siteGraph()} />
         <ServiceWorkerRegister />
         <div className="mx-auto flex min-h-dvh w-full max-w-xl flex-col bg-surface">
           <TopNav />

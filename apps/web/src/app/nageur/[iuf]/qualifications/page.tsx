@@ -10,13 +10,18 @@ import { displayName } from "@/lib/format";
 import { loadQualifications } from "@/lib/qualifications";
 import { getDb } from "@/lib/server";
 import { season } from "../data";
+import { swimmerMetadata } from "../meta";
 
 // Page personnelle (session, lecture Extranat) : jamais mise en cache ni indexée
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = {
-  title: "Qualifications",
-  robots: { index: false, follow: false },
-};
+// Fiches de nageurs (souvent mineurs) : jamais indexées ; titre et aperçu du lien, voir meta.ts
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ iuf: string }>;
+}): Promise<Metadata> {
+  return swimmerMetadata((await params).iuf, "qualifications");
+}
 
 /**
  * Qualifications de la saison d'un nageur : une grille nage × distance par championnat. Offre

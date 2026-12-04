@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
 import { PageHeader, StatusBadge } from "@/components/ui";
 import { CHANGELOG } from "@/lib/changelog";
+import { keywords } from "@/lib/seo";
 
 export const metadata: Metadata = {
   title: "Nouveautés",
   description:
     "Toutes les mises à jour d'Intothepool, le compagnon de compétition de natation : ce qui change, de la plus récente à la plus ancienne.",
   alternates: { canonical: "/nouveautes" },
+  keywords: keywords("nouveautés Intothepool", "mises à jour"),
 };
 
 const longDate = new Intl.DateTimeFormat("fr-FR", {

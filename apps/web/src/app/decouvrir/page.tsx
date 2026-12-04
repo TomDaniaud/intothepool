@@ -5,6 +5,8 @@ import { SiteSearch } from "@/components/site-search";
 import { Sparkline } from "@/components/sparkline";
 import { ResultTime, TimelineRow } from "@/components/timeline-row";
 import { LiveStrip, levelStyle, StatusBadge } from "@/components/ui";
+import { breadcrumbs, keywords, ORGANIZATION_ID } from "@/lib/seo";
+import { absoluteUrl, JsonLd } from "@/lib/site";
 import { DiscoverActions, SharePageButton } from "./actions";
 
 const DESCRIPTION =
@@ -14,6 +16,14 @@ export const metadata: Metadata = {
   title: "Découvrir l'app",
   description: DESCRIPTION,
   alternates: { canonical: "/decouvrir" },
+  keywords: keywords(
+    "application natation",
+    "app résultats natation",
+    "suivre un nageur",
+    "notifications compétition natation",
+    "heure de passage natation",
+    "parent nageur",
+  ),
   openGraph: {
     type: "website",
     url: "/decouvrir",
@@ -316,6 +326,31 @@ const NOTIFS: { moment: string; title: string; body: string; when: string }[] = 
 export default function DiscoverPage() {
   return (
     <main className="overflow-hidden">
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@type": "WebApplication",
+          name: "Intothepool",
+          url: absoluteUrl("/"),
+          description: DESCRIPTION,
+          applicationCategory: "SportsApplication",
+          operatingSystem: "iOS, Android, Web",
+          inLanguage: "fr-FR",
+          browserRequirements: "Navigateur récent ; installable sur l'écran d'accueil",
+          offers: { "@type": "Offer", price: "0", priceCurrency: "EUR" },
+          featureList: [
+            "Engagements, séries et couloirs des compétitions FFN",
+            "Résultats et classements en direct",
+            "Notifications avant chaque course et à chaque résultat",
+            "Suivi de nageurs et progression de la saison",
+            "Grilles de qualification aux championnats de France",
+            "Cartes de résultat à partager en story",
+          ],
+          screenshot: absoluteUrl("/decouvrir/opengraph-image"),
+          publisher: { "@id": ORGANIZATION_ID },
+        }}
+      />
+      <JsonLd data={breadcrumbs([{ name: "Découvrir l'app", path: "/decouvrir" }])} />
       {/* -------------------------------------------------------------- Promesse */}
       <header className="relative bg-ink text-on-ink">
         {/* Lignes d'eau : les couloirs du bassin en fond, discrets */}

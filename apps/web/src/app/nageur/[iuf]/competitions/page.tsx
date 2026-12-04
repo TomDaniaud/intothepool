@@ -3,16 +3,20 @@ import { CompetitionRows } from "@/components/swimmer-sections";
 import { PageHeader, SectionTitle } from "@/components/ui";
 import { displayName } from "@/lib/format";
 import { loadSwimmer } from "../data";
+import { swimmerMetadata } from "../meta";
 
 // Rendu à chaque demande, sans cache ISR (des dizaines de milliers de fiches, presque jamais
 // relues : chaque écriture ISR était perdue). Le CDN garde la page quelques minutes, voir
 // next.config.ts
 export const dynamic = "force-dynamic";
 // Fiches de nageurs (souvent mineurs) : jamais indexées par les moteurs de recherche
-export const metadata: Metadata = {
-  title: "Compétitions",
-  robots: { index: false, follow: false },
-};
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ iuf: string }>;
+}): Promise<Metadata> {
+  return swimmerMetadata((await params).iuf, "competitions");
+}
 
 /** Toutes les compétitions d'un nageur : en cours, à venir, passées */
 export default async function SwimmerCompetitionsPage({

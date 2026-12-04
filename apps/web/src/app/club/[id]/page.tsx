@@ -2,7 +2,8 @@ import { getClub, listClubCompetitions, listClubSwimmers, todayInParis } from "@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { CompetitionRow, LiveBand, Notice, SectionTitle } from "@/components/ui";
-import { formatShortRange } from "@/lib/format";
+import { formatShortRange, humanizeCategories, titleCase } from "@/lib/format";
+import { clubBreadcrumbs, clubMetadata, clubPath } from "@/lib/seo-club";
 import { getDb } from "@/lib/server";
 import { absoluteUrl, JsonLd } from "@/lib/site";
 import { ClubHeader, clubIdFrom } from "./header";
@@ -23,10 +24,14 @@ export async function generateMetadata({
   if (!club) return {};
   const description = `Compétitions de natation du club ${club.name}${
     club.region ? ` (${club.region})` : ""
-  } : engagements, programmes et résultats.`;
+  } : engagements, programmes et résultats en direct, médailles et nageurs du club.`;
   return {
-    title: club.name,
-    description,
+    ...clubMetadata(club, {
+      title: `${club.name} · club de natation`,
+      description,
+      path: clubPath(club),
+      extraKeywords: ["compétitions du club"],
+    }),
     alternates: { canonical: `/club/${encodeURIComponent(club.id)}` },
     // Les équipes étrangères n'ont qu'une page de passage
     ...(club.kind === "club" ? {} : { robots: { index: false, follow: true } }),
@@ -69,12 +74,50 @@ export default async function ClubPage({ params }: { params: Promise<{ id: strin
         data={{
           "@context": "https://schema.org",
           "@type": "SportsOrganization",
+          "@id": `${absoluteUrl(clubPath(club))}#club`,
           name: club.name,
           sport: "Natation",
-          url: absoluteUrl(`/club/${encodeURIComponent(club.id)}`),
-          ...(club.region ? { areaServed: club.region } : {}),
+          url: absoluteUrl(clubPath(club)),
+          image: absoluteUrl(`${clubPath(club)}/apercu`),
+          ...(club.region
+            ? {
+                areaServed: club.region,
+                address: {
+                  "@type": "PostalAddress",
+                  addressRegion: club.region,
+                  addressCountry: "FR",
+                },
+              }
+            : {}),
+          // Compétitions où le club engage des nageurs (participation, pas organisation)
+          ...(competitions.length
+            ? {
+                event: competitions.slice(0, 20).map((c) => ({
+                  "@type": "SportsEvent",
+                  name: humanizeCategories(c.name),
+                  url: absoluteUrl(`/competition/${c.id}`),
+                  startDate: c.startDate,
+                  endDate: c.endDate ?? c.startDate,
+                  sport: "Natation",
+                  ...(c.location
+                    ? {
+                        location: {
+                          "@type": "Place",
+                          name: titleCase(c.location),
+                          address: {
+                            "@type": "PostalAddress",
+                            addressLocality: titleCase(c.location),
+                            addressCountry: "FR",
+                          },
+                        },
+                      }
+                    : {}),
+                })),
+              }
+            : {}),
         }}
       />
+      <JsonLd data={clubBreadcrumbs(club)} />
       <ClubHeader club={club} view="competitions" swimmers={swimmers.length} />
 
       {live.length > 0 && (

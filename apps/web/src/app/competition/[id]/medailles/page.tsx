@@ -8,8 +8,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Notice, StatusBadge } from "@/components/ui";
-import { titleCase } from "@/lib/format";
+import { formatShortRange, humanizeCategories } from "@/lib/format";
+import {
+  competitionBreadcrumbs,
+  competitionMetadata,
+  competitionPlace,
+} from "@/lib/seo-competition";
 import { getDb } from "@/lib/server";
+import { absoluteUrl, JsonLd } from "@/lib/site";
 import { CompetitionHeader } from "../header";
 
 // Pendant la compétition, le tableau se complète au fil des résultats consultés
@@ -26,10 +32,14 @@ export async function generateMetadata({
   const { id } = await params;
   const competition = /^\d+$/.test(id) ? await getCompetition(getDb(), id) : null;
   if (!competition) return {};
-  const place = competition.location ? titleCase(competition.location) : competition.name;
+  const place = competitionPlace(competition) ?? humanizeCategories(competition.name);
   return {
-    title: `Médailles par club · ${place}`,
-    description: `Tableau des médailles par club : ${competition.name}, ${place}.`,
+    ...competitionMetadata(competition, {
+      title: `Médailles par club · ${place}`,
+      description: `Tableau des médailles par club (or, argent, bronze) : ${humanizeCategories(competition.name)}, ${place}, ${formatShortRange(competition.startDate, competition.endDate).replace(/\.$/, "")}.`,
+      path: `/competition/${id}/medailles`,
+      extraKeywords: ["tableau des médailles", "classement des clubs", "podiums natation"],
+    }),
     alternates: { canonical: `/competition/${id}/medailles` },
   };
 }
@@ -73,6 +83,35 @@ export default async function CompetitionMedalsPage({
 
   return (
     <main>
+      <JsonLd
+        data={competitionBreadcrumbs(competition, {
+          name: "Médailles",
+          path: `/competition/${id}/medailles`,
+        })}
+      />
+      {clubs.length > 0 && (
+        <JsonLd
+          data={{
+            "@context": "https://schema.org",
+            "@type": "ItemList",
+            name: `Médailles par club · ${competitionPlace(competition) ?? humanizeCategories(competition.name)}`,
+            about: { "@id": absoluteUrl(`/competition/${id}#evenement`) },
+            numberOfItems: clubs.length,
+            itemListOrder: "https://schema.org/ItemListOrderDescending",
+            itemListElement: clubs.slice(0, 50).map((c, i) => ({
+              "@type": "ListItem",
+              position: ranks[i],
+              item: {
+                "@type": "SportsOrganization",
+                name: c.name,
+                sport: "Natation",
+                ...(c.id ? { url: absoluteUrl(`/club/${encodeURIComponent(c.id)}`) } : {}),
+              },
+              description: `${c.gold} or, ${c.silver} argent, ${c.bronze} bronze`,
+            })),
+          }}
+        />
+      )}
       <CompetitionHeader competition={competition} view="medailles" swimmers={swimmers.length} />
       {partial && started && (
         <div className="flex items-start gap-3 bg-level-int-tint px-4 py-3">
