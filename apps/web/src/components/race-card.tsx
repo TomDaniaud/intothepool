@@ -11,6 +11,7 @@ import { useLiveTick } from "@/components/auto-refresh";
 import { EventView } from "@/components/event-view";
 import { Sheet } from "@/components/sheet";
 import { ResultTime } from "@/components/timeline-row";
+import { SkeletonLine } from "@/components/ui";
 import { categoryLabel, formatTime, raceLabel, statusLabel } from "@/lib/format";
 import type { LiveResult, LiveRoundResults } from "@/lib/live-results";
 
@@ -114,8 +115,13 @@ export function findMine(round: LiveRoundResults | null, swimmer: SwimmerRef) {
 /** Un tour reste « en direct » 4 h après son départ : ses résultats sont relus chaque minute */
 const LIVE_WINDOW_MS = 4 * 60 * 60 * 1000;
 
+/**
+ * Résultats d'un tour nagé, relus chaque minute tant qu'il est en direct. `loading` : la
+ * première lecture n'a pas encore répondu (place réservée pour le temps).
+ */
 export function useRoundResults(round: RoundData) {
   const [results, setResults] = useState<LiveRoundResults | null>(null);
+  const [settled, setSettled] = useState(false);
   const started = round.startsAt ? Date.parse(round.startsAt) : null;
   const live = round.swum && started !== null && Date.now() - started < LIVE_WINDOW_MS;
   const tick = useLiveTick(live);
@@ -125,16 +131,21 @@ export function useRoundResults(round: RoundData) {
     const controller = new AbortController();
     fetch(`/api/results/${round.eventId}`, { signal: controller.signal })
       .then((res) => (res.ok ? (res.json() as Promise<LiveRoundResults>) : null))
-      .then(setResults)
-      .catch(() => undefined);
+      .then((r) => {
+        setResults(r);
+        setSettled(true);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setSettled(true);
+      });
     return () => controller.abort();
   }, [round.eventId, round.swum, tick]);
-  return results;
+  return { results, loading: round.swum && !settled };
 }
 
 /** Résultat du nageur dans un tour et accès à sa série (les tours suivants ont leur propre ligne) */
 export function RaceCard({ root, swimmer, level, reference }: CardProps) {
-  const results = useRoundResults(root);
+  const { results, loading } = useRoundResults(root);
   const mine = useMemo(() => findMine(results, swimmer), [results, swimmer]);
   const r = mine?.result;
   const rank = r
@@ -149,6 +160,16 @@ export function RaceCard({ root, swimmer, level, reference }: CardProps) {
   const delta = time !== null && ref.timeCs !== null ? time - ref.timeCs : null;
   return (
     <div className="flex flex-col gap-1.5">
+      {/* Squelette du temps et de la ligne d'écart, le temps de lire les résultats */}
+      {loading && !r && (
+        <div className="flex flex-col gap-1">
+          <div className="flex items-end justify-between gap-3">
+            <SkeletonLine className="display-m w-32" />
+            <SkeletonLine className="mb-1 w-20 text-[0.8125rem]" />
+          </div>
+          <SkeletonLine className="w-48 text-xs" />
+        </div>
+      )}
       {r && (
         <div className="flex flex-col gap-1">
           <div className="flex items-end justify-between gap-3">

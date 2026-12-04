@@ -136,10 +136,12 @@ export default async function CompetitionPage({ params }: { params: Promise<{ id
       );
     } else if (previous.half !== here.half) {
       rows.push(
-        <div key={`half-${e.id}`} className="flex items-center gap-3 px-4 py-4">
-          <span className="flex-1 border-t-[6px] border-dashed border-text-disabled" />
-          <span className="label-band">{here.half}</span>
-          <span className="flex-1 border-t-[6px] border-dashed border-text-disabled" />
+        <div key={`half-${e.id}`} className="flex items-center gap-3 px-4 py-2">
+          <span className="flex-1 border-t-2 border-dashed border-line-strong" />
+          <span className="text-[0.8125rem] font-semibold tracking-wider text-text-secondary uppercase">
+            {here.half}
+          </span>
+          <span className="flex-1 border-t-2 border-dashed border-line-strong" />
         </div>,
       );
     }
@@ -150,7 +152,7 @@ export default async function CompetitionPage({ params }: { params: Promise<{ id
         time={e.startsAt ? formatClock(e.startsAt) : "–"}
         title={raceLabel(e, true)}
         subtitle={[e.round, categoryLabel(e.category)].filter(Boolean).join(" · ")}
-        badge={phase ? <PhaseBadge phase={phase} /> : undefined}
+        badge={phase ? <PhaseBadge phase={phase} quiet /> : undefined}
         muted={phase === null}
         // Pas de filet juste avant le séparateur pointillé de la demi-journée
         border={!next || next.day !== here.day || next.half === here.half}

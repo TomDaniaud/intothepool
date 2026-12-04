@@ -7,7 +7,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useLiveTick } from "@/components/auto-refresh";
 import { ResultTime } from "@/components/timeline-row";
 import { Toggle } from "@/components/toggle";
-import { levelStyle, Notice, StatusBadge } from "@/components/ui";
+import { levelStyle, Notice, Skeleton, SkeletonLine, StatusBadge } from "@/components/ui";
 import { formatTime, statusLabel } from "@/lib/format";
 import type { LiveResult, LiveRoundResults } from "@/lib/live-results";
 
@@ -147,7 +147,7 @@ export function EventView({
     document.getElementById(`serie-${myHeat}`)?.scrollIntoView({ block: "start" });
   }, [state, shownView, myHeat]);
 
-  if (state === "loading") return <Notice>Chargement…</Notice>;
+  if (state === "loading") return <EventSkeleton />;
   if (state === "error")
     return <Notice tone="warning">LiveFFN est momentanément indisponible.</Notice>;
   if (!heats && !hasResults)
@@ -323,6 +323,42 @@ function gap(result: LiveResult | null, entryCs: number | null): number | null {
 
 /** Or, argent, bronze sur la case du rang */
 const MEDALS = ["bg-medal-gold", "bg-medal-silver", "bg-medal-bronze"];
+
+/** Squelette de la vue d'épreuve : les deux bascules, puis une série de huit couloirs */
+function EventSkeleton() {
+  return (
+    <div className="flex flex-col" aria-busy="true">
+      <span className="sr-only" role="status">
+        Chargement de l'épreuve…
+      </span>
+      <div className="grid grid-cols-2 gap-0.5 pb-0.5">
+        <Skeleton className="h-11" />
+        <Skeleton className="h-11" />
+      </div>
+      <div className="pt-5">
+        <SkeletonLine className="display-s mx-4 mb-2 w-28" />
+        <div className="flex flex-col gap-0.5">
+          {Array.from({ length: 8 }, (_, i) => (
+            <div
+              // biome-ignore lint/suspicious/noArrayIndexKey: lignes vides, toutes pareilles
+              key={i}
+              className="grid grid-cols-[44px_minmax(0,1fr)_auto] bg-surface"
+            >
+              <Skeleton />
+              <span className="flex min-w-0 flex-col justify-center gap-0.5 px-3 py-2">
+                <SkeletonLine className="w-40 text-[0.9375rem]" />
+                <SkeletonLine className="w-28 text-xs" />
+              </span>
+              <span className="flex flex-col items-end justify-center py-2 pr-4">
+                <SkeletonLine className="display-s w-16" />
+              </span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
 
 function LaneLine({
   tint,

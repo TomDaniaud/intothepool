@@ -38,11 +38,14 @@ export function EventRow({
         onClick={() => setOpen(true)}
         className={`grid w-full grid-cols-[56px_minmax(0,1fr)_auto] items-center gap-x-3 py-3 ${border ? "border-b border-line" : ""} pr-4 pl-1.5 text-left`}
       >
-        <span className={`display-xs text-right ${muted ? "text-text-secondary" : "text-ink"}`}>
+        {/* Style allégé : heure en chiffres condensés (donnée), épreuve en texte normal */}
+        <span
+          className={`text-right font-display text-[1.125rem] font-bold tabular-nums ${muted ? "text-text-secondary" : "text-ink"}`}
+        >
           {time}
         </span>
         <span className="flex min-w-0 flex-col gap-0.5">
-          <span className="display-xs uppercase">{title}</span>
+          <span className="text-[1rem] font-medium leading-snug text-ink">{title}</span>
           <span className="truncate text-[0.8125rem] text-text-muted">{subtitle}</span>
         </span>
         {badge ?? <span />}

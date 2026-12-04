@@ -18,6 +18,34 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: "2026-12-04",
+    title: "Connexion avec Google",
+    changes: [
+      "Un bouton « Continuer avec Google » permet de se connecter ou de créer son compte en un geste.",
+      "L'e-mail et le mot de passe restent possibles, comme avant.",
+    ],
+  },
+  {
+    date: "2026-12-03",
+    title: "Des pages qui ne sautent plus",
+    changes: [
+      "Mes nageurs, sur l'accueil, garde sa place pendant le chargement : les compétitions ne descendent plus d'un coup.",
+      "Le bouton Suivre, la progression, les qualifications, les résultats d'une course et les séries s'affichent d'abord en gris, à leur taille.",
+      "Une fiche nageur ou la frise d'une compétition s'esquisse dès le toucher, le temps que les données arrivent.",
+    ],
+  },
+  {
+    date: "2026-12-03",
+    title: "Plus léger à lire",
+    changes: [
+      "Le programme d'une compétition se lit plus facilement : les épreuves en texte normal, les résultats signalés par un simple sigle encadré.",
+      "Les compétitions s'écrivent en minuscules (« Romans-sur-Isère ») dans les listes.",
+      "La page Compte range ses groupes sous des bandeaux, comme les journées de compétition.",
+      "Progression : une bascule pour passer du bassin de 25 m à celui de 50 m.",
+      "Sur la fiche nageur, l'aperçu des qualifications ouvre ses qualifications, et non la grille générale.",
+    ],
+  },
+  {
     date: "2026-12-03",
     title: "Connexion plus rapide",
     changes: [

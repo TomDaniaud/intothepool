@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
+import { SkeletonLine } from "@/components/ui";
 import { formatShortRange } from "@/lib/format";
 import type { SearchHit } from "@/lib/search";
 
@@ -121,7 +122,9 @@ export function SiteSearch({
         : state === "done" && hits.length === 0
           ? "Rien trouvé. Seuls les nageurs inscrits à une compétition suivie sur LiveFFN sont référencés."
           : null;
-  const expanded = open && (hits.length > 0 || message !== null);
+  // Première réponse attendue : trois lignes de squelette plutôt qu'une liste vide
+  const searching = state === "loading" && hits.length === 0;
+  const expanded = open && (hits.length > 0 || message !== null || searching);
 
   function onKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
     if (e.key === "Escape") {
@@ -196,6 +199,19 @@ export function SiteSearch({
             {message ??
               (state === "done" ? `${hits.length} suggestion${hits.length > 1 ? "s" : ""}` : "")}
           </p>
+          {searching && (
+            <div aria-hidden="true" className="flex flex-col">
+              {["w-44", "w-36", "w-40"].map((w) => (
+                <div key={w} className="flex items-center gap-3 border-b border-line px-4 py-3">
+                  <span className="flex min-w-0 flex-1 flex-col">
+                    <SkeletonLine className={`display-xs ${w}`} />
+                    <SkeletonLine className="mt-0.5 w-28 text-[0.8125rem]" />
+                  </span>
+                  <SkeletonLine className="w-12 text-[0.625rem]" />
+                </div>
+              ))}
+            </div>
+          )}
           {hits.length > 0 && (
             <div id={listId} role="listbox" aria-label="Suggestions" className="flex flex-col">
               {hits.map((hit, i) => {

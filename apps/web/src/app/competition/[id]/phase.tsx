@@ -27,9 +27,16 @@ export function eventPhase(
   return now - event.startsAt.getTime() < 20 * 60 * 1000 ? "live" : "done";
 }
 
-export function PhaseBadge({ phase }: { phase: EventPhase }) {
-  return phase === "live" ? (
-    <StatusBadge tone="live">En cours</StatusBadge>
+/**
+ * « En cours » reste un badge plein (c'est maintenant) ; dans les listes (`quiet`), « Résultats »
+ * reste un sigle mais seulement encadré, sinon toutes les lignes d'une journée finie crient en vert.
+ */
+export function PhaseBadge({ phase, quiet = false }: { phase: EventPhase; quiet?: boolean }) {
+  if (phase === "live") return <StatusBadge tone="live">En cours</StatusBadge>;
+  return quiet ? (
+    <span className="inline-flex shrink-0 items-center border border-signal-done px-1 py-px text-[0.625rem] font-extrabold uppercase tracking-wider text-signal-done">
+      Résultats
+    </span>
   ) : (
     <StatusBadge tone="done">Résultats</StatusBadge>
   );

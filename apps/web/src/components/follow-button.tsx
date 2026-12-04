@@ -45,7 +45,12 @@ export function FollowButton({ iuf, gender }: { iuf: string; gender: string | nu
   }, [iuf, signedIn]);
 
   if (isPending || (signedIn && following === null)) {
-    return <span className={`${tileClass} bg-ink-raised`} aria-hidden="true" />;
+    return (
+      <span
+        className={`${tileClass} animate-pulse bg-ink-raised motion-reduce:animate-none`}
+        aria-hidden="true"
+      />
+    );
   }
   if (!signedIn) {
     return (

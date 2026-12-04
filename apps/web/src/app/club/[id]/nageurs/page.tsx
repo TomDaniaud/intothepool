@@ -6,10 +6,10 @@ import { Notice } from "@/components/ui";
 import { getDb } from "@/lib/server";
 import { ClubHeader, clubIdFrom } from "../header";
 
-export const revalidate = 600;
-export function generateStaticParams() {
-  return [];
-}
+// Rendu à chaque demande, sans cache ISR (des dizaines de milliers de fiches, presque jamais
+// relues : chaque écriture ISR était perdue). Le CDN garde la page quelques minutes, voir
+// next.config.ts
+export const dynamic = "force-dynamic";
 // La liste des nageurs nomme des mineurs : pas d'indexation
 export const metadata: Metadata = { robots: { index: false, follow: false } };
 

@@ -16,7 +16,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Sparkline } from "@/components/sparkline";
-import { Notice, PageHeader, SectionTitle } from "@/components/ui";
+import { ToggleLinks } from "@/components/toggle";
+import { Notice, PageHeader } from "@/components/ui";
 import { getViewer } from "@/lib/auth/server";
 import { displayName, formatIsoDate, formatTime } from "@/lib/format";
 import { getDb, getFfn } from "@/lib/server";
@@ -33,8 +34,16 @@ const STROKES: Record<string, string> = {
   "4N": "4 Nages",
 };
 
-export default async function ProgressionPage({ params }: { params: Promise<{ iuf: string }> }) {
+export default async function ProgressionPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ iuf: string }>;
+  searchParams: Promise<{ bassin?: string }>;
+}) {
   const { iuf } = await params;
+  const requested = (await searchParams).bassin;
+  const pool = requested === "25" || requested === "50" ? requested : null;
   if (!/^\d+$/.test(iuf)) notFound();
   const swimmer = await getSwimmer(getDb(), iuf);
   if (!swimmer) notFound();
@@ -68,14 +77,23 @@ export default async function ProgressionPage({ params }: { params: Promise<{ iu
         <Suspense
           fallback={<Notice>Récupération de l'historique sur Extranat… (quelques secondes)</Notice>}
         >
-          <Progression iuf={iuf} userId={user.id} />
+          <Progression iuf={iuf} userId={user.id} pool={pool} />
         </Suspense>
       )}
     </main>
   );
 }
 
-async function Progression({ iuf, userId }: { iuf: string; userId: string }) {
+async function Progression({
+  iuf,
+  userId,
+  pool: requested,
+}: {
+  iuf: string;
+  userId: string;
+  /** Bassin choisi dans l'adresse (?bassin=25|50) ; sinon celui le plus nagé récemment */
+  pool: "25" | "50" | null;
+}) {
   // Chaque consultation peut déclencher 2 requêtes Extranat : limite par compte
   const limit = await consumeRateLimit(getDb(), `user:${userId}`, [
     { name: "history-min", limit: 10, windowSeconds: 60 },
@@ -110,27 +128,34 @@ async function Progression({ iuf, userId }: { iuf: string; userId: string }) {
     );
   if (events.length === 0) return <Notice>Aucune performance individuelle enregistrée.</Notice>;
 
+  // Bassin montré : celui demandé, sinon celui de la course la plus récente
+  const latest = [...events].sort((a, b) => b.lastDate.localeCompare(a.lastDate))[0];
+  const pool = requested ?? latest?.poolSize ?? "25";
+  const list = events.filter((e) => e.poolSize === pool);
+  const href = (p: "25" | "50") => `/nageur/${iuf}/progression?bassin=${p}`;
+
   return (
     <div className="flex flex-col">
-      {(["25", "50"] as const).map((pool) => {
-        const list = events.filter((e) => e.poolSize === pool);
-        if (list.length === 0) return null;
-        return (
-          <section key={pool}>
-            <SectionTitle>Bassin de {pool} m</SectionTitle>
-            <ul className="flex flex-col">
-              {list.map((e) => (
-                <EventCard
-                  key={`${e.stroke}-${e.distance}`}
-                  event={e}
-                  record={recordOf(e)}
-                  iuf={iuf}
-                />
-              ))}
-            </ul>
-          </section>
-        );
-      })}
+      <div className="pt-0.5">
+        <ToggleLinks
+          label="Bassin"
+          options={[
+            { href: href("25"), label: "25 m", active: pool === "25" },
+            { href: href("50"), label: "50 m", active: pool === "50" },
+          ]}
+        />
+      </div>
+      {list.length === 0 ? (
+        <p className="px-4 pt-5 text-[0.9375rem] text-text-muted">
+          Aucune course en bassin de {pool} m dans l'historique FFN.
+        </p>
+      ) : (
+        <ul className="flex flex-col">
+          {list.map((e) => (
+            <EventCard key={`${e.stroke}-${e.distance}`} event={e} record={recordOf(e)} iuf={iuf} />
+          ))}
+        </ul>
+      )}
       <p className="px-4 pt-4 text-xs text-text-muted">
         Historique FFN (Extranat) mis à jour le {history.syncedAt.toLocaleDateString("fr-FR")} ·{" "}
         {history.performances.length} performances individuelles.

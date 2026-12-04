@@ -4,6 +4,7 @@ import type { EventQualification } from "@intothepool/core/qualifications";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { QualificationEmpty, QualificationTarget } from "@/components/qualification-summary";
+import { Skeleton } from "@/components/ui";
 
 type Preview =
   | { state: "loading" | "anonymous" | "locked" | "empty" | "none" }
@@ -28,15 +29,31 @@ export function QualificationPreview({ iuf }: { iuf: string }) {
     return () => controller.abort();
   }, [iuf]);
 
+  const href = `/nageur/${iuf}/qualifications`;
+  // Squelette : la case d'invitation (cas le plus courant), invisible, donne la hauteur
   if (preview.state === "loading") {
-    return <div className="h-28 animate-pulse bg-tile" aria-hidden="true" />;
+    return (
+      <Skeleton>
+        <span className="invisible block">
+          <LockedCard href={href} anonymous />
+        </span>
+      </Skeleton>
+    );
   }
   if (preview.state === "ok")
-    return <QualificationTarget q={preview.target} since={preview.since} />;
+    return (
+      <QualificationTarget
+        q={preview.target}
+        since={preview.since}
+        href={`/nageur/${iuf}/qualifications`}
+      />
+    );
   if (preview.state === "empty" || preview.state === "none") return <QualificationEmpty />;
+  return <LockedCard href={href} anonymous={preview.state === "anonymous"} />;
+}
 
-  const href = `/nageur/${iuf}/qualifications`;
-  const anonymous = preview.state === "anonymous";
+/** Sans accès : une case d'exemple grisée et l'invitation à créer un compte ou à s'abonner */
+function LockedCard({ href, anonymous }: { href: string; anonymous: boolean }) {
   return (
     <Link
       href={anonymous ? `/connexion?suite=${encodeURIComponent(href)}` : href}

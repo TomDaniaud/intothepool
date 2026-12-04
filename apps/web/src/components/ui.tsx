@@ -3,9 +3,16 @@
  * Règle des tuiles : cases jointives (2 px) pour les chiffres d'une même course, les grilles de
  * compétitions, les choix exclusifs et les actions ; lignes simples partout ailleurs.
  */
+
+import { capitalizePlace } from "@intothepool/core/moments";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { humanizeCategories } from "@/lib/format";
+
+/** « ROMANS-SUR-ISÈRE » (écrit en capitales par la FFN) → « Romans-sur-Isère » */
+const placeCase = (text: string) =>
+  text === text.toUpperCase() && /\p{L}/u.test(text) ? capitalizePlace(text) : text;
+
 import { BackLink } from "./back-link";
 import { ToggleLinks } from "./toggle";
 
@@ -202,6 +209,38 @@ export function LiveStrip({ children }: { children: ReactNode }) {
   );
 }
 
+/**
+ * Case grisée qui pulse pendant un chargement, à la taille de ce qui va s'afficher (la page ne
+ * saute pas à l'arrivée des données). Avec un texte insécable et un style de texte, elle prend
+ * exactement la hauteur d'une ligne de ce style. Sans pulsation si l'animation est réduite.
+ */
+export function Skeleton({
+  className = "",
+  dark = false,
+  children,
+}: {
+  className?: string;
+  /** Sur un en-tête sombre */
+  dark?: boolean;
+  children?: ReactNode;
+}) {
+  return (
+    <span
+      aria-hidden="true"
+      className={`block animate-pulse select-none text-transparent motion-reduce:animate-none ${dark ? "bg-ink-raised" : "bg-tile"} ${className}`}
+    >
+      {children}
+    </span>
+  );
+}
+
+/** Ligne de squelette d'un style de texte donné (« display-xs », « text-xs »…) */
+export const SkeletonLine = ({ className, dark }: { className: string; dark?: boolean }) => (
+  <Skeleton className={className} dark={dark}>
+    {"\u00a0"}
+  </Skeleton>
+);
+
 export function SectionTitle({ children, aside }: { children: ReactNode; aside?: ReactNode }) {
   return (
     <div className="flex items-baseline justify-between gap-3 px-4 pt-5 pb-2.5">
@@ -278,10 +317,12 @@ export function CompetitionRow({
         {s.short}
       </span>
       <span className="flex min-w-0 flex-col px-3 py-2.5">
-        <span className="display-xs truncate uppercase">{humanizeCategories(title)}</span>
+        <span className="truncate text-[1rem] font-medium">
+          {humanizeCategories(placeCase(title))}
+        </span>
         <span className="truncate text-xs text-text-muted">{humanizeCategories(subtitle)}</span>
       </span>
-      <span className="flex items-center gap-2 pr-3.5 text-[0.8125rem] font-bold">
+      <span className="flex items-center gap-2 pr-3.5 text-[0.8125rem] font-semibold">
         {dates}
         <Chevron />
       </span>
