@@ -134,9 +134,7 @@ export function MomentTiles({
                 .filter(Boolean)
                 .join(" · ")}
             </span>
-            <span className="display-xs truncate uppercase">
-              {raceLabel({ ...race, isRelay: false })}
-            </span>
+            <span className="display-xs truncate">{raceLabel({ ...race, isRelay: false })}</span>
             <span className="flex items-baseline gap-2">
               <span className="figure-m">{formatTime(race.timeCs)}</span>
               {previousBestCs !== null && (
