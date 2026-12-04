@@ -11,6 +11,7 @@ import {
   isResultId,
   loadCard,
 } from "@/lib/result-card";
+import { shareMetadata } from "@/lib/seo";
 
 // Régénérée au plus toutes les 5 min : la place reste provisoire tant que la compétition
 // n'est pas archivée (résultats enregistrés au fil des lectures)
@@ -26,14 +27,20 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const card = isResultId(resultId) ? await loadCard(resultId) : null;
   if (!card) return { robots: { index: false, follow: false } };
   const title = `${displayName(card.swimmer.lastName, capitalize(card.swimmer.firstName))} · ${raceLabel({ ...card.race, isRelay: false })}`;
-  const image = { url: `/carte/${resultId}/image`, width: CARD_WIDTH, height: CARD_HEIGHT };
   return {
     title,
     description: cardSummary(card),
-    // Fiche d'un nageur, souvent mineur : jamais indexée, mais l'aperçu du lien est permis
+    // Fiche d'un nageur, souvent mineur : jamais indexée, mais l'aperçu du lien est permis.
+    // L'aperçu est l'image paysage ; la story (9:16) est celle qu'on partage et enregistre.
     robots: { index: false, follow: false },
-    openGraph: { title, description: cardSummary(card), images: [image] },
-    twitter: { card: "summary_large_image", images: [image.url] },
+    ...shareMetadata({
+      title,
+      description: cardSummary(card),
+      path: `/carte/${resultId}`,
+      image: `/carte/${resultId}/apercu`,
+      imageAlt: cardSummary(card),
+      type: "article",
+    }),
   };
 }
 

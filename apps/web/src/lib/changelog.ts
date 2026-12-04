@@ -19,6 +19,15 @@ export type ChangelogEntry = {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: "2026-12-04",
+    title: "De beaux aperçus quand vous partagez un lien",
+    changes: [
+      "Un lien de compétition, de club, de nageur ou de grille de qualification s'affiche avec sa propre image dans WhatsApp, Messages et sur les réseaux.",
+      "Une carte de résultat partagée en lien montre le temps, la place, le record ou la qualification ; l'image à mettre en story reste au format vertical.",
+      "Les compétitions et les clubs sont mieux décrits aux moteurs de recherche.",
+    ],
+  },
+  {
+    date: "2026-12-04",
     title: "Connexion avec Google",
     changes: [
       "Un bouton « Continuer avec Google » permet de se connecter ou de créer son compte en un geste.",

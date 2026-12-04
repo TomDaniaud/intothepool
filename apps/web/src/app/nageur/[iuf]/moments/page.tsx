@@ -4,13 +4,20 @@ import { byImportance } from "@/components/swimmer-sections";
 import { Notice, PageHeader } from "@/components/ui";
 import { displayName } from "@/lib/format";
 import { loadSwimmer, season } from "../data";
+import { swimmerMetadata } from "../meta";
 
 // Rendu à chaque demande, sans cache ISR (des dizaines de milliers de fiches, presque jamais
 // relues : chaque écriture ISR était perdue). Le CDN garde la page quelques minutes, voir
 // next.config.ts
 export const dynamic = "force-dynamic";
 // Fiches de nageurs (souvent mineurs) : jamais indexées par les moteurs de recherche
-export const metadata: Metadata = { title: "Moments", robots: { index: false, follow: false } };
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ iuf: string }>;
+}): Promise<Metadata> {
+  return swimmerMetadata((await params).iuf, "moments");
+}
 
 /** Tous les moments de la saison d'un nageur, filtrables */
 export default async function SwimmerMomentsPage({ params }: { params: Promise<{ iuf: string }> }) {

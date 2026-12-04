@@ -1,5 +1,6 @@
 import { listSitemapEntries } from "@intothepool/core";
 import type { MetadataRoute } from "next";
+import { getQualificationGrids } from "@/lib/qualification-grids";
 import { getDb } from "@/lib/server";
 import { absoluteUrl } from "@/lib/site";
 
@@ -11,16 +12,24 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: absoluteUrl("/"), changeFrequency: "hourly", priority: 1 },
     { url: absoluteUrl("/decouvrir"), changeFrequency: "monthly", priority: 0.6 },
     { url: absoluteUrl("/nouveautes"), changeFrequency: "weekly", priority: 0.3 },
+    { url: absoluteUrl("/qualifications"), changeFrequency: "monthly", priority: 0.7 },
   ];
+  // Grilles de la saison (en cache un jour ; aucune si Extranat est indisponible)
+  const grids = (await getQualificationGrids()).map((g) => ({
+    url: absoluteUrl(`/qualifications/${g.id}`),
+    changeFrequency: "monthly" as const,
+    priority: 0.6,
+  }));
   let entries: Awaited<ReturnType<typeof listSitemapEntries>>;
   try {
     entries = await listSitemapEntries(getDb());
   } catch {
     // Build sans base : le plan se remplira au premier recalcul
-    return home;
+    return [...home, ...grids];
   }
   return [
     ...home,
+    ...grids,
     ...entries.competitions.map((c) => ({
       url: absoluteUrl(`/competition/${c.id}`),
       lastModified: c.updatedAt,

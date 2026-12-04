@@ -1,6 +1,4 @@
 import "server-only";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import {
   getResultCard,
   getStoredHistory,
@@ -22,11 +20,15 @@ import {
   humanizeCategories,
   raceLabel,
 } from "@/lib/format";
+import { condensed, imageCache, LEVEL, LOGO, loadFonts, MEDAL, ogImage, type Stat } from "@/lib/og";
 import { getQualificationGrids } from "@/lib/qualification-grids";
 import { getDb } from "@/lib/server";
 
 export const CARD_WIDTH = 1080;
 export const CARD_HEIGHT = 1920;
+/** Marges des stories laissées aux interfaces des réseaux (≈ 13 % en haut et en bas) */
+const SAFE_TOP = 250;
+const SAFE_BOTTOM = 250;
 
 export const isResultId = (id: string) =>
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
@@ -101,57 +103,18 @@ export function cardSummary(c: CardData): string {
 // Image (format story 9:16)
 // ---------------------------------------------------------------------------
 
-const LOGO = `data:image/svg+xml;base64,${readFileSync(join(process.cwd(), "public/logo.svg")).toString("base64")}`;
-
-const LEVEL: Record<string, { bg: string; fg: string; label: string }> = {
-  DEPARTEMENTAL: { bg: "#00bfb3", fg: "#0e1f33", label: "Départemental" },
-  REGIONAL: { bg: "#1f5bff", fg: "#ffffff", label: "Régional" },
-  NATIONAL: { bg: "#6a3df0", fg: "#ffffff", label: "National" },
-  INTERNATIONAL: { bg: "#f5b700", fg: "#0e1f33", label: "International" },
-};
-const MEDAL = ["#f2c230", "#c3ccd6", "#d9965b"];
-
-type Font = { name: string; data: ArrayBuffer; weight: 600 | 800; style: "normal" };
-let fonts: Promise<Font[]> | undefined;
-
-/**
- * Polices du Design System (Barlow, Barlow Condensed) lues sur Google Fonts une fois par instance.
- * Sans user-agent de navigateur, l'API renvoie du TrueType, seul format accepté par next/og.
- * En cas d'échec, la police par défaut de next/og prend le relais.
- */
-function loadFonts(): Promise<Font[]> {
-  fonts ??= Promise.all([
-    googleFont("Barlow Condensed", 800),
-    googleFont("Barlow", 600),
-    googleFont("Barlow", 800),
-  ])
-    .then((list) => list.filter((f): f is Font => f !== null))
-    .catch(() => {
-      fonts = undefined;
-      return [];
-    });
-  return fonts;
-}
-
-async function googleFont(family: string, weight: 600 | 800): Promise<Font | null> {
-  const css = await fetch(
-    `https://fonts.googleapis.com/css2?family=${family.replace(/ /g, "+")}:wght@${weight}`,
-  ).then((r) => (r.ok ? r.text() : ""));
-  const url = css.match(/src: url\((.+?)\) format\('(?:truetype|opentype)'\)/)?.[1];
-  if (!url) return null;
-  const data = await fetch(url).then((r) => (r.ok ? r.arrayBuffer() : null));
-  return data ? { name: family, data, weight, style: "normal" } : null;
-}
-
-const condensed = { fontFamily: "Barlow Condensed", fontWeight: 800 } as const;
-
 export async function cardImage(c: CardData): Promise<ImageResponse> {
   const level = LEVEL[c.race.level] ?? (LEVEL.REGIONAL as (typeof LEVEL)[string]);
   const place = placeLabel(c.race.rank, c.swimmer.gender);
   const medal = c.podium && c.race.rank ? MEDAL[c.race.rank - 1] : undefined;
   const gain = c.previousBestCs !== null ? c.previousBestCs - c.race.timeCs : null;
+  // Record et qualification à la fois : espacements resserrés pour tout garder en zone sûre
+  const dense = c.personalBest && c.championships.length > 0;
   const first = capitalize(c.swimmer.firstName);
   const last = c.swimmer.lastName.toUpperCase();
+  // Noms longs plus petits : toujours sur une ligne chacun quand c'est possible
+  const firstSize = first.length > 14 ? 84 : 104;
+  const lastSize = last.length > 18 ? 84 : last.length > 13 ? 100 : 122;
   const race = raceLabel({ ...c.race, isRelay: false }).toUpperCase();
   const round = [c.race.round, categoryLabel(c.race.category)].filter(Boolean).join(" · ");
 
@@ -176,7 +139,9 @@ export async function cardImage(c: CardData): Promise<ImageResponse> {
           display: "flex",
           flexDirection: "column",
           flex: 1,
-          padding: "88px 88px 0",
+          // Zones sûres des stories (Instagram, Snapchat, WhatsApp) : ~250 px en haut (barre de
+          // progression, profil) et en bas (champ de réponse) restent sans texte important
+          padding: `${SAFE_TOP - 24}px 88px 0`,
         }}
       >
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
@@ -197,12 +162,12 @@ export async function cardImage(c: CardData): Promise<ImageResponse> {
           <span style={{ fontSize: 34, color: "#9fb4cc" }}>{formatIsoDate(c.race.date)}</span>
         </div>
 
-        <div style={{ display: "flex", flexDirection: "column", marginTop: 96 }}>
-          <span style={{ ...condensed, fontSize: 110, lineHeight: 0.92 }}>{first}</span>
-          <span style={{ ...condensed, fontSize: 130, lineHeight: 0.92 }}>{last}</span>
+        <div style={{ display: "flex", flexDirection: "column", marginTop: dense ? 48 : 72 }}>
+          <span style={{ ...condensed, fontSize: firstSize, lineHeight: 0.92 }}>{first}</span>
+          <span style={{ ...condensed, fontSize: lastSize, lineHeight: 0.92 }}>{last}</span>
         </div>
 
-        <div style={{ display: "flex", flexDirection: "column", marginTop: 72 }}>
+        <div style={{ display: "flex", flexDirection: "column", marginTop: dense ? 40 : 56 }}>
           <span style={{ ...condensed, fontSize: 72, lineHeight: 1 }}>{race}</span>
           {round ? (
             <span style={{ fontSize: 40, color: "#c9d6e5", marginTop: 12 }}>{round}</span>
@@ -213,9 +178,10 @@ export async function cardImage(c: CardData): Promise<ImageResponse> {
         <div
           style={{
             display: "flex",
-            marginTop: 64,
+            marginTop: dense ? 32 : 48,
             ...condensed,
-            fontSize: 300,
+            fontSize: dense ? 220 : 272,
+            flexShrink: 0,
             lineHeight: 0.9,
             letterSpacing: -4,
           }}
@@ -223,7 +189,7 @@ export async function cardImage(c: CardData): Promise<ImageResponse> {
           {formatTime(c.race.timeCs)}
         </div>
 
-        <div style={{ display: "flex", gap: 4, marginTop: 56 }}>
+        <div style={{ display: "flex", flexShrink: 0, gap: 4, marginTop: dense ? 32 : 48 }}>
           {place ? (
             <div
               style={{
@@ -265,7 +231,8 @@ export async function cardImage(c: CardData): Promise<ImageResponse> {
               display: "flex",
               alignItems: "center",
               justifyContent: "space-between",
-              marginTop: 40,
+              flexShrink: 0,
+              marginTop: dense ? 24 : 40,
               padding: "28px 36px",
               background: "#f2c230",
               color: "#0e1f33",
@@ -285,6 +252,7 @@ export async function cardImage(c: CardData): Promise<ImageResponse> {
             style={{
               display: "flex",
               flexDirection: "column",
+              flexShrink: 0,
               marginTop: c.personalBest ? 4 : 40,
               padding: "24px 36px",
               background: "#6a3df0",
@@ -298,7 +266,15 @@ export async function cardImage(c: CardData): Promise<ImageResponse> {
           </div>
         ) : null}
 
-        <div style={{ display: "flex", flexDirection: "column", marginTop: "auto", gap: 8 }}>
+        <div
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            marginTop: "auto",
+            paddingTop: 32,
+            gap: 8,
+          }}
+        >
           <span style={{ ...condensed, fontSize: 56, textTransform: "uppercase" }}>
             {humanizeCategories(c.race.location ?? c.race.competitionName)}
           </span>
@@ -316,7 +292,7 @@ export async function cardImage(c: CardData): Promise<ImageResponse> {
           display: "flex",
           alignItems: "center",
           gap: 24,
-          padding: "56px 88px 88px",
+          padding: `40px 88px ${SAFE_BOTTOM}px`,
         }}
       >
         {/* biome-ignore lint/performance/noImgElement: rendu d'image côté serveur (next/og) */}
@@ -333,10 +309,71 @@ export async function cardImage(c: CardData): Promise<ImageResponse> {
       headers: {
         // Compétition archivée : image figée, gardée un jour par le CDN ; sinon la place peut
         // encore changer, l'image est régénérée au plus toutes les 5 minutes
-        "Cache-Control": c.race.provisional
-          ? "public, max-age=60, s-maxage=300"
-          : "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800",
+        ...imageCache(!c.race.provisional),
+        // Nageur souvent mineur : l'image n'entre jamais dans un moteur de recherche d'images
+        "X-Robots-Tag": "noindex",
       },
     },
   );
+}
+
+// ---------------------------------------------------------------------------
+// Aperçu du lien (paysage 1200 × 630) : la story ne s'affiche pas sans être rognée dans les
+// messageries, qui attendent une image large
+// ---------------------------------------------------------------------------
+
+export async function cardPreview(c: CardData): Promise<ImageResponse> {
+  const level = LEVEL[c.race.level] ?? (LEVEL.REGIONAL as (typeof LEVEL)[string]);
+  const place = placeLabel(c.race.rank, c.swimmer.gender);
+  const medal = c.podium && c.race.rank ? MEDAL[c.race.rank - 1] : undefined;
+  const gain = c.previousBestCs !== null ? c.previousBestCs - c.race.timeCs : null;
+  const stats: Stat[] = [
+    {
+      value: formatTime(c.race.timeCs),
+      label: c.race.round ?? "temps",
+      bg: "#ffffff",
+      fg: "#0e1f33",
+    },
+    ...(place
+      ? [
+          {
+            value: place,
+            label: c.race.provisional ? "provisoire" : `sur ${c.rankedCount}`,
+            ...(medal ? { bg: medal, fg: "#0e1f33" } : {}),
+          },
+        ]
+      : []),
+    ...(c.personalBest
+      ? [
+          {
+            value: gain !== null && gain > 0 ? `−${formatTime(gain)}` : "RP",
+            label: "record personnel",
+            bg: "#f2c230",
+            fg: "#0e1f33",
+          },
+        ]
+      : []),
+    ...(c.championships.length
+      ? [
+          {
+            value: c.swimmer.gender === "F" ? "Qualifiée" : "Qualifié",
+            label: c.championships[0] as string,
+            bg: "#6a3df0",
+          },
+        ]
+      : []),
+  ];
+  const image = await ogImage({
+    band: [level.bg],
+    chip: { label: level.label, bg: level.bg, fg: level.fg },
+    eyebrow: `${formatIsoDate(c.race.date)} · ${humanizeCategories(c.race.location ?? c.race.competitionName)}`,
+    title: [`${capitalize(c.swimmer.firstName)} ${c.swimmer.lastName.toUpperCase()}`],
+    subtitle: [raceLabel({ ...c.race, isRelay: false }), categoryLabel(c.race.category)]
+      .filter(Boolean)
+      .join(" · "),
+    stats,
+    frozen: !c.race.provisional,
+  });
+  image.headers.set("X-Robots-Tag", "noindex");
+  return image;
 }

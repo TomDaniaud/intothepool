@@ -21,10 +21,18 @@ import { Notice, PageHeader } from "@/components/ui";
 import { getViewer } from "@/lib/auth/server";
 import { displayName, formatIsoDate, formatTime } from "@/lib/format";
 import { getDb, getFfn } from "@/lib/server";
+import { swimmerMetadata } from "../meta";
 
 // Page personnelle (session) : jamais mise en cache ni indexée
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Progression", robots: { index: false, follow: false } };
+// Fiches de nageurs (souvent mineurs) : jamais indexées ; titre et aperçu du lien, voir meta.ts
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ iuf: string }>;
+}): Promise<Metadata> {
+  return swimmerMetadata((await params).iuf, "progression");
+}
 
 const STROKES: Record<string, string> = {
   NL: "NL",

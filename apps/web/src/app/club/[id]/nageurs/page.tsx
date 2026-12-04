@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { SwimmerFilter } from "@/components/swimmer-filter";
 import { Notice } from "@/components/ui";
+import { clubMetadata, clubPath } from "@/lib/seo-club";
 import { getDb } from "@/lib/server";
 import { ClubHeader, clubIdFrom } from "../header";
 
@@ -10,8 +11,25 @@ import { ClubHeader, clubIdFrom } from "../header";
 // relues : chaque écriture ISR était perdue). Le CDN garde la page quelques minutes, voir
 // next.config.ts
 export const dynamic = "force-dynamic";
-// La liste des nageurs nomme des mineurs : pas d'indexation
-export const metadata: Metadata = { robots: { index: false, follow: false } };
+// La liste des nageurs nomme des mineurs : pas d'indexation, mais le lien partagé a son aperçu
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+  const noindex = { robots: { index: false, follow: false } };
+  const id = clubIdFrom((await params).id);
+  const club = id ? await getClub(getDb(), id) : null;
+  if (!club) return noindex;
+  return {
+    ...clubMetadata(club, {
+      title: `Nageurs · ${club.name}`,
+      description: `Les nageurs du club ${club.name} : compétitions, courses et résultats de chacun.`,
+      path: `${clubPath(club)}/nageurs`,
+    }),
+    ...noindex,
+  };
+}
 
 export default async function ClubSwimmersPage({ params }: { params: Promise<{ id: string }> }) {
   const id = clubIdFrom((await params).id);

@@ -1,12 +1,18 @@
 import { type CompetitionPhase, listUpcomingCompetitions, todayInParis } from "@intothepool/core";
+import type { Metadata } from "next";
 import { FollowedLive } from "@/components/followed-live";
 import { SiteSearch } from "@/components/site-search";
 import { CompetitionTile, SectionTitle } from "@/components/ui";
 import { FOLLOWED_ROWS_SCRIPT } from "@/lib/followed-rows";
 import { formatShortRange } from "@/lib/format";
+import { keywords } from "@/lib/seo";
 import { getDb } from "@/lib/server";
 
 export const revalidate = 600;
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+  keywords: keywords("programme compétition natation", "qui nage aujourd'hui"),
+};
 
 /** La page d'accueil reste utilisable même si la base est indisponible (ex. build sans DATABASE_URL) */
 async function loadCompetitions() {

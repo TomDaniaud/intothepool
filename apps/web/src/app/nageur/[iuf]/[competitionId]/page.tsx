@@ -47,14 +47,19 @@ import {
 } from "@/lib/format";
 import { getQualificationGrids } from "@/lib/qualification-grids";
 import { getDb, getFfn } from "@/lib/server";
+import { swimmerMetadata } from "../meta";
 
 // Rendu à chaque demande, sans cache ISR (des dizaines de milliers de fiches, presque jamais
 // relues : chaque écriture ISR était perdue). Le CDN garde la page quelques minutes, voir
 // next.config.ts
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { robots: { index: false, follow: false } };
-
 type Params = Promise<{ iuf: string; competitionId: string }>;
+
+// Fiches de nageurs (souvent mineurs) : jamais indexées ; titre et aperçu du lien, voir meta.ts
+export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
+  const { iuf, competitionId } = await params;
+  return swimmerMetadata(iuf, "fiche", competitionId);
+}
 
 export default async function SwimmerCompetitionPage({ params }: { params: Params }) {
   const { iuf, competitionId } = await params;
