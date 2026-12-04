@@ -18,6 +18,23 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: "2026-12-04",
+    title: "Connexion avec Google",
+    changes: [
+      "Un bouton « Continuer avec Google » permet de se connecter ou de créer son compte en un geste.",
+      "L'e-mail et le mot de passe restent possibles, comme avant.",
+    ],
+  },
+  {
+    date: "2026-12-03",
+    title: "Des pages qui ne sautent plus",
+    changes: [
+      "Mes nageurs, sur l'accueil, garde sa place pendant le chargement : les compétitions ne descendent plus d'un coup.",
+      "Le bouton Suivre, la progression, les qualifications, les résultats d'une course et les séries s'affichent d'abord en gris, à leur taille.",
+      "Une fiche nageur ou la frise d'une compétition s'esquisse dès le toucher, le temps que les données arrivent.",
+    ],
+  },
+  {
     date: "2026-12-03",
     title: "Plus léger à lire",
     changes: [

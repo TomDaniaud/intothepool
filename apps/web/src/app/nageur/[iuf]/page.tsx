@@ -10,13 +10,10 @@ import {
 import { loadSwimmer, season } from "./data";
 import { SwimmerHeader } from "./swimmer-header";
 
-export const revalidate = 300;
-
-// Aucune page générée au build : chacune l'est à la première visite, puis servie depuis le cache
-// et régénérée au plus une fois par période de revalidation (protège la base et LiveFFN)
-export function generateStaticParams() {
-  return [];
-}
+// Rendu à chaque demande, sans cache ISR (des dizaines de milliers de fiches, presque jamais
+// relues : chaque écriture ISR était perdue). Le CDN garde la page quelques minutes, voir
+// next.config.ts
+export const dynamic = "force-dynamic";
 
 // Fiches de nageurs (souvent mineurs) : jamais indexées par les moteurs de recherche
 export const metadata: Metadata = { robots: { index: false, follow: false } };

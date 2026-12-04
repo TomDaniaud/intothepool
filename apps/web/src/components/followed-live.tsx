@@ -5,7 +5,8 @@ import { useEffect, useState } from "react";
 import type { NextRace } from "@/app/api/next-race/[competitionId]/[iuf]/route";
 import { HOME_SWIMMERS } from "@/components/my-swimmers-list";
 import { waitLabel } from "@/components/timeline";
-import { Chevron, SectionTitle } from "@/components/ui";
+import { Chevron, SectionTitle, SkeletonLine } from "@/components/ui";
+import { FOLLOWED_ROWS_MAX, rememberFollowedRows } from "@/lib/followed-rows";
 import { formatClock, formatShortRange, raceLabel } from "@/lib/format";
 import { useMe } from "@/lib/me";
 
@@ -65,6 +66,12 @@ export function FollowedLive({ today }: { today: string }) {
     return () => controller.abort();
   }, [liveKey]);
 
+  const loading = me === null || (signedIn && swimmers === null);
+  useEffect(() => {
+    if (!loading) rememberFollowedRows(signedIn ? shown.length : 0);
+  }, [loading, signedIn, shown.length]);
+
+  if (loading) return <FollowedSkeleton />;
   if (shown.length === 0) return null;
   const now = new Date();
 
@@ -144,6 +151,36 @@ export function FollowedLive({ today }: { today: string }) {
             </li>
           );
         })}
+      </ul>
+    </section>
+  );
+}
+
+/**
+ * Squelette de « Mes nageurs » : même titre, mêmes lignes, le temps de lire le compte. Chaque
+ * ligne ne s'affiche que si l'appareil en a réservé la place (voir lib/followed-rows.ts).
+ */
+function FollowedSkeleton() {
+  return (
+    <section aria-hidden="true" style={{ display: "var(--mn-r0, none)" }}>
+      <SectionTitle>Mes nageurs</SectionTitle>
+      <ul className="flex flex-col border-t border-line">
+        {Array.from({ length: FOLLOWED_ROWS_MAX }, (_, i) => (
+          <li
+            // biome-ignore lint/suspicious/noArrayIndexKey: lignes vides, toutes pareilles
+            key={i}
+            className="border-b border-line"
+            style={{ display: `var(--mn-r${i}, none)` }}
+          >
+            <span className="flex items-center gap-3 px-4 py-3">
+              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <SkeletonLine className="display-xs w-44" />
+                <SkeletonLine className="w-32 text-[0.8125rem]" />
+              </span>
+              <SkeletonLine className="w-14 text-[0.8125rem]" />
+            </span>
+          </li>
+        ))}
       </ul>
     </section>
   );

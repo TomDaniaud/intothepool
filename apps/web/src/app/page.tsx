@@ -2,6 +2,7 @@ import { type CompetitionPhase, listUpcomingCompetitions, todayInParis } from "@
 import { FollowedLive } from "@/components/followed-live";
 import { SiteSearch } from "@/components/site-search";
 import { CompetitionTile, SectionTitle } from "@/components/ui";
+import { FOLLOWED_ROWS_SCRIPT } from "@/lib/followed-rows";
 import { formatShortRange } from "@/lib/format";
 import { getDb } from "@/lib/server";
 
@@ -41,6 +42,11 @@ export default async function Home() {
         <SiteSearch />
       </header>
 
+      {/* Place de « Mes nageurs » réservée avant l'affichage, d'après la dernière visite */}
+      <script
+        // biome-ignore lint/security/noDangerouslySetInnerHtml: script fixe, sans donnée externe
+        dangerouslySetInnerHTML={{ __html: FOLLOWED_ROWS_SCRIPT }}
+      />
       <FollowedLive today={todayInParis()} />
 
       {competitions.length > 0 && (

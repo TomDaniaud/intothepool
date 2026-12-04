@@ -5,10 +5,10 @@ import { Notice, PageHeader } from "@/components/ui";
 import { displayName } from "@/lib/format";
 import { loadSwimmer, season } from "../data";
 
-export const revalidate = 300;
-export function generateStaticParams() {
-  return [];
-}
+// Rendu à chaque demande, sans cache ISR (des dizaines de milliers de fiches, presque jamais
+// relues : chaque écriture ISR était perdue). Le CDN garde la page quelques minutes, voir
+// next.config.ts
+export const dynamic = "force-dynamic";
 // Fiches de nageurs (souvent mineurs) : jamais indexées par les moteurs de recherche
 export const metadata: Metadata = { title: "Moments", robots: { index: false, follow: false } };
 

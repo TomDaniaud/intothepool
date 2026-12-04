@@ -51,7 +51,7 @@ export function PotentialRow({
   lineTop: string;
   lineBottom: string;
 }) {
-  const results = useRoundResults(source);
+  const { results } = useRoundResults(source);
   const mine = useMemo(() => findMine(results, swimmer), [results, swimmer]);
   const style = levelStyle(level);
   const kind = skeleton.roundInfo?.kind ?? "final";

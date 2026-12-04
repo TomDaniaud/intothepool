@@ -209,6 +209,38 @@ export function LiveStrip({ children }: { children: ReactNode }) {
   );
 }
 
+/**
+ * Case grisée qui pulse pendant un chargement, à la taille de ce qui va s'afficher (la page ne
+ * saute pas à l'arrivée des données). Avec un texte insécable et un style de texte, elle prend
+ * exactement la hauteur d'une ligne de ce style. Sans pulsation si l'animation est réduite.
+ */
+export function Skeleton({
+  className = "",
+  dark = false,
+  children,
+}: {
+  className?: string;
+  /** Sur un en-tête sombre */
+  dark?: boolean;
+  children?: ReactNode;
+}) {
+  return (
+    <span
+      aria-hidden="true"
+      className={`block animate-pulse select-none text-transparent motion-reduce:animate-none ${dark ? "bg-ink-raised" : "bg-tile"} ${className}`}
+    >
+      {children}
+    </span>
+  );
+}
+
+/** Ligne de squelette d'un style de texte donné (« display-xs », « text-xs »…) */
+export const SkeletonLine = ({ className, dark }: { className: string; dark?: boolean }) => (
+  <Skeleton className={className} dark={dark}>
+    {"\u00a0"}
+  </Skeleton>
+);
+
 export function SectionTitle({ children, aside }: { children: ReactNode; aside?: ReactNode }) {
   return (
     <div className="flex items-baseline justify-between gap-3 px-4 pt-5 pb-2.5">
