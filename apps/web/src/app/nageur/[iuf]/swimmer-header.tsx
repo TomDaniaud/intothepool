@@ -10,6 +10,13 @@ export function capitalize(word: string) {
   return word.toLowerCase().replace(/(^|[\s'-])\p{L}/gu, (m) => m.toUpperCase());
 }
 
+/** « DAUPHINS D'ANNECY » → « Dauphins d'Annecy » : d' et l' restent en minuscules */
+const clubCase = (name: string) =>
+  capitalize(name).replace(
+    /(\s)([DL])'/g,
+    (_, space: string, letter: string) => `${space}${letter.toLowerCase()}'`,
+  );
+
 type Swimmer = NonNullable<Awaited<ReturnType<typeof getSwimmer>>>;
 
 export function SwimmerHeader({
@@ -52,7 +59,7 @@ export function SwimmerHeader({
         {swimmer.birthYear && swimmer.club ? " · " : ""}
         {swimmer.club ? (
           <Link href={`/club/${encodeURIComponent(swimmer.club.id)}`} className="underline">
-            {swimmer.club.name}
+            {clubCase(swimmer.club.name)}
           </Link>
         ) : null}
       </p>

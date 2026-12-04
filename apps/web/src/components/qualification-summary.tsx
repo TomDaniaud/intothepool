@@ -6,7 +6,7 @@
 import { type EventQualification, referenceGap } from "@intothepool/core/qualifications";
 import Link from "next/link";
 import { Chevron } from "@/components/ui";
-import { formatIsoDate, formatTime, shortRaceLabel as shortRace, strokeShort } from "@/lib/format";
+import { formatTime, shortRaceLabel as shortRace, strokeShort } from "@/lib/format";
 
 /** Écart sous lequel une épreuve est « à portée » (mise en avant dans la grille) */
 export const NEAR_GAP_CS = 300;
@@ -63,38 +63,26 @@ function Figure({
  */
 export function QualificationTarget({
   q,
-  since,
   href,
 }: {
   q: EventQualification;
-  since: string;
   /** Page ouverte au toucher : les qualifications du nageur */
   href: string;
 }) {
   const gap = q.qualified ? null : referenceGap(q);
   const shownCs = gap?.fromRecord ? q.recordCs : q.bestCs;
-  // Qualifié : la marge sous la grille ; sinon le temps qui manque (record déjà sous la grille :
-  // à refaire cette saison)
-  const margin = q.qualified && q.bestCs !== null ? q.targetCs - q.bestCs : null;
-  const third = q.qualified
-    ? {
-        label: "Marge",
-        value: margin !== null ? `−${formatTime(margin)}` : "—",
-        className: "text-better-text",
-      }
-    : gap && gap.gapCs > 0
-      ? { label: "Il manque", value: formatTime(gap.gapCs), className: "" }
-      : {
-          label: "À refaire",
-          value: "cette saison",
-          className: "text-better-text text-[0.9375rem]",
-        };
-  const note =
-    gap?.fromRecord && q.recordDate
-      ? `Record du ${formatIsoDate(q.recordDate)} : pas encore de ${q.poolSize} m cette saison.`
-      : q.qualified && q.qualifyingSwim
-        ? `Qualifié${q.qualifyingSwim.place ? ` à ${q.qualifyingSwim.place}` : ""} le ${formatIsoDate(q.qualifyingSwim.date)}.`
-        : null;
+  // Écart à la grille : + en rouge s'il manque du temps, − en vert sous la grille
+  const diffCs = q.qualified
+    ? q.bestCs !== null
+      ? q.bestCs - q.targetCs
+      : null
+    : (gap?.gapCs ?? null);
+  const diff =
+    diffCs === null
+      ? { value: "—", className: "" }
+      : diffCs > 0
+        ? { value: `+${formatTime(diffCs)}`, className: "text-worse-text" }
+        : { value: `−${formatTime(-diffCs)}`, className: "text-better-text" };
   return (
     <Link
       href={href}
@@ -104,33 +92,26 @@ export function QualificationTarget({
     >
       <span className="flex items-start justify-between gap-3">
         <span className="flex min-w-0 flex-col gap-1">
-          <span
-            className={`eyebrow self-start rounded px-1.5 py-0.5 ${
-              q.qualified
-                ? "bg-level-nat text-on-level-nat"
-                : "bg-signal-soon-tint text-signal-soon"
-            }`}
-          >
+          <span className="display-xs">{q.gridName}</span>
+          <span className="text-[0.8125rem] font-semibold text-text-secondary">{shortRace(q)}</span>
+        </span>
+        <span className="flex flex-col items-end justify-between gap-2 self-stretch">
+          <span className={`eyebrow ${q.qualified ? "text-level-nat" : "text-signal-soon"}`}>
             {q.qualified ? "Qualifié" : "Objectif"}
           </span>
-          <span className="display-xs uppercase">{q.gridName}</span>
-          <span className="text-[0.8125rem] font-semibold text-text-secondary">
-            {shortRace(q)} · bassin de {q.poolSize} m
+          {/* Bassin en sigle, encadré, comme sur les moments */}
+          <span className="rounded border border-ink px-1 text-[0.6875rem] leading-4 font-semibold">
+            {q.poolSize} m
           </span>
         </span>
-        <Chevron className="mt-1 text-ink" />
       </span>
       <span className="grid grid-cols-3 gap-3 border-line-strong border-t pt-2.5">
         <Figure
-          label={gap?.fromRecord ? "Son record" : "Son temps"}
+          label={gap?.fromRecord ? "Record" : "Temps"}
           value={shownCs !== null ? formatTime(shownCs) : "—"}
         />
         <Figure label="Grille" value={formatTime(q.targetCs)} />
-        <Figure label={third.label} value={third.value} className={third.className} />
-      </span>
-      <span className="flex flex-col gap-0.5 text-xs text-text-muted">
-        {note ? <span>{note}</span> : null}
-        <span>{seasonNote(q.gridSeason, since)}</span>
+        <Figure label="Écart" value={diff.value} className={diff.className} />
       </span>
     </Link>
   );

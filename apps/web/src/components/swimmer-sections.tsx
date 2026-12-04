@@ -120,20 +120,20 @@ export function MomentTiles({
         }`;
         const content = (
           <>
-            <span className="display-xs truncate">{raceLabel({ ...race, isRelay: false })}</span>
-            <span className="-mt-1 truncate text-[0.8125rem]">
-              {[
-                podium ? (podium === 1 ? (gender === "F" ? "1re" : "1er") : `${podium}e`) : null,
-                qualified ? "qualifié" : null,
-                kinds.includes("final") ? race.round : null,
-                kinds.includes("record")
-                  ? `record${race.poolSize ? ` ${race.poolSize} m` : ""}`
-                  : race.poolSize
-                    ? `${race.poolSize} m`
-                    : null,
-              ]
-                .filter(Boolean)
-                .join(" · ")}
+            <span className="flex items-baseline justify-between gap-2">
+              <span className="display-xs truncate font-medium">
+                {raceLabel({ ...race, isRelay: false })}
+              </span>
+              <span className="shrink-0 text-[0.8125rem]">
+                {[
+                  podium ? (podium === 1 ? (gender === "F" ? "1re" : "1er") : `${podium}e`) : null,
+                  qualified ? "qualifié" : null,
+                  kinds.includes("final") ? race.round : null,
+                  kinds.includes("record") ? "record" : null,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </span>
             </span>
             <span className="flex items-baseline gap-2">
               <span className="figure-m">{formatTime(race.timeCs)}</span>
@@ -150,14 +150,27 @@ export function MomentTiles({
                 {championships?.join(" · ")}
               </span>
             ) : null}
-            <span className={`truncate text-xs ${podium ? "text-ink/80" : "text-text-muted"}`}>
-              {[
-                podium ? categoryLabel(race.category) : null,
-                race.location ?? race.competitionName,
-                formatIsoDate(race.date),
-              ]
-                .filter(Boolean)
-                .join(" · ")}
+            <span className="flex items-end justify-between gap-2">
+              <span className={`truncate text-xs ${podium ? "text-ink/80" : "text-text-muted"}`}>
+                {[
+                  podium ? categoryLabel(race.category) : null,
+                  race.location ?? race.competitionName,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+                {" · "}
+                {/* Date courte sur mobile (22/11/26), longue au-delà */}
+                <span className="sm:hidden">
+                  {race.date.slice(8, 10)}/{race.date.slice(5, 7)}/{race.date.slice(2, 4)}
+                </span>
+                <span className="hidden sm:inline">{formatIsoDate(race.date)}</span>
+              </span>
+              {/* Bassin en sigle, encadré */}
+              {race.poolSize ? (
+                <span className="shrink-0 rounded border border-ink px-1 text-[0.6875rem] leading-4 font-semibold">
+                  {race.poolSize} m
+                </span>
+              ) : null}
             </span>
           </>
         );

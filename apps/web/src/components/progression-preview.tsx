@@ -69,7 +69,7 @@ export function ProgressionPreview({ iuf }: { iuf: string }) {
           className="flex flex-col gap-1 rounded-md bg-tile px-3.5 pt-3 pb-3.5"
         >
           <span className="flex items-baseline justify-between gap-3">
-            <span className="display-xs uppercase">
+            <span className="display-xs">
               {raceLabel({ ...e, isRelay: false })}
               <span className="text-text-muted"> · {e.poolSize} m</span>
             </span>
@@ -100,7 +100,7 @@ function LockedCard({ href, state }: { href: string; state: Exclude<Preview["sta
       className="mx-3 flex flex-col gap-2 rounded-md bg-tile px-3.5 pt-3 pb-4"
     >
       <span className="flex items-baseline justify-between gap-3" aria-hidden="true">
-        <span className="display-xs uppercase text-text-disabled">100 Nage libre</span>
+        <span className="display-xs text-text-disabled">100 Nage libre</span>
         <span className="figure-s text-text-disabled">1:06.50</span>
       </span>
       <Sparkline points={SAMPLE} muted />

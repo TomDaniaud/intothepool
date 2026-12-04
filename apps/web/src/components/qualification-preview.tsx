@@ -41,13 +41,7 @@ export function QualificationPreview({ iuf }: { iuf: string }) {
     );
   }
   if (preview.state === "ok")
-    return (
-      <QualificationTarget
-        q={preview.target}
-        since={preview.since}
-        href={`/nageur/${iuf}/qualifications`}
-      />
-    );
+    return <QualificationTarget q={preview.target} href={`/nageur/${iuf}/qualifications`} />;
   if (preview.state === "empty" || preview.state === "none") return <QualificationEmpty />;
   return <LockedCard href={href} anonymous={preview.state === "anonymous"} />;
 }

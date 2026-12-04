@@ -101,7 +101,7 @@ export function PageHeader({
   tiles?: ReactNode;
 }) {
   return (
-    <header className="flex flex-col gap-3 bg-ink px-4 pt-3.5 text-on-ink">
+    <header className="flex flex-col gap-3 bg-ink bg-[linear-gradient(180deg,var(--color-ink)_0%,#1a3763_100%)] px-4 pt-3.5 text-on-ink">
       {(back || aside) && (
         <div className="flex items-center justify-between gap-3">
           {back ? <BackLink {...back} /> : <span />}
