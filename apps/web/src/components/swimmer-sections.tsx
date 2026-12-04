@@ -120,7 +120,8 @@ export function MomentTiles({
         }`;
         const content = (
           <>
-            <span className="eyebrow truncate">
+            <span className="display-xs truncate">{raceLabel({ ...race, isRelay: false })}</span>
+            <span className="-mt-1 truncate text-[0.8125rem]">
               {[
                 podium ? (podium === 1 ? (gender === "F" ? "1re" : "1er") : `${podium}e`) : null,
                 qualified ? "qualifié" : null,
@@ -134,7 +135,6 @@ export function MomentTiles({
                 .filter(Boolean)
                 .join(" · ")}
             </span>
-            <span className="display-xs truncate">{raceLabel({ ...race, isRelay: false })}</span>
             <span className="flex items-baseline gap-2">
               <span className="figure-m">{formatTime(race.timeCs)}</span>
               {previousBestCs !== null && (
