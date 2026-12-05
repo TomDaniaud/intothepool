@@ -30,7 +30,8 @@ export function SectionLink({
     <Link href={href} className="flex items-center justify-between gap-3 px-4 pt-5 pb-2.5">
       <h2 className="display-s uppercase">{children}</h2>
       <span className="flex shrink-0 items-center gap-1 text-[0.8125rem] font-bold text-text-secondary">
-        {aside}
+        {/* Toujours souligné : la section s'ouvre en entier. L'info utile, sinon « Voir tout » */}
+        <span className="text-ink underline underline-offset-2">{aside ?? "Voir tout"}</span>
         <Chevron className="text-ink" />
       </span>
     </Link>
@@ -115,7 +116,7 @@ export function MomentTiles({
         const podium = kinds.includes("podium") && race.rank ? race.rank : null;
         const qualified = kinds.includes("qualification") && championships?.length;
         // Médaille : couleur du métal ; qualification : teinte du niveau national
-        const className = `flex min-w-0 flex-1 flex-col gap-1 rounded-md px-3 pt-3 pb-3.5 ${
+        const className = `flex min-w-0 flex-1 flex-col gap-1 rounded-md bg-[linear-gradient(135deg,rgb(255_255_255/0.45)_0%,rgb(255_255_255/0)_60%)] px-3 pt-3 pb-3.5 ${
           podium ? `${PLACE_BG[podium - 1]} text-ink` : qualified ? "bg-level-nat-tint" : "bg-tile"
         }`;
         const content = (
