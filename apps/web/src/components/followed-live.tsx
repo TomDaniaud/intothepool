@@ -2,12 +2,10 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import type { NextRace } from "@/app/api/next-race/[competitionId]/[iuf]/route";
 import { HOME_SWIMMERS } from "@/components/my-swimmers-list";
-import { waitLabel } from "@/components/timeline";
 import { Chevron, SectionTitle, SkeletonLine } from "@/components/ui";
-import { FOLLOWED_ROWS_MAX, rememberFollowedRows } from "@/lib/followed-rows";
-import { formatClock, formatShortRange, raceLabel } from "@/lib/format";
+import { rememberFollowedRows } from "@/lib/followed-rows";
+import { titleCase } from "@/lib/format";
 import { useMe } from "@/lib/me";
 
 interface Followed {
@@ -47,106 +45,84 @@ export function FollowedLive({ today }: { today: string }) {
   const isLive = (s: Followed) =>
     Boolean(s.nextCompetition && s.nextCompetition.startDate <= today);
   const all = swimmers ?? [];
-  const live = all.filter(isLive);
-  // Les premiers, puis ceux en compétition plus bas dans la liste
-  const shown = all.filter((s, i) => i < HOME_SWIMMERS || isLive(s));
-
-  // Prochaine course de chacun (engagements LiveFFN, réponse partagée en cache CDN)
-  const [next, setNext] = useState<Record<string, NextRace | null>>({});
-  const liveKey = live.map((s) => `${s.nextCompetition?.id}/${s.iuf}`).join(",");
-  useEffect(() => {
-    if (!liveKey) return;
-    const controller = new AbortController();
-    for (const key of liveKey.split(",")) {
-      fetch(`/api/next-race/${key}`, { signal: controller.signal })
-        .then((r) => (r.ok ? r.json() : { next: null }))
-        .then((b: { next: NextRace | null }) => setNext((n) => ({ ...n, [key]: b.next })))
-        .catch(() => {});
-    }
-    return () => controller.abort();
-  }, [liveKey]);
+  // Une ligne de trois, par priorité : favori en compétition > autre nageur suivi en compétition
+  // > favori (les favoris sont les premiers de Mes nageurs, dans l'ordre choisi)
+  const favorites = all.slice(0, HOME_SWIMMERS);
+  const shown = [
+    ...favorites.filter(isLive),
+    ...all.slice(HOME_SWIMMERS).filter(isLive),
+    ...favorites.filter((s) => !isLive(s)),
+  ].slice(0, HOME_SWIMMERS);
 
   const loading = me === null || (signedIn && swimmers === null);
+  // Une seule ligne à réserver dès qu'il y a un favori
   useEffect(() => {
-    if (!loading) rememberFollowedRows(signedIn ? shown.length : 0);
+    if (!loading) rememberFollowedRows(signedIn && shown.length > 0 ? 1 : 0);
   }, [loading, signedIn, shown.length]);
 
   if (loading) return <FollowedSkeleton />;
   if (shown.length === 0) return null;
-  const now = new Date();
 
   return (
     <section>
       <SectionTitle
         aside={
-          <Link href="/mes-nageurs" className="font-bold text-ink underline underline-offset-2">
-            {all.length > shown.length ? `Tous (${all.length})` : "Gérer"}
+          <Link
+            href="/mes-nageurs"
+            className="flex items-center gap-1 font-semibold text-ink underline underline-offset-2"
+          >
+            Voir tout
+            <Chevron className="text-ink" />
           </Link>
         }
       >
-        Mes nageurs
+        Favoris
       </SectionTitle>
-      <ul className="flex flex-col border-t border-line">
+      <ul className="grid grid-cols-3 gap-1.5 px-3">
         {shown.map((s) => {
           const c = s.nextCompetition;
-          if (!c || !isLive(s)) {
-            return (
-              <li key={s.iuf} className="border-b border-line">
-                <Link href={`/nageur/${s.iuf}`} className="flex items-center gap-3 px-4 py-3">
-                  <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                    <span className="display-xs truncate uppercase">
-                      {cap(s.firstName)} {cap(s.lastName)}
-                    </span>
-                    <span className="truncate text-[0.8125rem] text-text-muted">
-                      {c
-                        ? `Prochaine : ${c.location ?? c.name}`
-                        : (s.clubName ?? "Aucune compétition à venir")}
-                    </span>
-                  </span>
-                  {c ? (
-                    <span className="shrink-0 text-right text-[0.8125rem] font-bold">
-                      {formatShortRange(c.startDate, c.endDate)}
-                    </span>
-                  ) : null}
-                  <Chevron />
-                </Link>
-              </li>
-            );
-          }
-          const race = next[`${c.id}/${s.iuf}`];
-          const at = race?.startsAt ? new Date(race.startsAt) : null;
+          const live = Boolean(c && isLive(s));
+          const place = c?.location ? titleCase(c.location) : (c?.name ?? "");
           return (
-            <li key={s.iuf} className="border-b border-line">
-              <Link href={`/nageur/${s.iuf}/${c.id}`} className="flex items-center gap-3 px-4 py-3">
-                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                  <span className="flex items-center gap-2">
-                    <span className="live-dot scale-75" role="img" aria-label="En compétition" />
-                    <span className="display-xs truncate uppercase">
-                      {cap(s.firstName)} {cap(s.lastName)}
-                    </span>
-                  </span>
-                  <span className="truncate text-[0.8125rem] text-text-muted">
-                    {race
-                      ? [
-                          raceLabel(race),
-                          race.round,
-                          race.heat ? `série ${race.heat}` : null,
-                          race.lane ? `couloir ${race.lane}` : null,
-                        ]
-                          .filter(Boolean)
-                          .join(" · ")
-                      : `${c.location ?? c.name} · ${formatShortRange(c.startDate, c.endDate)}`}
-                  </span>
+            <li key={s.iuf} className="min-w-0">
+              <Link
+                href={live && c ? `/nageur/${s.iuf}/${c.id}` : `/nageur/${s.iuf}`}
+                className={`relative overflow-hidden ${TILE} ${live ? "pb-5" : ""}`}
+              >
+                {/* Initiales en filigrane, à la verticale sur le bord droit */}
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute top-1/2 -right-1 -translate-y-1/2 select-none font-display text-[2.5rem] leading-none font-extrabold text-surface uppercase [writing-mode:vertical-rl]"
+                >
+                  {`${s.firstName.charAt(0)}${s.lastName.charAt(0)}`}
                 </span>
-                {at ? (
-                  <span className="flex shrink-0 flex-col items-end">
-                    <span className="display-s">{formatClock(at).replace(":", "h")}</span>
-                    <span className="text-[0.6875rem] font-semibold text-text-secondary">
-                      {waitLabel(at, now)}
-                    </span>
-                  </span>
+                {live ? (
+                  <span
+                    className="live-dot absolute top-2 right-2 size-1.5 [--live-dot-color:#6a4ce2]"
+                    role="img"
+                    aria-label="En compétition"
+                  />
                 ) : null}
-                <Chevron />
+                <span className="display-xs relative line-clamp-2 font-semibold">
+                  {cap(s.firstName)} {cap(s.lastName)}
+                </span>
+                {live && c ? (
+                  // En compétition : pied de tuile violet qui fait défiler le lieu
+                  <span className="absolute inset-x-0 bottom-0 flex items-center gap-1.5 bg-[#6a4ce2] py-0.5 pr-0.5 pl-2.5 text-on-ink">
+                    <span className="min-w-0 flex-1 overflow-hidden">
+                      <span className="marquee text-xs font-bold">
+                        <span>{place}</span>
+                        <span aria-hidden="true">{place}</span>
+                      </span>
+                    </span>
+                    <Chevron className="shrink-0 text-on-ink" />
+                  </span>
+                ) : (
+                  // Le club en sous-titre
+                  <span className="relative truncate text-xs text-text-muted">
+                    {s.clubName ? titleCase(s.clubName) : ""}
+                  </span>
+                )}
               </Link>
             </li>
           );
@@ -156,6 +132,9 @@ export function FollowedLive({ today }: { today: string }) {
   );
 }
 
+/** Case d'un favori : prénom, puis nom (ou heure de course) ; même hauteur dans le squelette */
+const TILE = "flex h-16 flex-col justify-center gap-0.5 rounded-md bg-surface-sunken px-2.5";
+
 /**
  * Squelette de « Mes nageurs » : même titre, mêmes lignes, le temps de lire le compte. Chaque
  * ligne ne s'affiche que si l'appareil en a réservé la place (voir lib/followed-rows.ts).
@@ -163,22 +142,14 @@ export function FollowedLive({ today }: { today: string }) {
 function FollowedSkeleton() {
   return (
     <section aria-hidden="true" style={{ display: "var(--mn-r0, none)" }}>
-      <SectionTitle>Mes nageurs</SectionTitle>
-      <ul className="flex flex-col border-t border-line">
-        {Array.from({ length: FOLLOWED_ROWS_MAX }, (_, i) => (
-          <li
-            // biome-ignore lint/suspicious/noArrayIndexKey: lignes vides, toutes pareilles
-            key={i}
-            className="border-b border-line"
-            style={{ display: `var(--mn-r${i}, none)` }}
-          >
-            <span className="flex items-center gap-3 px-4 py-3">
-              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <SkeletonLine className="display-xs w-44" />
-                <SkeletonLine className="w-32 text-[0.8125rem]" />
-              </span>
-              <SkeletonLine className="w-14 text-[0.8125rem]" />
-            </span>
+      <SectionTitle>Favoris</SectionTitle>
+      <ul className="grid grid-cols-3 gap-1.5 px-3">
+        {Array.from({ length: HOME_SWIMMERS }, (_, i) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: cases vides, toutes pareilles
+          <li key={i} className={TILE}>
+            <SkeletonLine className="display-xs w-12" />
+            <SkeletonLine className="display-xs w-14" />
+            <SkeletonLine className="w-12 text-xs" />
           </li>
         ))}
       </ul>

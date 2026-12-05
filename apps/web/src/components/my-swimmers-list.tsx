@@ -24,7 +24,7 @@ export interface MySwimmer {
 }
 
 /** Combien de nageurs l'accueil montre, en tête de liste */
-export const HOME_SWIMMERS = 4;
+export const HOME_SWIMMERS = 3;
 
 /**
  * Liste de Mes nageurs, dans l'ordre choisi. Le bouton ⋯ de chaque ligne ouvre les actions

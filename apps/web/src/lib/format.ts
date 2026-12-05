@@ -138,6 +138,9 @@ export function categoryLabel(label: string | null | undefined): string | null {
 }
 
 const LINK_WORDS = new Set([
+  // d' et l' élidés : « Dauphins d'Annecy »
+  "d",
+  "l",
   "de",
   "du",
   "des",

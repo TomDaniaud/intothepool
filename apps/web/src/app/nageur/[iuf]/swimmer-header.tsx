@@ -5,17 +5,11 @@ import type { getSwimmer } from "@intothepool/core";
 import Link from "next/link";
 import { FollowButton, ShareButton } from "@/components/follow-button";
 import { PageHeader } from "@/components/ui";
+import { titleCase } from "@/lib/format";
 
 export function capitalize(word: string) {
   return word.toLowerCase().replace(/(^|[\s'-])\p{L}/gu, (m) => m.toUpperCase());
 }
-
-/** « DAUPHINS D'ANNECY » → « Dauphins d'Annecy » : d' et l' restent en minuscules */
-const clubCase = (name: string) =>
-  capitalize(name).replace(
-    /(\s)([DL])'/g,
-    (_, space: string, letter: string) => `${space}${letter.toLowerCase()}'`,
-  );
 
 type Swimmer = NonNullable<Awaited<ReturnType<typeof getSwimmer>>>;
 
@@ -59,7 +53,7 @@ export function SwimmerHeader({
         {swimmer.birthYear && swimmer.club ? " · " : ""}
         {swimmer.club ? (
           <Link href={`/club/${encodeURIComponent(swimmer.club.id)}`} className="underline">
-            {clubCase(swimmer.club.name)}
+            {titleCase(swimmer.club.name)}
           </Link>
         ) : null}
       </p>

@@ -11,7 +11,13 @@ import { humanizeCategories } from "@/lib/format";
 
 /** « ROMANS-SUR-ISÈRE » (écrit en capitales par la FFN) → « Romans-sur-Isère » */
 const placeCase = (text: string) =>
-  text === text.toUpperCase() && /\p{L}/u.test(text) ? capitalizePlace(text) : text;
+  text === text.toUpperCase() && /\p{L}/u.test(text)
+    ? // « Saint-Martin-D'Hères » → « Saint-Martin-d'Hères » : d' et l' restent en minuscules
+      capitalizePlace(text).replace(
+        /([\s-])([DL])'/g,
+        (_, sep: string, l: string) => `${sep}${l.toLowerCase()}'`,
+      )
+    : text;
 
 import { BackLink } from "./back-link";
 import { ToggleLinks } from "./toggle";
@@ -31,6 +37,8 @@ export interface LevelStyle {
   tint: string;
   /** Couleur seule, pour un trait, un point ou une bande */
   fill: string;
+  /** Texte de la couleur du niveau (sigle sans fond) */
+  text: string;
   border: string;
   shadowTop: string;
 }
@@ -42,6 +50,7 @@ const LEVELS: Record<string, LevelStyle> = {
     solid: "bg-level-dep text-on-level-dep",
     tint: "bg-level-dep-tint",
     fill: "bg-level-dep",
+    text: "text-level-dep-text",
     border: "border-level-dep",
     shadowTop: "shadow-[inset_0_6px_0_var(--color-level-dep)]",
   },
@@ -51,6 +60,7 @@ const LEVELS: Record<string, LevelStyle> = {
     solid: "bg-level-reg text-on-level-reg",
     tint: "bg-level-reg-tint",
     fill: "bg-level-reg",
+    text: "text-level-reg-text",
     border: "border-level-reg",
     shadowTop: "shadow-[inset_0_6px_0_var(--color-level-reg)]",
   },
@@ -60,6 +70,7 @@ const LEVELS: Record<string, LevelStyle> = {
     solid: "bg-level-nat text-on-level-nat",
     tint: "bg-level-nat-tint",
     fill: "bg-level-nat",
+    text: "text-level-nat-text",
     border: "border-level-nat",
     shadowTop: "shadow-[inset_0_6px_0_var(--color-level-nat)]",
   },
@@ -69,6 +80,7 @@ const LEVELS: Record<string, LevelStyle> = {
     solid: "bg-level-int text-on-level-int",
     tint: "bg-level-int-tint",
     fill: "bg-level-int",
+    text: "text-level-int-text",
     border: "border-level-int",
     shadowTop: "shadow-[inset_0_6px_0_var(--color-level-int)]",
   },
@@ -336,18 +348,19 @@ export type BadgeTone = "live" | "published" | "soon" | "done" | "partial";
 
 export function StatusBadge({ tone, children }: { tone: BadgeTone; children: ReactNode }) {
   const styles: Record<BadgeTone, string> = {
-    live: "bg-signal-live text-on-ink [--live-dot-color:var(--color-on-ink)]",
-    published: "bg-signal-soon text-on-ink",
-    soon: "bg-signal-soon-tint text-signal-soon",
-    done: "bg-signal-done text-on-ink",
-    partial: "bg-level-int text-on-level-int",
+    // Teintes douces, texte foncé : le sigle informe sans crier
+    live: "bg-[#fde6df] text-[#a3361c] [--live-dot-color:#a3361c]",
+    published: "bg-[#dbe4f1] text-ink",
+    soon: "bg-[#e4e9f0] text-[#2c3e55]",
+    done: "bg-[#e9edf2] text-text-muted",
+    partial: "bg-[#fbe8dc] text-[#94430f]",
   };
   return (
     <span
-      className={`inline-flex shrink-0 items-center gap-1 px-1 py-px text-[0.625rem] font-extrabold uppercase tracking-wider ${styles[tone]}`}
+      className={`inline-flex shrink-0 items-center gap-1 rounded px-1 text-[0.625rem] leading-[15px] font-semibold uppercase tracking-normal ${styles[tone]}`}
     >
-      {tone === "live" && <span className="live-dot size-1.5" aria-hidden="true" />}
       {children}
+      {tone === "live" && <span className="live-dot size-1.5" aria-hidden="true" />}
     </span>
   );
 }
@@ -371,18 +384,28 @@ export function CompetitionTile({
 }) {
   const s = levelStyle(level);
   return (
-    <Link href={href} className={`flex min-h-[150px] flex-col bg-tile ${s.shadowTop}`}>
-      <span className="eyebrow px-3.5 pt-3.5 text-text-secondary">
-        {s.label}
-        {pool ? ` · ${pool} m` : ""}
+    <Link
+      href={href}
+      // Carte neutre, liseré de la couleur du niveau à gauche
+      className="relative flex min-h-[132px] flex-col gap-1 overflow-hidden rounded-md bg-surface-sunken py-3 pr-3 pl-4"
+    >
+      <span aria-hidden="true" className={`absolute inset-y-0 left-0 w-1 ${s.fill}`} />
+      <span className="flex items-start justify-between gap-2">
+        <span className={`eyebrow ${s.text}`}>{s.label}</span>
+        {badge ? <StatusBadge tone={badge.tone}>{badge.label}</StatusBadge> : null}
       </span>
-      <span className="display-s px-3.5 pt-1.5 uppercase">{humanizeCategories(title)}</span>
-      <span className="px-3.5 pt-1 text-[0.8125rem] leading-snug text-text-secondary">
+      <span className="display-xs font-semibold">{humanizeCategories(placeCase(title))}</span>
+      <span className="line-clamp-2 text-[0.8125rem] leading-snug text-text-muted">
         {humanizeCategories(subtitle)}
       </span>
-      <span className="mt-auto flex items-center justify-between gap-2 px-3.5 pt-2.5 pb-3">
-        <span className="font-display text-lg font-bold">{dates}</span>
-        {badge ? <StatusBadge tone={badge.tone}>{badge.label}</StatusBadge> : null}
+      {/* Dates à gauche, bassin en sigle encadré à droite */}
+      <span className="mt-auto flex items-end justify-between gap-2 pt-1.5">
+        <span className="text-[0.9375rem] font-semibold">{dates}</span>
+        {pool ? (
+          <span className="shrink-0 rounded border border-current px-1 text-[0.6875rem] leading-4 font-semibold">
+            {pool} m
+          </span>
+        ) : null}
       </span>
     </Link>
   );
