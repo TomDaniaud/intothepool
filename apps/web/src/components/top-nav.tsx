@@ -56,13 +56,18 @@ const TABS = [
   },
 ];
 
-/** Barre de navigation en haut : la marque (accueil) à gauche, trois cases à droite */
+/**
+ * Barre de navigation en haut : la marque (présentation) à gauche, à droite un sélecteur compact
+ * de trois onglets en icônes (nom lu par les lecteurs d'écran). Une pastille blanche glisse
+ * sous l'onglet actif d'une page à l'autre.
+ */
 export function TopNav() {
   const pathname = usePathname();
+  const activeIndex = TABS.findIndex((t) => t.match(pathname));
   return (
     <nav
       aria-label="Navigation principale"
-      className="sticky top-0 z-20 flex items-stretch justify-between gap-0.5 bg-ink pt-[env(safe-area-inset-top)] text-on-ink"
+      className="sticky top-0 z-20 flex items-center justify-between gap-2 bg-ink py-2 pr-2 pl-3 pt-[max(8px,env(safe-area-inset-top))] text-on-ink"
     >
       {/* Historique interne de l'onglet, pour les boutons retour des en-têtes */}
       <BackTracker />
@@ -70,24 +75,33 @@ export function TopNav() {
       <Link
         href="/decouvrir"
         aria-current={pathname === "/decouvrir" ? "page" : undefined}
-        className="flex items-center px-3 font-display text-[0.9375rem] font-extrabold uppercase"
+        className="flex min-h-10 items-center font-display text-[0.9375rem] font-extrabold uppercase"
       >
         Intothepool
       </Link>
-      <div className="grid grid-cols-3 gap-0.5">
-        {TABS.map((t) => {
-          const active = t.match(pathname);
+      {/* Trois icônes ; une pastille blanche glisse sous l'onglet actif */}
+      <div className="relative grid grid-cols-3 rounded-[10px] bg-ink-raised p-[3px]">
+        <span
+          aria-hidden="true"
+          className={`absolute top-[3px] left-[3px] h-[38px] w-11 rounded-[7px] bg-on-ink transition-[transform,opacity] duration-300 ease-out motion-reduce:transition-none ${
+            activeIndex < 0 ? "opacity-0" : "opacity-100"
+          }`}
+          style={{ transform: `translateX(${Math.max(activeIndex, 0) * 100}%)` }}
+        />
+        {TABS.map((t, i) => {
+          const active = i === activeIndex;
           return (
             <Link
               key={t.href}
               href={t.href}
               aria-current={active ? "page" : undefined}
-              className={`label-tab flex min-h-14 w-[76px] whitespace-nowrap flex-col items-center justify-center gap-1 px-0.5 ${
-                active ? "bg-on-ink font-extrabold text-ink" : "bg-ink-raised text-on-ink-secondary"
+              title={t.label}
+              className={`relative grid h-[38px] w-11 place-items-center transition-colors duration-300 motion-reduce:transition-none ${
+                active ? "text-ink" : "text-on-ink-secondary"
               }`}
             >
               {icon(t.path, active && t.fillable)}
-              {t.label}
+              <span className="sr-only">{t.label}</span>
             </Link>
           );
         })}
