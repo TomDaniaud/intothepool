@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { saveMuted } from "@/components/mute-list";
 import { Chevron } from "@/components/ui";
-import { displayName, formatShortRange } from "@/lib/format";
+import { displayName, formatShortRange, titleCase } from "@/lib/format";
 
 export interface MySwimmer {
   iuf: string;
@@ -78,40 +78,45 @@ export function MySwimmersList({ initial, today }: { initial: MySwimmer[]; today
   return (
     <>
       {error ? (
-        <p role="alert" className="bg-level-int-tint px-4 py-3 text-[0.9375rem] text-ink">
+        <p
+          role="alert"
+          className="mx-3 mt-3 rounded-md bg-level-int-tint px-3.5 py-3 text-[0.9375rem] text-ink"
+        >
           {error}
         </p>
       ) : null}
-      <ul className="flex flex-col">
+      <ul className="flex flex-col gap-1.5 px-3 pt-3">
         {swimmers.map((s) => {
           const next = s.nextCompetition;
           const live = next ? next.startDate <= today : false;
           const name = displayName(s.lastName, s.firstName);
           return (
-            <li key={s.iuf} className="border-b border-line">
+            <li key={s.iuf} className="overflow-hidden rounded-md bg-surface-sunken">
               <div className="flex items-stretch">
                 <Link
                   href={`/nageur/${s.iuf}`}
-                  className="flex min-w-0 flex-1 items-center gap-3 py-3 pl-4"
+                  className="flex min-w-0 flex-1 items-center gap-3 py-3 pl-3.5"
                 >
                   <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                     <span className="flex items-center gap-1.5">
-                      <span className="display-xs truncate uppercase">{name}</span>
+                      <span className="display-xs truncate font-semibold">{name}</span>
                       {s.muted ? <BellOff /> : null}
                     </span>
                     <span className="truncate text-[0.8125rem] text-text-muted">
-                      {[s.birthYear, s.clubName].filter(Boolean).join(" · ")}
+                      {[s.birthYear, s.clubName ? titleCase(s.clubName) : null]
+                        .filter(Boolean)
+                        .join(" · ")}
                     </span>
                     {!live && (
                       <span className="truncate text-[0.8125rem] text-text-secondary">
                         {next
-                          ? `Prochaine : ${next.location ?? next.name}`
+                          ? `Prochaine : ${next.location ? titleCase(next.location) : next.name}`
                           : "Aucune compétition à venir référencée"}
                       </span>
                     )}
                   </span>
                   {next && !live && (
-                    <span className="shrink-0 text-right text-[0.8125rem] font-bold">
+                    <span className="shrink-0 text-right text-[0.8125rem] font-semibold">
                       {formatShortRange(next.startDate, next.endDate)}
                     </span>
                   )}
@@ -133,16 +138,21 @@ export function MySwimmersList({ initial, today }: { initial: MySwimmer[]; today
               {live && next && (
                 <Link
                   href={`/nageur/${s.iuf}/${next.id}`}
-                  className="flex items-center gap-2 bg-live py-1 pr-3 pl-4 text-ink"
+                  // En compétition : pied violet, comme sur l'accueil
+                  className="flex items-center gap-2 bg-[#6a4ce2] py-1 pr-3 pl-3.5 text-on-ink"
                 >
-                  <span className="live-dot scale-75" role="img" aria-label="En direct" />
-                  <span className="eyebrow min-w-0 flex-1 truncate">
-                    En compétition · {next.location ?? next.name}
+                  <span
+                    className="live-dot size-1.5 [--live-dot-color:var(--color-on-ink)]"
+                    role="img"
+                    aria-label="En compétition"
+                  />
+                  <span className="min-w-0 flex-1 truncate text-[0.8125rem] font-bold">
+                    {next.location ? titleCase(next.location) : next.name}
                   </span>
-                  <span className="shrink-0 text-xs font-bold">
+                  <span className="shrink-0 text-xs font-semibold">
                     {formatShortRange(next.startDate, next.endDate)}
                   </span>
-                  <Chevron className="text-ink" />
+                  <Chevron className="text-on-ink" />
                 </Link>
               )}
             </li>
@@ -234,11 +244,11 @@ function ActionMenu({
       onKeyDown={(e) => {
         if (e.key === "Escape") onClose();
       }}
-      className="m-0 mx-auto mt-auto w-full max-w-xl bg-surface p-0 text-ink backdrop:bg-ink/60 open:animate-[itp-sheet_220ms_ease-out]"
+      className="m-0 mx-auto mt-auto w-full max-w-xl overflow-hidden rounded-t-xl bg-surface p-0 text-ink backdrop:bg-ink/60 open:animate-[itp-sheet_220ms_ease-out]"
     >
       <div className="flex items-center justify-between gap-3 bg-ink px-4 py-3 text-on-ink">
         <span className="flex min-w-0 flex-col gap-0.5">
-          <span id={titleId} className="display-s truncate uppercase">
+          <span id={titleId} className="display-s truncate">
             {title}
           </span>
           <span className="text-[0.8125rem] text-on-ink-secondary">{subtitle}</span>
@@ -246,7 +256,7 @@ function ActionMenu({
         <button
           type="button"
           aria-label="Fermer"
-          className="grid size-11 shrink-0 place-items-center bg-ink-raised"
+          className="grid size-10 shrink-0 place-items-center rounded-md bg-ink-raised"
           onClick={onClose}
         >
           <svg
@@ -272,7 +282,7 @@ function ActionMenu({
             onClick={a.onSelect}
             className="flex min-h-12 flex-col justify-center gap-0.5 bg-surface px-4 py-3 text-left disabled:text-text-muted"
           >
-            <span className="text-[0.9375rem] font-bold">{a.label}</span>
+            <span className="text-[0.9375rem] font-semibold">{a.label}</span>
             {a.hint ? <span className="text-[0.8125rem] text-text-muted">{a.hint}</span> : null}
           </button>
         ))}

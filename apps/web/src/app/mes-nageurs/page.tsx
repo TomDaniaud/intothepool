@@ -15,7 +15,7 @@ export default async function MySwimmersPage() {
   const today = todayInParis();
 
   return (
-    <main>
+    <main className="pb-6">
       <PageHeader>
         <h1 className="display-l mt-1 uppercase">Mes nageurs</h1>
         <p className="text-[0.9375rem] text-on-ink-secondary">
@@ -30,7 +30,7 @@ export default async function MySwimmersPage() {
           </p>
           <Link
             href="/connexion?suite=/mes-nageurs"
-            className="flex min-h-12 items-center justify-center bg-ink px-4 font-bold text-on-ink"
+            className="flex min-h-12 items-center justify-center rounded-md bg-ink px-4 font-semibold text-on-ink"
           >
             Se connecter ou créer un compte
           </Link>
@@ -43,7 +43,7 @@ export default async function MySwimmersPage() {
           </p>
           <Link
             href="/#recherche"
-            className="flex min-h-12 items-center justify-center bg-ink px-4 font-bold text-on-ink"
+            className="flex min-h-12 items-center justify-center rounded-md bg-ink px-4 font-semibold text-on-ink"
           >
             Chercher un nageur
           </Link>
