@@ -157,12 +157,16 @@ export function Notif({ title, body, when }: { title: string; body: string; when
 }
 
 const NOTIFS = [
-  { title: "Demain à Bellerive : Nora Daniaud", body: "50 NL 09:14 · 100 Dos 10:42", when: "hier" },
-  { title: "Nora Daniaud nage à 10:42", body: "100 Dos · série 3 · couloir 5", when: "10:22" },
   {
-    title: "Nora Daniaud : 1:13.62 · record personnel",
-    body: "100 Dos · 1re de sa série · −0.88",
-    when: "10:46",
+    title: "Demain à Lyon : Nora Daniaud",
+    body: "100 NL 10:11 · 100 4 Nages 11:25 · 200 NL 16:05",
+    when: "sam.",
+  },
+  { title: "Nora Daniaud nage à 16:05", body: "200 NL · série 3 · couloir 5", when: "15:45" },
+  {
+    title: "Nora Daniaud : 2:03.12",
+    body: "200 NL · 2e de sa série et du classement",
+    when: "16:09",
   },
 ];
 
@@ -184,10 +188,10 @@ export function Notifications() {
         <Lead light>La veille, une heure avant, et juste après sa course.</Lead>
         <div aria-hidden="true" className="flex flex-col items-center pt-3 pb-1">
           <span className="text-[0.9375rem] font-semibold text-on-ink-secondary">
-            Samedi 14 décembre
+            Dimanche 22 novembre
           </span>
           <span className="font-display text-[4.5rem] leading-none font-semibold tracking-[-0.03em] tabular-nums">
-            10:46
+            16:10
           </span>
         </div>
         <ol className="flex flex-col gap-2">
@@ -267,17 +271,17 @@ const STORIES: Story[] = [
     time: "2:21.06",
     level: "National",
     levelBg: "bg-level-nat",
-    badge: { label: "Médaille", value: "2e", bg: "bg-medal-silver", ink: "text-ink" },
+    badge: { label: "Médaille", value: "1er", bg: "bg-medal-gold", ink: "text-ink" },
   },
   {
     first: "Nora",
     last: "Daniaud",
-    race: "100 Dos",
-    round: "Séries · 14 ans",
-    time: "1:13.62",
-    level: "Régional",
-    levelBg: "bg-level-reg",
-    badge: { label: "Record perso", value: "−0.88", bg: "bg-medal-gold", ink: "text-ink" },
+    race: "200 NL",
+    round: "Séries · 18 ans",
+    time: "2:03.12",
+    level: "National",
+    levelBg: "bg-level-nat",
+    badge: { label: "Médaille", value: "2e", bg: "bg-medal-silver", ink: "text-ink" },
   },
   {
     first: "Nina",
@@ -316,29 +320,31 @@ export function Moments() {
 // Progression : courbe et grille
 // ---------------------------------------------------------------------------
 
-const CURVE = [7412, 7365, 7298, 7334, 7241, 7180, 7206, 7155, 7102];
-const GRID_CS = 7008;
+/** 200 NL en bassin de 50 m, meilleur temps de chaque compétition, de février 2025 à juillet 2026 */
+const CURVE = [13105, 13048, 13028, 12879, 12889, 12719, 12643, 12659];
+/** Grille des championnats de France Elite (2025-2026, à son âge) */
+const GRID_CS = 12650;
 
-/** Courbe d'une épreuve sur la saison : le temps descend, la grille des France en pointillé */
+/** Courbe d'une épreuve : le temps descend et passe sous la grille des France, en pointillé */
 function ProgressionChart() {
   const W = 340;
   const H = 190;
   const top = 18;
   const bottom = 26;
-  const [lo, hi] = [6960, 7440];
+  const [lo, hi] = [12560, 13140];
   const x = (i: number) => 8 + (i * (W - 70)) / (CURVE.length - 1);
   // Temps plus court = plus haut : la courbe monte vers la droite
   const y = (cs: number) => top + ((cs - lo) / (hi - lo)) * (H - top - bottom);
   const line = CURVE.map((cs, i) => `${i ? "L" : "M"}${x(i)},${y(cs)}`).join(" ");
   const area = `${line} L${x(CURVE.length - 1)},${H - bottom} L${x(0)},${H - bottom} Z`;
-  const last = CURVE.length - 1;
+  const best = CURVE.indexOf(Math.min(...CURVE));
   const bests = CURVE.map((cs, i) => CURVE.slice(0, i + 1).every((v) => v >= cs));
   return (
     <svg
       viewBox={`0 0 ${W} ${H}`}
       className="h-auto w-full"
       role="img"
-      aria-label="100 Brasse : de 1:14.12 à 1:11.02 sur la saison, 0.94 s au-dessus de la grille des championnats de France"
+      aria-label="200 NL en bassin de 50 m : de 2:11.05 en février 2025 à 2:06.43 en mai 2026, sous la grille des championnats de France Elite (2:06.50)"
     >
       <defs>
         <linearGradient id="prog-fill" x1="0" x2="0" y1="0" y2="1">
@@ -357,7 +363,7 @@ function ProgressionChart() {
         strokeDasharray="5 4"
       />
       <text x={0} y={y(GRID_CS) - 6} fontSize={11} fontWeight={700} fill="var(--color-level-nat)">
-        Grille France 1:10.08
+        France Elite 2:06.50
       </text>
       <path
         d={line}
@@ -378,38 +384,36 @@ function ProgressionChart() {
           strokeWidth={2}
         />
       ))}
-      {/* Écart à la grille, du dernier record à la ligne */}
-      <line
-        x1={x(last) + 14}
-        x2={x(last) + 14}
-        y1={y(GRID_CS) + 3}
-        y2={y(CURVE[last] ?? 0) - 3}
-        stroke="var(--color-level-nat)"
-        strokeWidth={1.5}
-      />
+      {/* Le record qui passe sous la grille */}
       <text
-        x={x(last) + 20}
-        y={(y(GRID_CS) + y(CURVE[last] ?? 0)) / 2 + 4}
-        fontSize={12}
-        fontWeight={800}
-        fill="var(--color-level-nat)"
-      >
-        0.94 s
-      </text>
-      <text
-        x={x(last) + 8}
-        y={y(CURVE[last] ?? 0) + 26}
+        x={x(best) + 2}
+        y={y(CURVE[best] ?? 0) + 32}
         fontSize={13}
         fontWeight={800}
         fill="var(--color-ink)"
       >
-        1:11.02
+        2:06.43
+      </text>
+      <text
+        x={x(best) + 2}
+        y={y(CURVE[best] ?? 0) + 46}
+        fontSize={11}
+        fontWeight={700}
+        fill="var(--color-level-nat)"
+      >
+        −0.07 · qualifiée
       </text>
       <text x={0} y={H - 6} fontSize={11} fill="var(--color-text-muted)">
-        oct.
+        févr. 2025
       </text>
-      <text x={x(last)} y={H - 6} fontSize={11} textAnchor="end" fill="var(--color-text-muted)">
-        nov.
+      <text
+        x={x(CURVE.length - 1)}
+        y={H - 6}
+        fontSize={11}
+        textAnchor="end"
+        fill="var(--color-text-muted)"
+      >
+        juil. 2026
       </text>
     </svg>
   );
@@ -422,11 +426,13 @@ export function Progression() {
       className="flex flex-col gap-5 bg-surface px-4 pt-10 pb-11"
     >
       <Title id="progression">Voir le chemin parcouru</Title>
-      <Lead>Tous ses temps depuis Extranat, et ce qui lui manque pour les France.</Lead>
+      <Lead>
+        Tous ses temps depuis Extranat, et le jour où elle passe sous la grille des France.
+      </Lead>
       <div className="flex flex-col gap-1">
         <span className="flex items-baseline justify-between gap-3">
-          <span className="text-base font-bold">100 Brasse · 25 m</span>
-          <span className="text-[0.8125rem] text-text-muted">saison 2026-2027</span>
+          <span className="text-base font-bold">200 NL · 50 m</span>
+          <span className="text-[0.8125rem] text-text-muted">Nora Daniaud</span>
         </span>
         <ProgressionChart />
       </div>

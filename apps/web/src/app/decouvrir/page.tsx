@@ -46,12 +46,12 @@ export const metadata: Metadata = {
 };
 
 /*
- * Page de présentation, envoyée aux clubs et aux parents. Les visuels sont des maquettes faites
- * avec les vrais composants de l'app (frise, cases, courbe) et des nageurs fictifs : aucune donnée
- * réelle de nageur mineur.
+ * Page de présentation, envoyée aux clubs et aux parents. Les visuels sont faits avec les vrais
+ * composants de l'app (frise, cases, courbe) et les vraies courses de Nora Daniaud, majeure ;
+ * aucune donnée réelle de nageur mineur : les autres sont fictifs ou anonymisés.
  */
 
-const REG = levelStyle("REGIONAL");
+const NAT = levelStyle("NATIONAL");
 
 // ---------------------------------------------------------------------------
 // Maquettes
@@ -66,31 +66,41 @@ function PhoneMock() {
           <div className="flex flex-col gap-0.5 bg-[linear-gradient(180deg,var(--color-ink)_0%,var(--color-ink-deep)_100%)] px-4 pt-2 pb-4 text-on-ink">
             <span className="display-m uppercase">Nora Daniaud</span>
             <span className="text-[0.8125rem] text-on-ink-secondary">
-              Régional d'hiver · Bellerive · 25 m
+              Meeting national de Lyon · 25 m
             </span>
           </div>
           <LiveStrip>Compétition en cours</LiveStrip>
           <div className="flex items-baseline justify-between gap-3 px-4 pt-4 pb-1">
-            <DayHeading day="Samedi 14" aside="Ouverture 08h30" />
+            <DayHeading day="Dimanche 22" />
           </div>
           <div className="pb-24">
             <TimelineRow
-              time="09:14"
+              time="10:11"
               dot="done"
-              level={REG}
+              level={NAT}
               lineTop="bg-transparent"
               lineBottom="bg-ink"
-              title="50 NL · Séries"
-              detail="Série 4 · couloir 3"
-              result={{ big: "31.84", small: "5e · −0.42", tone: "better" }}
+              title="100 NL · Séries"
+              detail="Série 7 · couloir 3"
+              result={{ big: "56.93", small: "3e · +1.53", tone: "worse" }}
             />
             <TimelineRow
-              time="10:42"
-              dot="next"
-              level={REG}
+              time="11:25"
+              dot="done"
+              level={NAT}
               lineTop="bg-ink"
               lineBottom="bg-ink"
-              title="100 Dos · Séries"
+              title="100 4 Nages · Séries"
+              detail="Série 4 · couloir 3"
+              result={{ big: "1:07.71", small: "8e · −0.34", tone: "better" }}
+            />
+            <TimelineRow
+              time="16:05"
+              dot="next"
+              level={NAT}
+              lineTop="bg-ink"
+              lineBottom="bg-transparent"
+              title="200 NL · Séries"
               detail="Série 3 · couloir 5"
               note={
                 <span>
@@ -98,25 +108,12 @@ function PhoneMock() {
                 </span>
               }
             />
-            <TimelineRow
-              time="16:48"
-              dot="potential"
-              level={REG}
-              lineTop="bg-ink"
-              lineBottom="bg-transparent"
-              title="100 Dos · Finale"
-              detail="Finale potentielle"
-            />
           </div>
         </div>
       </PhoneFrame>
       {/* La notification déborde du téléphone, comme sur l'écran verrouillé */}
       <div className="absolute inset-x-[-6px] bottom-5 min-[400px]:inset-x-[-28px]">
-        <Notif
-          title="Nora Daniaud nage à 10:42"
-          body="100 Dos · série 3 · couloir 5"
-          when="10:22"
-        />
+        <Notif title="Nora Daniaud nage à 16:05" body="200 NL · série 3 · couloir 5" when="15:45" />
       </div>
     </div>
   );
