@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { BackTracker } from "./back-link";
 
 const icon = (path: ReactNode, filled: boolean) => (
@@ -56,13 +56,21 @@ const TABS = [
   },
 ];
 
+/** « /index » (régénération de l'accueil) et barre finale → chemin de la page */
+const normalize = (p: string) => (p === "/index" ? "/" : p.replace(/(.)\/$/, "$1"));
+
 /**
  * Barre de navigation en haut : la marque (présentation) à gauche, à droite un sélecteur compact
  * de trois onglets en icônes (nom lu par les lecteurs d'écran). Une pastille blanche glisse
  * sous l'onglet actif d'une page à l'autre.
  */
 export function TopNav() {
-  const pathname = usePathname();
+  const pathname = normalize(usePathname());
+  // Une page pré-générée (accueil en ISR) peut sortir du serveur sans onglet actif (chemin
+  // « /index » à la régénération), et l'hydratation ne corrige pas les classes : les onglets
+  // sont recréés une fois la page affichée, avec le chemin réel.
+  const [hydrated, setHydrated] = useState(false);
+  useEffect(() => setHydrated(true), []);
   const activeIndex = TABS.findIndex((t) => t.match(pathname));
   return (
     <nav
@@ -80,7 +88,10 @@ export function TopNav() {
         Intothepool
       </Link>
       {/* Trois icônes ; une pastille blanche glisse sous l'onglet actif */}
-      <div className="relative grid grid-cols-3 rounded-[10px] bg-ink-raised p-[3px]">
+      <div
+        key={hydrated ? "client" : "server"}
+        className="relative grid grid-cols-3 rounded-[10px] bg-ink-raised p-[3px]"
+      >
         <span
           aria-hidden="true"
           className={`absolute top-[3px] left-[3px] h-[38px] w-11 rounded-[7px] bg-on-ink transition-[transform,opacity] duration-300 ease-out motion-reduce:transition-none ${

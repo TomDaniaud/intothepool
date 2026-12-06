@@ -173,14 +173,14 @@ export function Notif({ title, body, when }: { title: string; body: string; when
 
 const NOTIFS = [
   {
-    title: "Demain à Lyon : Nora Daniaud",
-    body: "100 NL 10:11 · 100 4 Nages 11:25 · 200 NL 16:05",
+    title: "Demain à Lyon",
+    body: "Nora : 3 courses, première à 10:11 (100 NL)",
     when: "sam.",
   },
-  { title: "Nora Daniaud nage à 16:05", body: "200 NL · série 3 · couloir 5", when: "15:45" },
+  { title: "Nora nage à 16:05", body: "200 NL · série 3 · couloir 5", when: "15:45" },
   {
-    title: "Nora Daniaud : 2:03.12",
-    body: "200 NL · 2e de sa série et du classement",
+    title: "Nora · 200 NL · 2:03.12",
+    body: "2e · +2.38 sur l'engagement",
     when: "16:09",
   },
 ];

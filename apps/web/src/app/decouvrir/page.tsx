@@ -112,7 +112,7 @@ function PhoneMock() {
       </PhoneFrame>
       {/* La notification déborde du téléphone, comme sur l'écran verrouillé */}
       <div className="absolute inset-x-[-6px] bottom-5 min-[400px]:inset-x-[-28px]">
-        <Notif title="Nora Daniaud nage à 16:05" body="200 NL · série 3 · couloir 5" when="15:45" />
+        <Notif title="Nora nage à 16:05" body="200 NL · série 3 · couloir 5" when="15:45" />
       </div>
     </div>
   );

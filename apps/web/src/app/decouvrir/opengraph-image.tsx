@@ -77,8 +77,8 @@ export default async function Image() {
           }}
         >
           {[
-            ["Nora Daniaud nage à 16:05", "200 NL · série 3 · couloir 5", "#1f5bff"],
-            ["Nora Daniaud : 2:03.12", "2e de sa série · 200 NL", "#c3ccd6"],
+            ["Nora nage à 16:05", "200 NL · série 3 · couloir 5", "#1f5bff"],
+            ["Nora · 200 NL · 2:03.12", "2e · +2.38 sur l’engagement", "#c3ccd6"],
           ].map(([t, b, c]) => (
             <div
               key={t}

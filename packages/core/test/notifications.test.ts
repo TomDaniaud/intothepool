@@ -19,16 +19,22 @@ const prefs = (
   swimmerIuf: string | null = null,
 ): NotificationPrefs => ({ followed, self, swimmerIuf });
 
+// Texte « nage bientôt » : sans prénom pour sa propre fiche, résumé quand ils sont plusieurs
+const soonText: Candidate["text"] = (list, who) => ({
+  title: who.self ? "50 Dos à 10:59" : `${who.names} ${who.plural ? "nagent" : "nage"} à 10:59`,
+  body: list.length > 1 ? "50 Dos" : "50 Dos · série 4",
+});
+
 const candidate = (extra: Partial<Candidate>): Candidate => ({
   type: "soon",
   key: "k1",
   users: ["u1"],
   iuf: "1",
   name: "Titouan",
+  gender: "M",
   competitionId: "c1",
-  title: "Titouan nage à 10h59",
-  body: "50 Dos · série 4",
   url: "/nageur/1/c1",
+  text: soonText,
   ...extra,
 });
 
@@ -64,24 +70,25 @@ describe("réglages par profil", () => {
 
 describe("composeMessages", () => {
   it("regroupe deux nageurs du même départ en un message", () => {
-    const group = (name: string) => ({
-      key: "c1|1000",
-      title: (names: string) => `${names} nagent à 10h59`,
-      line: `${name} : 50 Dos`,
-      url: "/mes-nageurs",
-    });
+    const group = { key: "c1|1000", url: "/mes-nageurs" };
     const out = composeMessages(
-      [
-        candidate({ key: "a", group: group("Titouan") }),
-        candidate({ key: "b", iuf: "2", name: "Younes", group: group("Younes") }),
-      ],
+      [candidate({ key: "a", group }), candidate({ key: "b", iuf: "2", name: "Younes", group })],
       new Map([["u1", prefs(all(true))]]),
       10,
     );
     expect(out).toHaveLength(1);
     expect(out[0]?.keys).toEqual(["a", "b"]);
-    expect(out[0]?.message.title).toBe("Titouan et Younes nagent à 10h59");
-    expect(out[0]?.message.body).toBe("Titouan : 50 Dos\nYounes : 50 Dos");
+    expect(out[0]?.message.title).toBe("Titouan et Younes nagent à 10:59");
+    expect(out[0]?.message.body).toBe("50 Dos");
+    expect(out[0]?.message.url).toBe("/mes-nageurs");
+  });
+
+  it("sa propre fiche : pas de prénom", () => {
+    const settings = new Map([["u1", prefs(all(true), all(true), "1")]]);
+    const [own] = composeMessages([candidate({})], settings, 10);
+    expect(own?.message.title).toBe("50 Dos à 10:59");
+    const [other] = composeMessages([candidate({ iuf: "2" })], settings, 10);
+    expect(other?.message.title).toBe("Titouan nage à 10:59");
   });
 
   it("respecte les réglages et les heures calmes", () => {
@@ -102,7 +109,8 @@ describe("composeMessages", () => {
 describe("joinNames", () => {
   it("liste lisible", () => {
     expect(joinNames(["Léa"])).toBe("Léa");
-    expect(joinNames(["Léa", "Tom", "Ana"])).toBe("Léa, Tom et Ana");
+    expect(joinNames(["Léa", "Tom"])).toBe("Léa et Tom");
+    expect(joinNames(["Léa", "Tom", "Ana", "Léa"])).toBe("Léa et 2 autres nageurs");
   });
 });
 

@@ -31,16 +31,17 @@ La page commerciale Découvrir (`app/decouvrir/`) peut s'écarter de la biblioth
 
 ### Sections et listes
 
-| Brique                                  | Usage                                                                                                                               |
-| --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `SectionTitle`                          | Titre de section en capitales ; `aside` (info à droite) ou `href` (toute la ligne ouvre la page complète, « Voir tout » + chevron). |
-| `DayHeading`                            | Jour d'un programme (« Samedi 21 ») et sa mention à droite.                                                                         |
-| `ListRow`                               | Ligne de liste cliquable : titre, détail, mention, chevron.                                                                         |
-| `CompetitionCard`                       | Carte d'une compétition sur la fiche nageur : case de niveau, titre, dates, bandeau `live` facultatif.                              |
-| `CompetitionListRow`, `CompetitionTile` | Compétition en liste ou en case.                                                                                                    |
-| `Chevron`                               | Chevron de navigation.                                                                                                              |
-| `Notice`                                | Message sur fond clair (vide, source indisponible) ; `tone="warning"` ; `role` quand il répond à une action.                        |
-| `Skeleton`, `SkeletonLine`              | Chargement.                                                                                                                         |
+| Brique                     | Usage                                                                                                                                                         |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SectionTitle`             | Titre de section en capitales ; `aside` (info à droite) ou `href` (toute la ligne ouvre la page complète, « Voir tout » + chevron).                           |
+| `DayHeading`               | Jour d'un programme (« Samedi 21 ») et sa mention à droite.                                                                                                   |
+| `ListRow`                  | Ligne de liste cliquable : titre, détail, mention, chevron.                                                                                                   |
+| `CompetitionCard`          | Compétition en **liste** (fiche nageur, club…) : case de niveau à gauche, lieu, détail, dates, bandeau `live` facultatif. Toujours dans un `CompetitionList`. |
+| `CompetitionList`          | Pile de `CompetitionCard` (marge et espacement).                                                                                                              |
+| `CompetitionTile`          | Compétition en **bloc** (grille de l'accueil). Ce sont les deux seules présentations d'une compétition.                                                       |
+| `Chevron`                  | Chevron de navigation.                                                                                                                                        |
+| `Notice`                   | Message sur fond clair (vide, source indisponible) ; `tone="warning"` ; `role` quand il répond à une action.                                                  |
+| `Skeleton`, `SkeletonLine` | Chargement.                                                                                                                                                   |
 
 ### Cases et cartes
 

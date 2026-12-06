@@ -482,9 +482,21 @@ export function Chevron({ className = "text-text-muted" }: { className?: string 
 
 /**
  * Compétition en carte : case de niveau à gauche, lieu et détail, dates et chevron à droite ;
- * `live` (un LiveStrip) se colle dessous, à droite de la case de niveau. Pour les listes courtes d'un
- * nageur ; les longues listes passent par CompetitionListRow.
+ * `live` (un LiveStrip) se colle dessous, à droite de la case de niveau. Présentation « liste »
+ * de toute compétition (fiche nageur, club…), dans un CompetitionList ; la présentation « bloc »
+ * est CompetitionTile.
  */
+/** Pile de CompetitionCard, avec leur marge et leur espacement */
+export function CompetitionList({
+  children,
+  className = "",
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
+  return <div className={`flex flex-col gap-1.5 px-3 ${className}`}>{children}</div>;
+}
+
 export function CompetitionCard({
   href,
   level,
@@ -572,32 +584,6 @@ export function ListRow({
     <Link href={href} className={className}>
       {content}
     </Link>
-  );
-}
-
-/** Compétition en ligne de liste : niveau en couleur, lieu, détail, dates */
-export function CompetitionListRow({
-  href,
-  level,
-  title,
-  subtitle,
-  dates,
-}: {
-  href: string;
-  level: string;
-  title: string;
-  subtitle: string;
-  dates: string;
-}) {
-  const s = levelStyle(level);
-  return (
-    <ListRow
-      href={href}
-      eyebrow={<span className={`eyebrow ${s.text}`}>{s.label}</span>}
-      title={humanizeCategories(placeCase(title))}
-      meta={humanizeCategories(subtitle)}
-      aside={dates}
-    />
   );
 }
 

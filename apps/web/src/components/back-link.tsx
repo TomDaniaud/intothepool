@@ -145,6 +145,10 @@ export function BackLink({ href, label }: { href: string; label: string }) {
   return (
     <Link
       href={previous?.path ?? href}
+      // Sans page précédente, le retour remonte à la page parente en remplaçant celle-ci : sinon
+      // le retour de la parente ramènerait ici, et les deux pages se renverraient l'une à l'autre
+      replace={!previous}
+      data-history={previous ? undefined : "replace"}
       onClick={(e) => {
         if (!previous || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
         e.preventDefault();
