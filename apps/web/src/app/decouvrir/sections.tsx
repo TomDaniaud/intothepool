@@ -187,7 +187,7 @@ export function Notifications() {
           Les résultats viennent à vous
         </Title>
         <Lead light>
-          Mais aussi les engagements, les séries et bien d'autres choses, pour être au jus de la
+          Mais aussi les engagements, les séries et plus, pour être toujours au jus de la
           compétition.
         </Lead>
         <div aria-hidden="true" className="flex flex-col items-center pt-3 pb-1">
