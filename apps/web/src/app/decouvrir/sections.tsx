@@ -119,12 +119,9 @@ export function RaceDay() {
         Avant le départ, ses sept adversaires et leurs temps d'engagement. À la touche, son chrono
         et sa place.
       </Lead>
-      {/* Démo à l'échelle d'un écran de 375 px, réduite pour tenir dans la coque */}
-      <PhoneFrame dark className="mx-auto w-[320px]">
-        <div className="w-[375px] [zoom:0.8]">
-          <EventDemo />
-        </div>
-      </PhoneFrame>
+      <div className="isolate overflow-hidden rounded-md border border-line bg-surface shadow-[0_12px_40px_rgba(14,31,51,0.12)] max-[420px]:[zoom:0.9]">
+        <EventDemo />
+      </div>
       <p className="text-center text-[0.8125rem] text-text-secondary">
         Touchez Classement ou Engagement pour changer de vue.
       </p>
