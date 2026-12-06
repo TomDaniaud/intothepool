@@ -342,12 +342,9 @@ export function LiveStrip({ children, scroll = false }: { children: ReactNode; s
     <div className={`flex items-center gap-3 bg-live py-1 pr-4 text-ink ${scroll ? "" : "pl-4"}`}>
       <span className="min-w-0 flex-1 overflow-hidden text-[0.8125rem] font-semibold">
         {scroll ? (
-          <span className="marquee [animation-duration:14s]">
-            {/* 48 px entre la fin du texte et sa copie */}
-            <span style={{ paddingRight: 48 }}>{children}</span>
-            <span style={{ paddingRight: 48 }} aria-hidden="true">
-              {children}
-            </span>
+          <span className="marquee">
+            <span>{children}</span>
+            <span aria-hidden="true">{children}</span>
           </span>
         ) : (
           <span className="block truncate">{children}</span>
