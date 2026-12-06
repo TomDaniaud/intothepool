@@ -90,35 +90,40 @@ const BOARD = [
   { lane: 7, name: "Lina Morel", time: "1:18.45", place: 7 },
 ];
 
-/** Le tableau électronique de la piscine, la nageuse suivie en surbrillance */
+/**
+ * Résultats d'une série aux couleurs de l'app : en-tête encre en dégradé, lignes claires, la
+ * nageuse suivie en surbrillance verte
+ */
 function Scoreboard() {
   return (
     <div
       aria-hidden="true"
-      className="overflow-hidden rounded-lg bg-[#0b1522] text-on-ink shadow-[0_2px_0_#05090f,0_18px_36px_-18px_rgba(14,31,51,0.6)]"
+      className="overflow-hidden rounded-lg bg-surface ring-1 ring-line shadow-[0_18px_36px_-22px_rgba(14,31,51,0.45)]"
     >
-      <div className="flex items-baseline justify-between gap-3 px-4 pt-3.5 pb-2.5">
+      <div className="flex items-baseline justify-between gap-3 bg-[linear-gradient(180deg,var(--color-ink)_0%,var(--color-ink-deep)_100%)] px-4 pt-3.5 pb-3 text-on-ink">
         <span className="text-[0.9375rem] font-bold">100 Dos Dames · Série 3</span>
-        <span className="text-[0.8125rem] font-semibold text-on-ink-muted tabular-nums">10:44</span>
+        <span className="text-[0.8125rem] font-semibold text-on-ink-secondary tabular-nums">
+          10:44
+        </span>
       </div>
       <ol>
         {BOARD.map((r) => (
           <li
             key={r.lane}
-            className={`grid grid-cols-[1.75rem_minmax(0,1fr)_auto_1.75rem] items-center gap-2 border-t border-white/5 px-4 py-[7px] text-[0.9375rem] tabular-nums ${
-              r.you ? "bg-level-dep font-bold text-ink" : "text-on-ink-secondary"
+            className={`grid grid-cols-[1.75rem_minmax(0,1fr)_auto_1.75rem] items-center gap-2 border-b border-line px-4 py-[7px] text-[0.9375rem] tabular-nums last:border-b-0 ${
+              r.you ? "bg-level-dep-tint font-bold text-ink" : "text-ink"
             }`}
           >
-            <span className={r.you ? "" : "text-on-ink-muted"}>{r.lane}</span>
+            <span className={r.you ? "" : "text-text-muted"}>{r.lane}</span>
             <span className="truncate">{r.name}</span>
             <span className="font-semibold">{r.time}</span>
-            <span className="text-right">{r.place}</span>
+            <span className={`text-right ${r.you ? "" : "text-text-secondary"}`}>{r.place}</span>
           </li>
         ))}
       </ol>
-      <div className="flex items-center justify-between gap-3 bg-level-dep/15 px-4 py-2 text-[0.8125rem] text-on-ink">
+      <div className="flex items-center justify-between gap-3 border-t border-line bg-tile-soft px-4 py-2 text-[0.8125rem]">
         <span>Léa Martin · record personnel</span>
-        <span className="font-bold text-[#5ee0c4] tabular-nums">−0.81</span>
+        <span className="font-bold text-better-text tabular-nums">−0.81</span>
       </div>
     </div>
   );
