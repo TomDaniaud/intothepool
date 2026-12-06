@@ -31,10 +31,19 @@ export {
 } from "./accounts";
 export {
   type AccountStats,
+  assessLiveFfn,
+  type CompetitionFreshness,
+  collectSyncErrors,
   getAccountStats,
   getIndexStats,
+  getSyncHealth,
   type IndexStats,
+  type LiveFfnHealth,
   listRecentSyncRuns,
+  SYNC_EXPECTED_EVERY_MS,
+  type SyncErrorEntry,
+  type SyncHealth,
+  type SyncHealthTone,
   type SyncRunSummary,
   summarizeSyncRun,
 } from "./admin";

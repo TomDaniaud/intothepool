@@ -1,5 +1,6 @@
 import { type getCompetition, todayInParis } from "@intothepool/core";
 import { LevelChip, PageHeader, PageTitle, SegmentedLinks } from "@/components/ui";
+import { UpdatedAgo } from "@/components/updated-ago";
 import { formatShortRange, humanizeCategories } from "@/lib/format";
 
 type Competition = NonNullable<Awaited<ReturnType<typeof getCompetition>>>;
@@ -15,10 +16,22 @@ export function CompetitionHeader({
   swimmers: number;
 }) {
   const base = `/competition/${competition.id}`;
+  const today = todayInParis();
+  const ongoing =
+    competition.status === "active" &&
+    competition.startDate <= today &&
+    (competition.endDate ?? competition.startDate) >= today;
   return (
     <PageHeader
       back={{ href: "/", label: "Accueil" }}
-      aside={competition.status === "frozen" ? "résultats définitifs" : undefined}
+      aside={
+        competition.status === "frozen" ? (
+          "résultats définitifs"
+        ) : ongoing && competition.lastSyncedAt ? (
+          // Fraîcheur du programme et des inscrits, relus sur LiveFFN par la synchro horaire
+          <UpdatedAgo at={competition.lastSyncedAt.toISOString()} />
+        ) : undefined
+      }
       tabs={
         <SegmentedLinks
           options={[
@@ -29,7 +42,7 @@ export function CompetitionHeader({
               active: view === "nageurs",
             },
             // Médailles dès le début de la compétition (provisoires jusqu'à l'archivage)
-            ...(competition.status === "frozen" || competition.startDate <= todayInParis()
+            ...(competition.status === "frozen" || competition.startDate <= today
               ? [{ href: `${base}/medailles`, label: "Médailles", active: view === "medailles" }]
               : []),
           ]}

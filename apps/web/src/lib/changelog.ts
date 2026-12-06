@@ -18,6 +18,13 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: "2026-12-06",
+    title: "Vous savez quand le programme a été mis à jour",
+    changes: [
+      "Pendant une compétition en cours, l'en-tête indique depuis quand le programme et la liste des engagés ont été relus sur LiveFFN.",
+    ],
+  },
+  {
     date: "2026-12-04",
     title: "De beaux aperçus quand vous partagez un lien",
     changes: [
