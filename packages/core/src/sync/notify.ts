@@ -45,7 +45,7 @@ import {
   swimmers,
 } from "../db/schema";
 import { type EventSummary, getCompetitionEvents, matchEntryToEvent } from "../events";
-import { type Candidate, composeMessages } from "../notifications/compose";
+import { type Candidate, composeMessages, type Facts, type Who } from "../notifications/compose";
 import {
   type NotificationType,
   notificationEnabled,
@@ -89,13 +89,22 @@ export function formatCs(cs: number): string {
   const c = cs % 100;
   return m > 0 ? `${m}:${pad(s)}.${pad(c)}` : `${s}.${pad(c)}`;
 }
+/** « 09:39 » */
 const clock = (d: Date) =>
-  new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" })
-    .format(d)
-    .replace(":", "h")
-    .replace(/^0/, "");
+  new Intl.DateTimeFormat("fr-FR", {
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "Europe/Paris",
+  }).format(d);
 const weekday = (d: Date) =>
   new Intl.DateTimeFormat("fr-FR", { weekday: "long", timeZone: "Europe/Paris" }).format(d);
+const dayMonth = (d: Date) =>
+  new Intl.DateTimeFormat("fr-FR", {
+    weekday: "long",
+    day: "numeric",
+    month: "short",
+    timeZone: "Europe/Paris",
+  }).format(d);
 /** Heure de Paris, 0 à 23 (en-GB : « 09 », alors que fr-FR écrit « 09 h ») */
 export const parisHour = (d: Date) =>
   Number(
@@ -107,18 +116,32 @@ export const parisHour = (d: Date) =>
   ) % 24;
 const parisDay = (d: Date) =>
   new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(d);
+/** Nages abrégées : « 50 Pap », « 200 NL » */
 const STROKES: Record<string, string> = {
-  NL: "Nage libre",
+  NL: "NL",
   DOS: "Dos",
   BRASSE: "Brasse",
-  PAP: "Papillon",
+  PAP: "Pap",
   "4N": "4 Nages",
 };
 const cap = (w: string) => w.toLowerCase().replace(/(^|[\s'-])\p{L}/gu, (m) => m.toUpperCase());
+const upperFirst = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const plural = (n: number, word: string) => `${n} ${word}${n > 1 ? "s" : ""}`;
 const accord = (gender: string | null, m: string, f: string) => (gender === "F" ? f : m);
 const ordinal = (rank: number, gender: string | null) =>
   rank === 1 ? accord(gender, "1er", "1re") : `${rank}e`;
+/** Accord avec les nageurs concernés : « engagée », « engagés », « engagées » */
+const agree = (who: Who, m: string, f: string) => `${who.feminine ? f : m}${who.plural ? "s" : ""}`;
+/** « Nora : … », rien pour sa propre fiche (première lettre en capitale) */
+const prefixed = (who: Who, text: string) =>
+  who.self ? upperFirst(text) : `${who.names} : ${text}`;
+const sum = (list: Candidate[], key: "courses" | "records" | "finals" | "podiums" | "relays") =>
+  list.reduce((n, c) => n + (c.facts?.[key] ?? 0), 0);
+const firstAt = (list: Candidate[]) =>
+  list
+    .map((c) => c.facts?.at)
+    .filter((d): d is Date => d instanceof Date)
+    .sort((a, b) => a.getTime() - b.getTime())[0];
 function addDays(iso: string, days: number) {
   const d = new Date(`${iso}T12:00:00Z`);
   d.setUTCDate(d.getUTCDate() + days);
@@ -174,6 +197,18 @@ export async function notifyFollowers(
   const tomorrow = addDays(today, 1);
   const hour = parisHour(now);
   const report: NotifyReport = { swimmers: 0, sent: 0, requests: 0, skipped: 0 };
+  /** « aujourd'hui », « demain », « samedi », « samedi 28 nov. » au-delà d'une semaine */
+  const dayLabel = (at: Date) => {
+    const d = parisDay(at);
+    if (d === today) return "aujourd'hui";
+    if (d === tomorrow) return "demain";
+    return d <= addDays(today, 6) ? weekday(at) : dayMonth(at);
+  };
+  /** « à 09:49 », « demain à 09:49 » */
+  const when = (at: Date) =>
+    parisDay(at) === today ? `à ${clock(at)}` : `${dayLabel(at)} à ${clock(at)}`;
+  /** « 09:49 », « demain 09:49 » */
+  const stamp = (at: Date) => (parisDay(at) === today ? clock(at) : `${dayLabel(at)} ${clock(at)}`);
 
   // Nageurs suivis par un compte abonné, engagés dans une compétition proche, en cours
   // ou archivée depuis peu
@@ -309,27 +344,46 @@ export async function notifyFollowers(
   for (const pair of sorted) {
     const swimmerUrl = `/nageur/${pair.iuf}/${pair.competitionId}`;
     const listUrl = "/mes-nageurs";
+    const ident = {
+      iuf: pair.iuf,
+      name: pair.name,
+      gender: pair.gender,
+      competitionId: pair.competitionId,
+      url: swimmerUrl,
+    };
+    const grouped = { key: pair.competitionId, url: listUrl };
 
     // Résultats officiels : en base, sans requête
     if (pair.status === "frozen") {
       if (wants(pair, "official").length === 0) continue;
-      const summary = await competitionSummary(db, pair);
-      if (!summary) continue;
+      const facts = await competitionFacts(db, pair);
+      if (!facts) continue;
       candidates.push({
+        ...ident,
         type: "official",
         key: `official:${pair.competitionId}:${pair.iuf}`,
         users: pair.users.map((u) => u.id),
-        iuf: pair.iuf,
-        name: pair.name,
-        competitionId: pair.competitionId,
-        title: `${pair.name} · résultats officiels`,
-        body: `${pair.place} : ${summary}`,
-        url: swimmerUrl,
-        group: {
-          key: pair.competitionId,
-          title: () => `${pair.place} · résultats officiels`,
-          line: `${pair.name} : ${summary}`,
-          url: listUrl,
+        facts,
+        group: grouped,
+        text: (list, who) => {
+          const best = list.length === 1 ? list[0]?.facts?.bestRank : null;
+          const records = sum(list, "records");
+          const courses = sum(list, "courses");
+          const relays = sum(list, "relays");
+          return {
+            title: `Résultats officiels · ${pair.place}`,
+            body: prefixed(
+              who,
+              [
+                courses ? plural(courses, "course") : null,
+                best ? `meilleure place ${ordinal(best, "F")}` : null,
+                records ? plural(records, "record") : null,
+                relays ? plural(relays, "relais") : null,
+              ]
+                .filter(Boolean)
+                .join(" · "),
+            ),
+          };
         },
       });
       continue;
@@ -341,27 +395,19 @@ export async function notifyFollowers(
       .filter((u) => recent && pair.engagedAt >= u.since && pair.startDate >= today)
       .map((u) => u.id);
     if (engagedUsers.length > 0) {
-      const dates =
-        pair.endDate && pair.endDate !== pair.startDate
-          ? `du ${shortDate(pair.startDate)} au ${shortDate(pair.endDate)}`
-          : `le ${shortDate(pair.startDate)}`;
-      const line = `${pair.name} est ${accord(pair.gender, "engagé", "engagée")}`;
+      const dates = dateRange(pair.startDate, pair.endDate);
       candidates.push({
+        ...ident,
         type: "engaged",
         key: `engaged:${pair.competitionId}:${pair.iuf}`,
         users: engagedUsers,
-        iuf: pair.iuf,
-        name: pair.name,
-        competitionId: pair.competitionId,
-        title: `${line} à ${pair.place}`,
-        body: `${pair.competitionName}, ${dates}`,
-        url: swimmerUrl,
-        group: {
-          key: pair.competitionId,
-          title: (names) => `Engagés à ${pair.place} : ${names}`,
-          line: `${pair.competitionName}, ${dates}`,
-          url: listUrl,
-        },
+        group: grouped,
+        text: (_list, who) => ({
+          title: pair.competitionName,
+          body: who.self
+            ? `${upperFirst(agree(who, "engagé", "engagée"))} à ${pair.place} ${dates}`
+            : `${who.names} ${agree(who, "engagé", "engagée")}, ${dates}`,
+        }),
       });
     }
 
@@ -419,51 +465,55 @@ export async function notifyFollowers(
     if (lines.length === 0) continue;
 
     // Programme publié
+    // « Nora nage 4 courses dès samedi »
     if (needProgramme) {
-      const first = lines[0] as Line & { at: Date };
-      const days = [...new Set(lines.map((l) => parisDay(l.at as Date)))];
-      const summary = `${plural(lines.length, "course")}${
-        days.length > 1 ? ` sur ${days.length} jours` : ""
-      }, première ${weekday(first.at)} à ${clock(first.at)} (${first.race})`;
       candidates.push({
+        ...ident,
         type: "programme",
         key: programmeKey,
         users: pending(wants(pair, "programme"), programmeKey),
-        iuf: pair.iuf,
-        name: pair.name,
-        competitionId: pair.competitionId,
-        title: `${pair.name} · programme de ${pair.place}`,
-        body: cap(summary.slice(0, 1)) + summary.slice(1),
-        url: swimmerUrl,
-        group: {
-          key: pair.competitionId,
-          title: () => `Programme publié · ${pair.place}`,
-          line: `${pair.name} : ${summary}`,
-          url: listUrl,
+        facts: { courses: lines.length, at: lines[0]?.at ?? undefined },
+        group: grouped,
+        text: (list, who) => {
+          const courses = sum(list, "courses");
+          const first = firstAt(list);
+          const start = first ? ` ${courses > 1 ? "dès " : ""}${dayLabel(first)}` : "";
+          const count = `${plural(courses, "course")}${start}`;
+          return {
+            title: `Programme de ${pair.place} disponible`,
+            body: who.self
+              ? upperFirst(count)
+              : `${who.names} ${who.plural ? "nagent" : "nage"} ${count}`,
+          };
         },
       });
     }
 
-    // Veille du premier jour
+    // Veille du premier jour : « 3 courses, première à 09:39 (50 Pap) »
     if (needEve) {
       const day = lines.filter((l) => parisDay(l.at as Date) === pair.startDate);
       if (day.length > 0) {
-        const list = day.map((l) => `${l.race} ${clock(l.at as Date)}`).join(" · ");
         candidates.push({
+          ...ident,
           type: "eve",
           key: eveKey,
           users: pending(wants(pair, "eve"), eveKey),
-          iuf: pair.iuf,
-          name: pair.name,
-          competitionId: pair.competitionId,
-          title: `Demain à ${pair.place} : ${pair.name}`,
-          body: list,
-          url: swimmerUrl,
-          group: {
-            key: pair.competitionId,
-            title: () => `Demain à ${pair.place}`,
-            line: `${pair.name} : ${list}`,
-            url: listUrl,
+          facts: { courses: day.length, at: day[0]?.at ?? undefined, race: day[0]?.race },
+          group: grouped,
+          text: (list, who) => {
+            const courses = sum(list, "courses");
+            const first = firstAt(list);
+            const time = first ? clock(first) : "";
+            const one = list.length === 1 ? list[0]?.facts?.race : null;
+            return {
+              title: `Demain à ${pair.place}`,
+              body: prefixed(
+                who,
+                `${courses > 1 ? `${courses} courses, première à ${time}` : `1 course à ${time}`}${
+                  one ? ` (${one})` : ""
+                }`,
+              ),
+            };
           },
         });
       }
@@ -471,14 +521,7 @@ export async function notifyFollowers(
 
     if (!isOngoing) continue;
 
-    const users = pair.users.map((u) => u.id);
-    const base = {
-      users,
-      iuf: pair.iuf,
-      name: pair.name,
-      competitionId: pair.competitionId,
-      url: swimmerUrl,
-    };
+    const base = { ...ident, users: pair.users.map((u) => u.id) };
     let races: RaceRecord[] | null = null;
     const swimmerRaces = async () => {
       races ??= await getSwimmerRaces(db, pair.iuf);
@@ -490,27 +533,38 @@ export async function notifyFollowers(
       const { entry, event } = l;
       const wait = at.getTime() - now.getTime();
       const lineKey = `${pair.competitionId}:${pair.iuf}:${entry.label}:${entry.date}T${entry.time}`;
-      const where = [
-        entry.heat ? `série ${entry.heat}` : null,
-        entry.lane ? `couloir ${entry.lane}` : null,
-      ]
-        .filter(Boolean)
-        .join(", ");
+      const finalRound = l.stage > 1;
+      const round = event?.round ?? null;
+      // « 50 NL », « 50 NL finale A »
+      const raceLabel = finalRound && round ? `${l.race} ${lowerFirst(round)}` : l.race;
+      const facts = { at, race: raceLabel, round, heat: entry.heat, lane: entry.lane };
+      const where = (heat?: number | null, lane?: number | null) =>
+        [heat ? `série ${heat}` : null, lane ? `couloir ${lane}` : null].filter(
+          (s): s is string => s !== null,
+        );
 
       // Nage bientôt (prend le pas sur « séries publiées » et « finale composée »)
       if (wait > 0 && wait <= SOON_WINDOW_MS) {
-        const detail = [l.race, event?.round, where || null].filter(Boolean).join(" · ");
         candidates.push({
           ...base,
           type: "soon",
           key: `soon:${lineKey}`,
-          title: `${pair.name} nage à ${clock(at)}`,
-          body: detail,
-          group: {
-            key: `${pair.competitionId}|${at.getTime()}`,
-            title: (names) => `${names} nagent à ${clock(at)}`,
-            line: `${pair.name} : ${detail}`,
-            url: listUrl,
+          facts,
+          group: { key: `${pair.competitionId}|${at.getTime()}`, url: listUrl },
+          text: (list, who) => {
+            const f = list[0]?.facts ?? {};
+            const spots = where(f.heat, f.lane);
+            if (who.self && list.length === 1) {
+              return {
+                title: `${f.race} à ${clock(at)}`,
+                body: upperFirst(spots.join(", ") || pair.place),
+              };
+            }
+            const races = [...new Set(list.map((c) => c.facts?.race))].filter(Boolean);
+            return {
+              title: `${who.self ? "Départ" : `${who.names} ${who.plural ? "nagent" : "nage"}`} à ${clock(at)}`,
+              body: (list.length === 1 ? [f.race, ...spots] : races).join(" · "),
+            };
           },
         });
         continue;
@@ -518,25 +572,49 @@ export async function notifyFollowers(
 
       // Composition connue : séries (premier tour) ou finale
       if (wait > 0 && entry.lane) {
-        const finalRound = l.stage > 1;
-        const when = `${parisDay(at) === today ? "" : `${weekday(at)} `}${clock(at)}`;
         candidates.push({
           ...base,
           type: finalRound ? "finalLane" : "heats",
           key: `${finalRound ? "final" : "heats"}:${lineKey}`,
-          title: finalRound
-            ? `${pair.name} · ${event?.round ?? "finale"}, couloir ${entry.lane}`
-            : `${pair.name} · ${where}`,
-          body: `${l.race}${finalRound ? "" : event?.round ? ` · ${event.round}` : ""} · ${when}`,
-          group: {
-            key: `${pair.competitionId}|${finalRound ? "final" : "heats"}`,
-            title: () =>
-              finalRound ? `Finales composées · ${pair.place}` : `Séries publiées · ${pair.place}`,
-            line: `${pair.name} : ${l.race}${finalRound ? ` ${event?.round ?? ""}` : ""} · ${
-              finalRound ? `couloir ${entry.lane}` : where
-            } · ${when}`,
-            url: listUrl,
-          },
+          facts: { ...facts, race: l.race, courses: 1 },
+          group: grouped,
+          text: finalRound
+            ? (list, who) => {
+                const f = list[0]?.facts ?? {};
+                if (list.length > 1) {
+                  const first = firstAt(list);
+                  return {
+                    title: `Finales de ${pair.place} composées`,
+                    body: prefixed(
+                      who,
+                      `${list.length} finales, première ${first ? when(first) : ""}`,
+                    ),
+                  };
+                }
+                const final = lowerFirst(f.round ?? "finale");
+                return {
+                  title: who.self
+                    ? `${upperFirst(final)} · ${f.race}`
+                    : `${who.names} en ${final} · ${f.race}`,
+                  body: `Couloir ${f.lane} · ${f.at ? stamp(f.at) : ""}`,
+                };
+              }
+            : (list, who) => {
+                const f = list[0]?.facts ?? {};
+                const first = firstAt(list);
+                return {
+                  title: `Séries de ${pair.place} publiées`,
+                  body:
+                    list.length > 1
+                      ? prefixed(
+                          who,
+                          `${list.length} courses, première ${first ? when(first) : ""}`,
+                        )
+                      : who.self
+                        ? `${f.race} : ${[...where(f.heat, f.lane), f.at ? stamp(f.at) : ""].join(", ")}`
+                        : `${who.names} : ${[f.race, ...where(f.heat, f.lane), f.at ? stamp(f.at) : ""].join(", ")}`,
+                };
+              },
         });
         continue;
       }
@@ -566,31 +644,39 @@ export async function notifyFollowers(
       const group = page ? findGroup(page, event) : null;
       const mine = group?.results.find((r) => r.swimmer.iuf === pair.iuf);
       if (!mine) continue;
-      const result = await describeResult(db, pair, l, mine, compEvents, await swimmerRaces());
+      const result = await describeResult(
+        db,
+        pair,
+        l,
+        raceLabel,
+        mine,
+        compEvents,
+        await swimmerRaces(),
+      );
       candidates.push({
         ...base,
         type: "result",
         key: `result:${event.id}:${pair.iuf}`,
-        title: result.title,
-        body: result.body,
         url: result.url,
+        text: (_list, who) => (who.self ? result.self : result.followed),
       });
 
       if (mine.qualification) {
         const age = pair.birthYear ? Number(pair.startDate.slice(0, 4)) - pair.birthYear : null;
         const target = roundsForQualification(event, compEvents, mine.qualification, age)[0];
         if (target) {
+          const qualified = `${accord(pair.gender, "qualifié", "qualifiée")} en ${lowerFirst(target.round ?? "finale")}`;
+          const body = [l.race, target.startsAt ? stamp(target.startsAt) : null]
+            .filter(Boolean)
+            .join(" · ");
           candidates.push({
             ...base,
             type: "qualified",
             key: `qualified:${event.id}:${pair.iuf}`,
-            title: `${pair.name} ${accord(pair.gender, "qualifié", "qualifiée")} en ${lowerFirst(target.round ?? "finale")}`,
-            body: [
-              l.race,
-              target.startsAt ? `${weekday(target.startsAt)} à ${clock(target.startsAt)}` : null,
-            ]
-              .filter(Boolean)
-              .join(" · "),
+            text: (_list, who) => ({
+              title: who.self ? upperFirst(qualified) : `${pair.name} ${qualified}`,
+              body,
+            }),
           });
         }
       }
@@ -600,20 +686,28 @@ export async function notifyFollowers(
     const todays = lines.filter((l) => parisDay(l.at as Date) === today);
     const lastStart = todays.at(-1)?.at;
     if (hour >= RECAP_HOUR && lastStart && now.getTime() - lastStart.getTime() >= RECAP_DELAY_MS) {
-      const summary = await daySummary(db, pair, today, await swimmerRaces());
-      if (summary) {
+      const facts = await dayFacts(db, pair, today, await swimmerRaces());
+      if (facts) {
         candidates.push({
           ...base,
           type: "dayRecap",
           key: `day:${pair.competitionId}:${pair.iuf}:${today}`,
-          title: `${pair.name} · bilan de la journée`,
-          body: `${pair.place} : ${summary}`,
-          group: {
-            key: pair.competitionId,
-            title: () => `Bilan de la journée · ${pair.place}`,
-            line: `${pair.name} : ${summary}`,
-            url: listUrl,
-          },
+          facts,
+          group: grouped,
+          text: (list, who) => ({
+            title: `Journée à ${pair.place}`,
+            body: prefixed(
+              who,
+              [
+                plural(sum(list, "courses"), "course"),
+                sum(list, "records") ? plural(sum(list, "records"), "record") : null,
+                sum(list, "finals") ? plural(sum(list, "finals"), "finale") : null,
+                sum(list, "podiums") ? plural(sum(list, "podiums"), "podium") : null,
+              ]
+                .filter(Boolean)
+                .join(" · "),
+            ),
+          }),
         });
       }
     }
@@ -651,6 +745,12 @@ const shortDateFormat = new Intl.DateTimeFormat("fr-FR", {
   timeZone: "UTC",
 });
 const shortDate = (iso: string) => shortDateFormat.format(new Date(`${iso}T00:00:00Z`));
+/** « le 21 nov. », « du 21 au 22 nov. », « du 30 nov. au 1 déc. » */
+function dateRange(start: string, end: string | null) {
+  if (!end || end === start) return `le ${shortDate(start)}`;
+  const sameMonth = start.slice(0, 7) === end.slice(0, 7);
+  return `du ${sameMonth ? Number(start.slice(8, 10)) : shortDate(start)} au ${shortDate(end)}`;
+}
 
 /** Page de résultats d'une épreuve sur LiveFFN (null si pas encore publiée) */
 async function loadResults(
@@ -694,26 +794,32 @@ const STATUS: Record<string, [string, string]> = {
   DNF: ["abandon", "abandon"],
 };
 
+type Text = { title: string; body: string };
+
 /**
  * Message de résultat : temps, place (dans la catégorie du tour), écart à l'engagement ou au
  * tour qualificatif, record personnel et podium. Une disqualification donne son motif.
+ * Deux formes : sa propre fiche (sans prénom) et nageur suivi.
  */
 async function describeResult(
   db: Database,
   pair: Pair,
   l: Line,
+  label: string,
   mine: Result,
   compEvents: EventSummary[],
   races: RaceRecord[],
-): Promise<{ title: string; body: string; url: string }> {
+): Promise<{ self: Text; followed: Text; url: string }> {
   const event = l.event as EventSummary;
-  const heading = [l.race, event.round].filter(Boolean).join(" · ");
+  const swimmerUrl = `/nageur/${pair.iuf}/${pair.competitionId}`;
   if (mine.status !== "OK" || mine.timeCs === null) {
     const [m, f] = STATUS[mine.status] ?? [mine.status, mine.status];
+    const status = `${label} · ${accord(pair.gender, m, f)}`;
+    const body = mine.statusDetail ?? pair.place;
     return {
-      title: `${pair.name} : ${accord(pair.gender, m, f)}`,
-      body: [heading, mine.statusDetail].filter(Boolean).join(" · "),
-      url: `/nageur/${pair.iuf}/${pair.competitionId}`,
+      self: { title: status, body },
+      followed: { title: `${pair.name} · ${status}`, body },
+      url: swimmerUrl,
     };
   }
   const time = mine.timeCs;
@@ -768,23 +874,28 @@ async function describeResult(
   }
 
   const place = mine.rank
-    ? `${ordinal(mine.rank, pair.gender)}${podium && event.category ? ` · ${categoryText(event.category)}` : ""}`
+    ? `${ordinal(mine.rank, pair.gender)}${podium && event.category ? ` des ${categoryText(event.category)}` : ""}`
     : null;
-  return {
-    title: `${pair.name} : ${formatCs(time)}${record ? " · record personnel" : ""}${
-      podium && mine.rank
-        ? ` · ${["médaille d'or", "médaille d'argent", "médaille de bronze"][mine.rank - 1]}`
-        : ""
-    }`,
-    body: [
-      heading,
-      place,
-      record && previous !== null ? `−${formatCs(previous - time)} sur son record` : delta,
-    ]
-      .filter(Boolean)
-      .join(" · "),
+  const join = (parts: Array<string | null>) => parts.filter(Boolean).join(" · ");
+  const url = record && row ? `/carte/${row.id}` : swimmerUrl;
+  if (record && previous !== null) {
     // Un record mène à sa carte à partager
-    url: record && row ? `/carte/${row.id}` : `/nageur/${pair.iuf}/${pair.competitionId}`,
+    const title = `Record personnel · ${formatCs(time)}`;
+    return {
+      self: { title, body: join([label, `−${formatCs(previous - time)} sur le record`]) },
+      followed: {
+        title: `Record personnel pour ${pair.name} · ${formatCs(time)}`,
+        body: join([label, place]),
+      },
+      url,
+    };
+  }
+  const title = `${label} · ${formatCs(time)}`;
+  const body = join([place, delta]) || pair.place;
+  return {
+    self: { title, body },
+    followed: { title: `${pair.name} · ${title}`, body },
+    url,
   };
 }
 
@@ -809,36 +920,33 @@ function roundOf(round: string | null) {
   return "les séries";
 }
 
-/** « 2 courses · 1 record · 1 finale · 1 podium » à partir des courses en base */
-function summarize(
+/** Courses, records, finales et podiums à partir des courses en base */
+function raceFacts(
   list: RaceRecord[],
   all: RaceRecord[],
   history: Parameters<typeof previousBest>[2],
-) {
-  if (list.length === 0) return null;
-  const records = list.filter((r) => {
-    const p = previousBest(r, all, history);
-    return p !== null && r.timeCs < p;
-  }).length;
-  const finals = list.filter(isFinal).length;
-  const podiums = list.filter((r) => isPodium({ ...r, provisional: false })).length;
-  return [
-    plural(list.length, "course"),
-    records ? plural(records, "record") : null,
-    finals ? plural(finals, "finale") : null,
-    podiums ? plural(podiums, "podium") : null,
-  ]
-    .filter(Boolean)
-    .join(" · ");
+): Facts {
+  const ranks = list.map((r) => r.rank).filter((r): r is number => r !== null && r > 0);
+  return {
+    courses: list.length,
+    records: list.filter((r) => {
+      const p = previousBest(r, all, history);
+      return p !== null && r.timeCs < p;
+    }).length,
+    finals: list.filter(isFinal).length,
+    podiums: list.filter((r) => isPodium({ ...r, provisional: false })).length,
+    bestRank: ranks.length > 0 ? Math.min(...ranks) : null,
+  };
 }
 
-async function daySummary(db: Database, pair: Pair, day: string, races: RaceRecord[]) {
+async function dayFacts(db: Database, pair: Pair, day: string, races: RaceRecord[]) {
   const list = races.filter((r) => r.competitionId === pair.competitionId && r.date === day);
-  return summarize(list, races, await getStoredHistory(db, pair.iuf));
+  if (list.length === 0) return null;
+  return raceFacts(list, races, await getStoredHistory(db, pair.iuf));
 }
 
-/** Bilan d'une compétition archivée (résultats officiels) ; null sans résultat individuel */
-async function competitionSummary(db: Database, pair: Pair) {
+/** Bilan d'une compétition archivée (résultats officiels) ; null sans résultat */
+async function competitionFacts(db: Database, pair: Pair): Promise<Facts | null> {
   const [races, history, all] = await Promise.all([
     getSwimmerRaces(db, pair.iuf),
     getStoredHistory(db, pair.iuf),
@@ -846,7 +954,5 @@ async function competitionSummary(db: Database, pair: Pair) {
   ]);
   if (all.length === 0) return null;
   const list = races.filter((r) => r.competitionId === pair.competitionId);
-  const relays = all.filter((r) => r.isRelay).length;
-  const summary = summarize(list, races, history);
-  return [summary, relays ? plural(relays, "relais") : null].filter(Boolean).join(" · ") || null;
+  return { ...raceFacts(list, races, history), relays: all.filter((r) => r.isRelay).length };
 }

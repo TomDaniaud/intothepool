@@ -1,7 +1,12 @@
 /**
  * Des événements détectés pendant un passage aux messages envoyés à chaque compte : filtre
  * par réglages et heures calmes, puis regroupement (plusieurs nageurs suivis dans la même
- * compétition → un seul message). Fonctions pures.
+ * compétition → un seul message, résumé en une phrase). Fonctions pures.
+ *
+ * Trois formes pour un même événement :
+ * perso    sa propre fiche (compte nageur), sans prénom : « 4 courses dès samedi »
+ * suivi    un nageur suivi : « Nora nage 4 courses dès samedi »
+ * groupé   plusieurs nageurs suivis : « Nora et Titouan nagent 9 courses dès samedi »
  */
 import type { PushMessage } from "../push";
 import {
@@ -11,6 +16,34 @@ import {
   notificationEnabled,
 } from "./types";
 
+/** À qui s'adresse le message */
+export interface Who {
+  /** Sa propre fiche : pas de prénom, forme neutre */
+  self: boolean;
+  /** « Nora », « Nora et Titouan », « Nora et 4 autres nageurs » */
+  names: string;
+  plural: boolean;
+  /** Tous les nageurs concernés sont des nageuses (accord) */
+  feminine: boolean;
+}
+
+/** Données d'un événement, additionnées quand plusieurs se regroupent */
+export interface Facts {
+  courses?: number;
+  records?: number;
+  finals?: number;
+  podiums?: number;
+  relays?: number;
+  bestRank?: number | null;
+  /** Heure de départ (première course) */
+  at?: Date;
+  /** Épreuve abrégée : « 50 Pap » */
+  race?: string;
+  round?: string | null;
+  heat?: number | null;
+  lane?: number | null;
+}
+
 export interface Candidate {
   type: NotificationType;
   /** Clé d'envoi : un même événement n'est jamais annoncé deux fois au même compte */
@@ -19,23 +52,34 @@ export interface Candidate {
   iuf: string;
   /** Prénom du nageur */
   name: string;
+  gender: string | null;
   competitionId: string;
-  /** Message quand le nageur est seul concerné */
-  title: string;
-  body: string;
   url: string;
+  facts?: Facts;
+  /** Titre et texte, pour ce candidat seul ou pour tous ceux de son groupe */
+  text: (list: Candidate[], who: Who) => { title: string; body: string };
   /**
    * Regroupement : les candidats de même type et de même groupe forment un seul message pour
-   * un compte qui suit plusieurs nageurs (titre commun, une ligne par nageur)
+   * un compte qui en reçoit plusieurs (autre nageur, autre course)
    */
-  group?: { key: string; title: (names: string) => string; line: string; url: string };
+  group?: { key: string; url: string };
 }
 
-/** « Titouan », « Titouan et Younes », « Titouan, Younes et Léa » */
+/** « Titouan », « Titouan et Younes », « Titouan et 2 autres nageurs » */
 export function joinNames(names: string[]): string {
   const unique = [...new Set(names)];
-  if (unique.length <= 1) return unique[0] ?? "";
-  return `${unique.slice(0, -1).join(", ")} et ${unique.at(-1)}`;
+  if (unique.length <= 2) return unique.join(" et ");
+  return `${unique[0]} et ${unique.length - 1} autres nageurs`;
+}
+
+export function whoOf(list: Candidate[], self: boolean): Who {
+  const names = [...new Set(list.map((c) => c.name))];
+  return {
+    self,
+    names: joinNames(names),
+    plural: names.length > 1,
+    feminine: list.every((c) => c.gender === "F"),
+  };
 }
 
 export interface Outgoing {
@@ -69,6 +113,8 @@ export function composeMessages(
 
   const out: Outgoing[] = [];
   for (const [userId, groups] of byUser) {
+    const own = settings.get(userId)?.swimmerIuf ?? null;
+    const isSelf = (list: Candidate[]) => own !== null && list.every((c) => c.iuf === own);
     for (const list of groups.values()) {
       const first = list[0];
       if (!first) continue;
@@ -78,7 +124,11 @@ export function composeMessages(
           out.push({
             userId,
             keys: [c.key],
-            message: { title: c.title, body: c.body, url: c.url, tag: `${tag}-${c.iuf}` },
+            message: {
+              ...c.text([c], whoOf([c], isSelf([c]))),
+              url: c.url,
+              tag: `${tag}-${c.iuf}`,
+            },
           });
         }
         continue;
@@ -87,9 +137,9 @@ export function composeMessages(
         userId,
         keys: list.map((c) => c.key),
         message: {
-          title: first.group.title(joinNames(list.map((c) => c.name))),
-          body: list.map((c) => c.group?.line ?? c.body).join("\n"),
-          url: first.group.url,
+          ...first.text(list, whoOf(list, isSelf(list))),
+          // Un seul nageur (plusieurs courses) : sa fiche ; sinon Mes nageurs
+          url: new Set(list.map((c) => c.iuf)).size === 1 ? first.url : first.group.url,
           tag,
         },
       });
