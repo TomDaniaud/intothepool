@@ -48,6 +48,17 @@ export {
   summarizeSyncRun,
 } from "./admin";
 export {
+  buildFeed,
+  FEED_DAYS,
+  FEED_LIMIT,
+  type FeedCompetition,
+  type FeedEntries,
+  type FeedItem,
+  type FeedSwimmer,
+  recentHighlights,
+  shiftDay,
+} from "./analysis/feed";
+export {
   computeMoments,
   type HistoryTime,
   isFinal,

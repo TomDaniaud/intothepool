@@ -105,6 +105,7 @@ export async function listFollowedSwimmers(
       lastName: swimmers.lastName,
       firstName: swimmers.firstName,
       birthYear: swimmers.birthYear,
+      gender: swimmers.gender,
       clubName: structures.name,
       muted: follows.muted,
     })
@@ -122,6 +123,7 @@ export async function listFollowedSwimmers(
       id: competitions.id,
       name: competitions.name,
       location: competitions.location,
+      poolSize: competitions.poolSize,
       startDate: competitions.startDate,
       endDate: competitions.endDate,
     })

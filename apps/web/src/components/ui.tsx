@@ -106,10 +106,13 @@ export function PageHeader({
   children,
   tiles,
   tabs,
+  feature,
 }: {
   back?: { href: string; label: string };
   aside?: ReactNode;
   children: ReactNode;
+  /** Bloc mis en avant sous le titre, de bord à bord (carrousel de Mes nageurs) */
+  feature?: ReactNode;
   /** Rangée de cases collée au bas de l'en-tête, de bord à bord */
   tiles?: ReactNode;
   /**
@@ -135,9 +138,12 @@ export function PageHeader({
         </div>
       )}
       {/* Marge du bas réglée ici, jamais sur le titre : un peu d'air au-dessus des onglets ou des cases */}
-      <div className={`flex flex-col gap-1.5 ${tabs ? "pb-2" : tiles ? "pb-1" : "pb-5"}`}>
+      <div
+        className={`flex flex-col gap-1.5 ${tabs ? "pb-2" : tiles || feature ? "pb-1" : "pb-5"}`}
+      >
         {children}
       </div>
+      {feature ? <div className="-mx-4 pb-3">{feature}</div> : null}
       {tiles ? <div className="-mx-1 mt-1 mb-3 overflow-hidden rounded-md">{tiles}</div> : null}
       {tabs ? (
         // Fond blanc (jointures, filet du bas) qui commence en marine sur 1 px, et ombre blanche
@@ -273,7 +279,8 @@ export type CardTone = keyof typeof CARD_TONE;
  * intérieure commune. Les listes, elles, restent sans carte (ListRow).
  */
 export const cardClass = (tone: CardTone = "neutral") =>
-  `flex min-w-0 flex-col rounded-md px-3.5 pt-3 pb-3.5 ${CARD_TONE[tone]}`;
+  // Texte encre explicite : la carte reste lisible posée dans un en-tête (texte clair hérité)
+  `flex min-w-0 flex-col rounded-md px-3.5 pt-3 pb-3.5 text-ink ${CARD_TONE[tone]}`;
 
 /** Bassin en sigle encadré : « 25 m » */
 export function PoolBadge({ size }: { size: number | string }) {
