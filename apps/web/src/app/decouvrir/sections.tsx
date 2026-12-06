@@ -115,10 +115,9 @@ export function RaceDay() {
       aria-labelledby="jour-j"
       className="flex flex-col gap-5 bg-surface-sunken px-4 pt-10 pb-11"
     >
-      <Title id="jour-j">Toute sa série, couloir par couloir</Title>
+      <Title id="jour-j">Engagements et résultats, pensés pour les nageurs</Title>
       <Lead>
-        Avant le départ, ses sept adversaires et leurs temps d'engagement. À la touche, son chrono
-        et sa place.
+        Consultez vos engagements et basculez en un clic vers vos résultats, en toute simplicité.
       </Lead>
       <div className="isolate overflow-hidden rounded-md border border-line bg-surface shadow-[0_12px_40px_rgba(14,31,51,0.12)] max-[420px]:[zoom:0.9]">
         <EventDemo />
