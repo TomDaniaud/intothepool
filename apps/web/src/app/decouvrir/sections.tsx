@@ -280,8 +280,8 @@ const STORIES: Story[] = [
     race: "200 NL",
     round: "Séries · 18 ans",
     time: "2:03.12",
-    level: "National",
-    levelBg: "bg-level-nat",
+    level: "Départemental",
+    levelBg: "bg-level-dep text-on-level-dep",
     badge: { label: "Médaille", value: "2e", bg: "bg-medal-silver", ink: "text-ink" },
   },
   {
@@ -290,8 +290,8 @@ const STORIES: Story[] = [
     race: "50 NL",
     round: "Finale · 16 ans",
     time: "27.48",
-    level: "National",
-    levelBg: "bg-level-nat",
+    level: "Régional",
+    levelBg: "bg-level-reg",
     badge: { label: "Qualifiée", value: "France", bg: "bg-level-nat", ink: "text-on-ink" },
   },
 ];
