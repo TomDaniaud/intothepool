@@ -444,7 +444,7 @@ export function Chevron({ className = "text-text-muted" }: { className?: string 
 
 /**
  * Compétition en carte : case de niveau à gauche, lieu et détail, dates et chevron à droite ;
- * `live` colle le bandeau direct dessous, dans la même carte. Pour les listes courtes d'un
+ * `live` colle le bandeau direct dessous, à droite de la case de niveau. Pour les listes courtes d'un
  * nageur ; les longues listes passent par CompetitionListRow.
  */
 export function CompetitionCard({
@@ -465,27 +465,34 @@ export function CompetitionCard({
 }) {
   const s = levelStyle(level);
   return (
-    <div className="flex flex-col overflow-hidden rounded-md">
-      <Link href={href} className="grid grid-cols-[56px_minmax(0,1fr)_auto] bg-surface-sunken">
-        <span
-          className={`grid place-items-center font-display text-[0.9375rem] font-extrabold uppercase tracking-wide ${s.solid}`}
-          title={s.label}
-        >
-          {s.short}
+    // La case de niveau descend sur toute la hauteur, bandeau direct compris
+    <Link
+      href={href}
+      className="grid grid-cols-[56px_minmax(0,1fr)_auto] overflow-hidden rounded-md bg-surface-sunken"
+    >
+      <span
+        className={`row-span-2 grid place-items-center font-display text-[0.9375rem] font-extrabold uppercase tracking-wide ${s.solid}`}
+        title={s.label}
+      >
+        {s.short}
+      </span>
+      <span className="flex min-w-0 flex-col px-3 py-2.5">
+        <span className="truncate text-base font-medium">
+          {humanizeCategories(placeCase(title))}
         </span>
-        <span className="flex min-w-0 flex-col px-3 py-2.5">
-          <span className="truncate text-base font-medium">
-            {humanizeCategories(placeCase(title))}
-          </span>
-          <span className="truncate text-xs text-text-muted">{humanizeCategories(subtitle)}</span>
+        <span className="truncate text-xs text-text-muted">{humanizeCategories(subtitle)}</span>
+      </span>
+      <span className="flex items-center gap-2 pr-3.5 text-[0.8125rem] font-semibold">
+        {dates}
+        <Chevron />
+      </span>
+      {live ? (
+        // Bandeau aligné sur le titre de la carte
+        <span className="col-span-2 [&>div]:px-3">
+          <LiveStrip>{live}</LiveStrip>
         </span>
-        <span className="flex items-center gap-2 pr-3.5 text-[0.8125rem] font-semibold">
-          {dates}
-          <Chevron />
-        </span>
-      </Link>
-      {live ? <LiveStrip>{live}</LiveStrip> : null}
-    </div>
+      ) : null}
+    </Link>
   );
 }
 
