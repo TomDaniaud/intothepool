@@ -337,8 +337,10 @@ export function LiveBand({
  */
 export function LiveStrip({ children, scroll = false }: { children: ReactNode; scroll?: boolean }) {
   return (
-    <div className="flex items-center gap-3 bg-live px-4 py-1 text-ink">
-      <span className="eyebrow min-w-0 flex-1 overflow-hidden">
+    // Texte en casse normale (nouvelle DA). En défilement, pas de marge à gauche : le texte file
+    // jusqu'au bord et passe sous ce qui borde le bandeau (case de niveau d'une carte)
+    <div className={`flex items-center gap-3 bg-live py-1 pr-4 text-ink ${scroll ? "" : "pl-4"}`}>
+      <span className="min-w-0 flex-1 overflow-hidden text-[0.8125rem] font-semibold">
         {scroll ? (
           <span className="marquee [animation-duration:14s]">
             <span>{children}</span>
@@ -498,10 +500,7 @@ export function CompetitionCard({
         {dates}
         <Chevron />
       </span>
-      {live ? (
-        // Bandeau aligné sur le titre de la carte
-        <span className="col-span-2 [&>div]:px-3">{live}</span>
-      ) : null}
+      {live ? <span className="col-span-2">{live}</span> : null}
     </Link>
   );
 }
