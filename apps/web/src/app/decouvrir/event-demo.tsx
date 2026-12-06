@@ -18,11 +18,11 @@ const SWIMMERS = [
   { lane: 4, name: "ROUX Jade", year: 2011, club: "Vichy Natation", entry: 7420, time: 7388 },
   {
     lane: 5,
-    name: "MARTIN Léa",
+    name: "DANIAUD Nora",
     year: 2012,
     club: "Dauphins de Bellerive",
-    entry: 7518,
-    time: 7437,
+    entry: 7450,
+    time: 7362,
     mine: true,
   },
   { lane: 6, name: "FAURE Emma", year: 2012, club: "CN Bellerive", entry: 7590, time: 7611 },
@@ -34,7 +34,7 @@ const RANKED = [...SWIMMERS].sort((a, b) => a.time - b.time);
 const rankOf = (lane: number) => RANKED.findIndex((s) => s.lane === lane) + 1;
 
 export function EventDemo() {
-  const [view, setView] = useState<View>("heats");
+  const [view, setView] = useState<View>("ranking");
   const [mode, setMode] = useState<Mode>("result");
   const tint = levelStyle("REGIONAL").tint;
   const result = mode === "result";

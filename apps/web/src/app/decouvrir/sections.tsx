@@ -123,7 +123,7 @@ export function RaceDay() {
         <EventDemo />
       </div>
       <p className="text-center text-[0.8125rem] text-text-secondary">
-        Touchez Classement ou Engagement pour changer de vue.
+        Touchez Séries ou Engagement pour changer de vue.
       </p>
     </section>
   );
@@ -157,11 +157,11 @@ export function Notif({ title, body, when }: { title: string; body: string; when
 }
 
 const NOTIFS = [
-  { title: "Demain à Bellerive : Léa Martin", body: "50 NL 09:14 · 100 Dos 10:42", when: "hier" },
-  { title: "Léa Martin nage à 10:42", body: "100 Dos · série 3 · couloir 5", when: "10:22" },
+  { title: "Demain à Bellerive : Nora Daniaud", body: "50 NL 09:14 · 100 Dos 10:42", when: "hier" },
+  { title: "Nora Daniaud nage à 10:42", body: "100 Dos · série 3 · couloir 5", when: "10:22" },
   {
-    title: "Léa Martin : 1:14.37 · record personnel",
-    body: "100 Dos · 2e de sa série · −0.81",
+    title: "Nora Daniaud : 1:13.62 · record personnel",
+    body: "100 Dos · 1re de sa série · −0.88",
     when: "10:46",
   },
 ];
@@ -270,14 +270,14 @@ const STORIES: Story[] = [
     badge: { label: "Médaille", value: "2e", bg: "bg-medal-silver", ink: "text-ink" },
   },
   {
-    first: "Léa",
-    last: "Martin",
+    first: "Nora",
+    last: "Daniaud",
     race: "100 Dos",
     round: "Séries · 14 ans",
-    time: "1:14.37",
+    time: "1:13.62",
     level: "Régional",
     levelBg: "bg-level-reg",
-    badge: { label: "Record perso", value: "−0.81", bg: "bg-medal-gold", ink: "text-ink" },
+    badge: { label: "Record perso", value: "−0.88", bg: "bg-medal-gold", ink: "text-ink" },
   },
   {
     first: "Nina",

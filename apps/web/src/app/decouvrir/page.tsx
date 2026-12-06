@@ -64,7 +64,7 @@ function PhoneMock() {
       <PhoneFrame open dark>
         <div aria-hidden="true">
           <div className="flex flex-col gap-0.5 bg-[linear-gradient(180deg,var(--color-ink)_0%,var(--color-ink-deep)_100%)] px-4 pt-2 pb-4 text-on-ink">
-            <span className="display-m uppercase">Léa Martin</span>
+            <span className="display-m uppercase">Nora Daniaud</span>
             <span className="text-[0.8125rem] text-on-ink-secondary">
               Régional d'hiver · Bellerive · 25 m
             </span>
@@ -112,7 +112,11 @@ function PhoneMock() {
       </PhoneFrame>
       {/* La notification déborde du téléphone, comme sur l'écran verrouillé */}
       <div className="absolute inset-x-[-6px] bottom-5 min-[400px]:inset-x-[-28px]">
-        <Notif title="Léa Martin nage à 10:42" body="100 Dos · série 3 · couloir 5" when="10:22" />
+        <Notif
+          title="Nora Daniaud nage à 10:42"
+          body="100 Dos · série 3 · couloir 5"
+          when="10:22"
+        />
       </div>
     </div>
   );
