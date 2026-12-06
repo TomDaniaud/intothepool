@@ -180,3 +180,141 @@ export function ToggleLinks({
     </Frame>
   );
 }
+
+/** Classes d'une case d'un choix à trois options et plus */
+const segmentClass = (active: boolean, deep: boolean) =>
+  `flex min-h-11 items-center justify-center whitespace-nowrap px-3.5 text-[0.8125rem] ${
+    active
+      ? `${deep ? "bg-ink-deep" : "bg-ink"} font-extrabold text-on-ink`
+      : "bg-tile-soft font-semibold text-text-secondary"
+  }`;
+
+/** Cases jointives d'un choix à trois options et plus, double flèche sur chaque jointure */
+function SegmentFrame({
+  count,
+  label,
+  deep,
+  children,
+}: {
+  count: number;
+  label?: string;
+  deep: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <fieldset
+      aria-label={label}
+      className="relative m-0 grid min-w-0 gap-0.5 border-0 p-0"
+      style={{
+        gridTemplateColumns: `repeat(${count}, minmax(0, 1fr))`,
+        backgroundImage: deep ? jointsBackground(count) : undefined,
+      }}
+    >
+      {children}
+      {Array.from({ length: count - 1 }, (_, i) => (
+        <SwapMark
+          // biome-ignore lint/suspicious/noArrayIndexKey: jointures fixes, dans l'ordre
+          key={i}
+          dim={false}
+          size="xs"
+          deep={deep}
+          left={`${((i + 1) * 100) / count}%`}
+        />
+      ))}
+    </fieldset>
+  );
+}
+
+export interface SegmentOption<T> {
+  value: T;
+  label: string;
+  /** Nombre d'éléments, affiché après le libellé ; à zéro, l'option est fermée */
+  count?: number;
+}
+
+/**
+ * Choix exclusif à état local, quel que soit le nombre d'options : à deux, la bascule A ⇄ B ;
+ * au-delà, des cases jointives. Tous les choix en boutons du site passent par ici.
+ */
+export function Segmented<T extends string | number>({
+  options,
+  value,
+  onChange,
+  label,
+  deep = false,
+  disabled = false,
+}: {
+  options: ReadonlyArray<SegmentOption<T>>;
+  value: T;
+  onChange: (v: T) => void;
+  /** Nom du choix pour les lecteurs d'écran */
+  label?: string;
+  /** Sous l'en-tête (PageHeader tabs) */
+  deep?: boolean;
+  /** Tout le choix fermé (enregistrement en cours…) */
+  disabled?: boolean;
+}) {
+  const text = (o: SegmentOption<T>) => (o.count !== undefined ? `${o.label} ${o.count}` : o.label);
+  const [a, b, ...rest] = options;
+  if (a && b && rest.length === 0)
+    return (
+      <Toggle
+        label={label}
+        value={value}
+        onChange={onChange}
+        deep={deep}
+        options={[
+          { value: a.value, label: text(a), disabled: disabled || a.count === 0 },
+          { value: b.value, label: text(b), disabled: disabled || b.count === 0 },
+        ]}
+      />
+    );
+  return (
+    <SegmentFrame count={options.length} label={label} deep={deep}>
+      {options.map((o) => (
+        <button
+          key={String(o.value)}
+          type="button"
+          aria-pressed={value === o.value}
+          disabled={disabled || o.count === 0}
+          onClick={() => onChange(o.value)}
+          className={`${segmentClass(value === o.value, deep)} disabled:opacity-40`}
+        >
+          {text(o)}
+        </button>
+      ))}
+    </SegmentFrame>
+  );
+}
+
+/**
+ * Choix exclusif dont l'état est dans l'URL, sous l'en-tête : à deux, la bascule A ⇄ B ; au-delà,
+ * des cases jointives
+ */
+export function SegmentedLinks({
+  options,
+  label,
+}: {
+  options: Array<{ href: string; label: string; active: boolean }>;
+  label?: string;
+}) {
+  const [a, b, ...rest] = options;
+  if (a && b && rest.length === 0) return <ToggleLinks options={[a, b]} label={label} deep />;
+  return (
+    <SegmentFrame count={options.length} label={label} deep>
+      {options.map((o) => (
+        <Link
+          key={o.href}
+          href={o.href}
+          // Onglets d'une même page : pas d'entrée d'historique, le retour quitte la page
+          replace
+          data-history="replace"
+          aria-current={o.active ? "true" : undefined}
+          className={segmentClass(o.active, true)}
+        >
+          {o.label}
+        </Link>
+      ))}
+    </SegmentFrame>
+  );
+}

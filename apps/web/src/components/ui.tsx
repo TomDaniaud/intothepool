@@ -20,9 +20,9 @@ const placeCase = (text: string) =>
     : text;
 
 import { BackLink } from "./back-link";
-import { jointsBackground, SwapMark, ToggleLinks } from "./toggle";
+import { SegmentedLinks } from "./toggle";
 
-export { BackLink };
+export { BackLink, SegmentedLinks };
 
 // ---------------------------------------------------------------------------
 // Niveaux de compétition : une couleur par niveau, toujours accompagnée de son libellé
@@ -149,6 +149,16 @@ export function PageHeader({
 }
 
 /** Heure de passage d'une course (programme, frise) : chiffres Inter, gras */
+/** Titre d'une page dans son en-tête, et sa ligne d'explication facultative */
+export function PageTitle({ children, sub }: { children: ReactNode; sub?: ReactNode }) {
+  return (
+    <>
+      <h1 className="display-l mt-1 uppercase">{children}</h1>
+      {sub ? <p className="text-[0.9375rem] text-on-ink-secondary">{sub}</p> : null}
+    </>
+  );
+}
+
 export const CLOCK = "text-[1.0625rem] font-bold tabular-nums";
 /** Temps réalisé ou d'engagement dans une liste (fiche d'épreuve, frise) */
 export const RESULT_TIME = "text-base font-semibold tabular-nums";
@@ -236,51 +246,61 @@ export function Tile({
   );
 }
 
-/** Choix exclusif en cases jointives, sous forme de liens (état dans l'URL) */
-export function SegmentedLinks({
-  options,
-}: {
-  options: Array<{ href: string; label: string; active: boolean }>;
-}) {
-  // Deux entrées : une bascule A ⇄ B, avec la double flèche sur la jointure
-  const [a, b, ...rest] = options;
-  if (a && b && rest.length === 0) return <ToggleLinks options={[a, b]} deep />;
+/** Fonds de carte : neutre, qualification (teinte nationale), médailles */
+const CARD_TONE = {
+  neutral: "bg-tile",
+  qualified: "bg-level-nat-tint",
+  gold: "bg-medal-gold",
+  silver: "bg-medal-silver",
+  bronze: "bg-medal-bronze",
+} as const;
+export type CardTone = keyof typeof CARD_TONE;
+
+/**
+ * Carte d'aperçu (fiche nageur : moments, progression, qualification) : coins de 6 px, marge
+ * intérieure commune. Les listes, elles, restent sans carte (ListRow).
+ */
+export const cardClass = (tone: CardTone = "neutral") =>
+  `flex min-w-0 flex-col rounded-md px-3.5 pt-3 pb-3.5 ${CARD_TONE[tone]}`;
+
+/** Bassin en sigle encadré : « 25 m » */
+export function PoolBadge({ size }: { size: number | string }) {
   return (
-    // Cases jointives séparées d'un filet blanc, double flèche sur chaque jointure
-    <div
-      className="relative grid gap-0.5"
-      style={{
-        gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))`,
-        backgroundImage: jointsBackground(options.length),
-      }}
-    >
-      {options.map((o) => (
-        <Link
-          key={o.href}
-          href={o.href}
-          // Onglets d'une même page : pas d'entrée d'historique, le retour quitte la page
-          replace
-          data-history="replace"
-          aria-current={o.active ? "true" : undefined}
-          className={`flex min-h-11 items-center justify-center whitespace-nowrap px-3.5 text-[0.8125rem] ${
-            o.active
-              ? "bg-ink-deep font-extrabold text-on-ink"
-              : "bg-tile-soft font-semibold text-text-secondary"
-          }`}
-        >
-          {o.label}
-        </Link>
-      ))}
-      {options.slice(1).map((o, i) => (
-        <SwapMark
-          key={o.href}
-          dim={false}
-          size="xs"
-          deep
-          left={`${((i + 1) * 100) / options.length}%`}
-        />
-      ))}
-    </div>
+    <span className="shrink-0 rounded border border-current px-1 text-[0.6875rem] leading-4 font-semibold">
+      {size} m
+    </span>
+  );
+}
+
+/** Petit bouton d'action dans une carte (« Créer un compte », « Voir ») */
+export const SMALL_ACTION =
+  "shrink-0 rounded-md bg-ink px-3 py-2 text-sm font-semibold text-on-ink";
+
+/**
+ * Carte d'aperçu sans accès : un exemple grisé (masqué aux lecteurs d'écran), l'invitation et
+ * son action. Toute la carte est le lien.
+ */
+export function LockedCard({
+  href,
+  sample,
+  text,
+  action,
+}: {
+  href: string;
+  sample: ReactNode;
+  text: ReactNode;
+  action: string;
+}) {
+  return (
+    <Link href={href} className={`mx-3 gap-2 ${cardClass()}`}>
+      <span className="text-text-disabled" aria-hidden="true">
+        {sample}
+      </span>
+      <span className="flex items-center justify-between gap-3">
+        <span className="text-[0.875rem] text-text-secondary">{text}</span>
+        <span className={SMALL_ACTION}>{action}</span>
+      </span>
+    </Link>
   );
 }
 
@@ -353,7 +373,29 @@ export const SkeletonLine = ({ className, dark }: { className: string; dark?: bo
   </Skeleton>
 );
 
-export function SectionTitle({ children, aside }: { children: ReactNode; aside?: ReactNode }) {
+/**
+ * Titre de section, en capitales. Avec `href`, toute la ligne ouvre la page complète de la
+ * section : l'info utile à droite (ou « Voir tout »), soulignée, et un chevron.
+ */
+export function SectionTitle({
+  children,
+  aside,
+  href,
+}: {
+  children: ReactNode;
+  aside?: ReactNode;
+  href?: string;
+}) {
+  if (href)
+    return (
+      <Link href={href} className="flex items-center justify-between gap-3 px-4 pt-5 pb-2.5">
+        <h2 className="display-s uppercase">{children}</h2>
+        <span className="flex shrink-0 items-center gap-1 text-[0.8125rem] font-bold text-ink">
+          <span className="underline underline-offset-2">{aside ?? "Voir tout"}</span>
+          <Chevron className="text-ink" />
+        </span>
+      </Link>
+    );
   return (
     <div className="flex items-baseline justify-between gap-3 px-4 pt-5 pb-2.5">
       <h2 className="display-s uppercase">{children}</h2>
@@ -397,48 +439,6 @@ export function Chevron({ className = "text-text-muted" }: { className?: string 
     >
       <path d="M9 6l6 6-6 6" />
     </svg>
-  );
-}
-
-/** Ligne de compétition : case de niveau à gauche, ville et nom, dates à droite */
-export function CompetitionRow({
-  href,
-  level,
-  title,
-  subtitle,
-  dates,
-  striped,
-}: {
-  href: string;
-  level: string;
-  title: string;
-  subtitle: string;
-  dates: string;
-  striped: boolean;
-}) {
-  const s = levelStyle(level);
-  return (
-    <Link
-      href={href}
-      className={`grid grid-cols-[56px_minmax(0,1fr)_auto] overflow-hidden rounded-md ${striped ? "bg-surface-sunken" : "bg-surface-sunken"}`}
-    >
-      <span
-        className={`grid place-items-center font-display text-[0.9375rem] font-extrabold uppercase tracking-wide ${s.solid}`}
-        title={s.label}
-      >
-        {s.short}
-      </span>
-      <span className="flex min-w-0 flex-col px-3 py-2.5">
-        <span className="truncate text-[1rem] font-medium">
-          {humanizeCategories(placeCase(title))}
-        </span>
-        <span className="truncate text-xs text-text-muted">{humanizeCategories(subtitle)}</span>
-      </span>
-      <span className="flex items-center gap-2 pr-3.5 text-[0.8125rem] font-semibold">
-        {dates}
-        <Chevron />
-      </span>
-    </Link>
   );
 }
 

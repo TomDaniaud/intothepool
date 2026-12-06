@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { CompetitionRows } from "@/components/swimmer-sections";
-import { PageHeader, SectionTitle } from "@/components/ui";
+import { PageHeader, PageTitle, SectionTitle } from "@/components/ui";
 import { displayName } from "@/lib/format";
 import { loadSwimmer } from "../data";
 import { swimmerMetadata } from "../meta";
@@ -31,8 +31,7 @@ export default async function SwimmerCompetitionsPage({
   return (
     <main>
       <PageHeader back={{ href: `/nageur/${iuf}`, label: name }}>
-        <h1 className="display-l mt-1 uppercase">Compétitions</h1>
-        <p className="text-[0.9375rem] text-on-ink-secondary">{name}</p>
+        <PageTitle sub={name}>Compétitions</PageTitle>
       </PageHeader>
       {live && (
         <section>

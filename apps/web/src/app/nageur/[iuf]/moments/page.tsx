@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { MomentsFilter } from "@/components/moments-filter";
 import { byImportance } from "@/components/swimmer-sections";
-import { Notice, PageHeader } from "@/components/ui";
+import { PageTitle } from "@/components/ui";
 import { displayName } from "@/lib/format";
 import { loadSwimmer, season } from "../data";
 import { swimmerMetadata } from "../meta";
@@ -26,26 +26,17 @@ export default async function SwimmerMomentsPage({ params }: { params: Promise<{
   const name = displayName(swimmer.lastName, swimmer.firstName);
 
   return (
-    <main>
-      <PageHeader back={{ href: `/nageur/${iuf}`, label: name }}>
-        <h1 className="display-l mt-1 uppercase">Moments</h1>
-        <p className="text-[0.9375rem] text-on-ink-secondary">
-          {name} · saison {season(since)} : médailles et qualifications
-        </p>
-      </PageHeader>
-      <div className="pt-0.5">
-        {moments.length === 0 ? (
-          <div className="pt-5">
-            <Notice>Aucun moment cette saison pour l'instant.</Notice>
-          </div>
-        ) : (
-          <MomentsFilter
-            iuf={iuf}
-            moments={[...moments].sort(byImportance)}
-            gender={swimmer.gender}
-          />
-        )}
-      </div>
+    <main className="pb-6">
+      <MomentsFilter
+        iuf={iuf}
+        moments={[...moments].sort(byImportance)}
+        gender={swimmer.gender}
+        back={{ href: `/nageur/${iuf}`, label: name }}
+      >
+        <PageTitle sub={`${name} · saison ${season(since)} : médailles et qualifications`}>
+          Moments
+        </PageTitle>
+      </MomentsFilter>
     </main>
   );
 }

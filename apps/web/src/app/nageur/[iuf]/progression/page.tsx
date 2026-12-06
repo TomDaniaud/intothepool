@@ -17,7 +17,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Sparkline } from "@/components/sparkline";
 import { ToggleLinks } from "@/components/toggle";
-import { buttonClass, Notice, PageHeader } from "@/components/ui";
+import { buttonClass, Notice, PageHeader, PageTitle, RACE_TITLE } from "@/components/ui";
 import { getViewer } from "@/lib/auth/server";
 import { displayName, formatIsoDate, formatTime } from "@/lib/format";
 import { getDb, getFfn } from "@/lib/server";
@@ -62,11 +62,16 @@ export default async function ProgressionPage({
       <PageHeader
         back={{ href: `/nageur/${iuf}`, label: displayName(swimmer.lastName, swimmer.firstName) }}
       >
-        <h1 className="display-l mt-1 uppercase">Progression</h1>
-        <p className="text-[0.9375rem] text-on-ink-secondary">
-          Records personnels par bassin, avec la date et le lieu, et évolution des temps par
-          épreuve.
-        </p>
+        <PageTitle
+          sub={
+            <>
+              Records personnels par bassin, avec la date et le lieu, et évolution des temps par
+              épreuve.
+            </>
+          }
+        >
+          Progression
+        </PageTitle>
       </PageHeader>
 
       {!user ? (
@@ -188,10 +193,10 @@ function EventCard({
   return (
     <li className="flex flex-col gap-1 border-b border-line px-4 py-3">
       <div className="flex items-baseline justify-between gap-3">
-        <p className="display-xs uppercase">
+        <p className={RACE_TITLE}>
           {e.distance} {STROKES[e.stroke] ?? e.stroke}
         </p>
-        <p className="display-s">{formatTime(best.timeCs)}</p>
+        <p className="figure-s">{formatTime(best.timeCs)}</p>
       </div>
       <p className="text-xs text-text-muted">
         Record le {formatIsoDate(best.date)}

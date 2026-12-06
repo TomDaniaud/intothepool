@@ -1,10 +1,9 @@
 "use client";
 
 import type { EventQualification } from "@intothepool/core/qualifications";
-import Link from "next/link";
 import { useEffect, useState } from "react";
 import { QualificationEmpty, QualificationTarget } from "@/components/qualification-summary";
-import { Skeleton } from "@/components/ui";
+import { LockedCard, RACE_TITLE, Skeleton } from "@/components/ui";
 
 type Preview =
   | { state: "loading" | "anonymous" | "locked" | "empty" | "none" }
@@ -35,7 +34,7 @@ export function QualificationPreview({ iuf }: { iuf: string }) {
     return (
       <Skeleton className="mx-3 rounded-md">
         <span className="invisible block">
-          <LockedCard href={href} anonymous />
+          <Locked href={href} anonymous />
         </span>
       </Skeleton>
     );
@@ -43,33 +42,29 @@ export function QualificationPreview({ iuf }: { iuf: string }) {
   if (preview.state === "ok")
     return <QualificationTarget q={preview.target} href={`/nageur/${iuf}/qualifications`} />;
   if (preview.state === "empty" || preview.state === "none") return <QualificationEmpty />;
-  return <LockedCard href={href} anonymous={preview.state === "anonymous"} />;
+  return <Locked href={href} anonymous={preview.state === "anonymous"} />;
 }
 
 /** Sans accès : une case d'exemple grisée et l'invitation à créer un compte ou à s'abonner */
-function LockedCard({ href, anonymous }: { href: string; anonymous: boolean }) {
+function Locked({ href, anonymous }: { href: string; anonymous: boolean }) {
   return (
-    <Link
+    <LockedCard
       href={anonymous ? `/connexion?suite=${encodeURIComponent(href)}` : href}
-      className="mx-3 flex flex-col gap-2 rounded-md bg-tile px-3.5 pt-3 pb-4"
-    >
-      <span className="flex flex-col gap-1 text-text-disabled" aria-hidden="true">
-        <span className="eyebrow">objectif · championnats de France</span>
-        <span className="flex items-baseline justify-between gap-3">
-          <span className="display-xs uppercase">100 NL · 50 m</span>
-          <span className="figure-s">58.40</span>
+      sample={
+        <span className="flex flex-col gap-1">
+          <span className="eyebrow">objectif · championnats de France</span>
+          <span className="flex items-baseline justify-between gap-3">
+            <span className={RACE_TITLE}>100 NL · 50 m</span>
+            <span className="figure-s">58.40</span>
+          </span>
         </span>
-      </span>
-      <span className="flex items-center justify-between gap-3">
-        <span className="text-[0.875rem] text-text-secondary">
-          {anonymous
-            ? "L'épreuve la plus proche d'une qualification : créez un compte gratuit pour la voir."
-            : "L'épreuve la plus proche d'une qualification, d'après l'historique FFN : offre premium."}
-        </span>
-        <span className="shrink-0 rounded bg-ink px-3 py-2 text-sm font-extrabold text-on-ink">
-          {anonymous ? "Créer un compte" : "Voir"}
-        </span>
-      </span>
-    </Link>
+      }
+      text={
+        anonymous
+          ? "L'épreuve la plus proche d'une qualification : créez un compte gratuit pour la voir."
+          : "L'épreuve la plus proche d'une qualification, d'après l'historique FFN : offre premium."
+      }
+      action={anonymous ? "Créer un compte" : "Voir"}
+    />
   );
 }

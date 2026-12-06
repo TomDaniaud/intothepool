@@ -4,10 +4,15 @@
  * composant client (filtres des moments).
  */
 import type { MomentKind, MomentRace } from "@intothepool/core/moments";
-import Link from "next/link";
-import type { ReactNode } from "react";
 import { OwnCardTile } from "@/components/own-swimmer";
-import { Chevron, CompetitionRow, LiveStrip } from "@/components/ui";
+import {
+  type CardTone,
+  CompetitionListRow,
+  cardClass,
+  LiveStrip,
+  PoolBadge,
+  RACE_TITLE,
+} from "@/components/ui";
 import {
   categoryLabel,
   formatIsoDate,
@@ -15,28 +20,6 @@ import {
   formatTime,
   raceLabel,
 } from "@/lib/format";
-
-/** Titre de section cliquable : ouvre la page complète de la section */
-export function SectionLink({
-  href,
-  children,
-  aside,
-}: {
-  href: string;
-  children: ReactNode;
-  aside?: ReactNode;
-}) {
-  return (
-    <Link href={href} className="flex items-center justify-between gap-3 px-4 pt-5 pb-2.5">
-      <h2 className="display-s uppercase">{children}</h2>
-      <span className="flex shrink-0 items-center gap-1 text-[0.8125rem] font-bold text-text-secondary">
-        {/* Toujours souligné : la section s'ouvre en entier. L'info utile, sinon « Voir tout » */}
-        <span className="text-ink underline underline-offset-2">{aside ?? "Voir tout"}</span>
-        <Chevron className="text-ink" />
-      </span>
-    </Link>
-  );
-}
 
 export interface CompetitionItem {
   id: string;
@@ -48,7 +31,7 @@ export interface CompetitionItem {
   endDate: string | null;
 }
 
-/** Lignes de compétitions d'un nageur, chacune vers sa frise ; `live` ajoute le bandeau direct */
+/** Compétitions d'un nageur en lignes de liste, chacune vers sa frise ; `live` ajoute le bandeau direct */
 export function CompetitionRows({
   iuf,
   items,
@@ -59,16 +42,15 @@ export function CompetitionRows({
   live?: boolean;
 }) {
   return (
-    <div className="flex flex-col gap-1.5 px-3">
-      {items.map((c, i) => (
-        <div key={c.id} className="flex flex-col overflow-hidden rounded-md">
-          <CompetitionRow
+    <div className="flex flex-col">
+      {items.map((c) => (
+        <div key={c.id} className="flex flex-col">
+          <CompetitionListRow
             href={`/nageur/${iuf}/${c.id}`}
             level={c.level}
             title={c.location ?? c.name}
             subtitle={[c.name, c.poolSize ? `${c.poolSize} m` : null].filter(Boolean).join(" · ")}
             dates={formatShortRange(c.startDate, c.endDate)}
-            striped={live || i % 2 === 0}
           />
           {live && <LiveStrip>En compétition</LiveStrip>}
         </div>
@@ -85,7 +67,7 @@ export interface MomentItem {
   championships?: string[];
 }
 
-const PLACE_BG = ["bg-medal-gold", "bg-medal-silver", "bg-medal-bronze"];
+const PLACE_TONE: CardTone[] = ["gold", "silver", "bronze"];
 /**
  * Médailles d'abord (de l'or au bronze), puis qualifications ; à importance égale, les plus
  * récents devant
@@ -116,13 +98,17 @@ export function MomentTiles({
         const podium = kinds.includes("podium") && race.rank ? race.rank : null;
         const qualified = kinds.includes("qualification") && championships?.length;
         // Médaille : couleur du métal ; qualification : teinte du niveau national
-        const className = `flex min-w-0 flex-1 flex-col gap-1 rounded-md bg-[linear-gradient(135deg,rgb(255_255_255/0.45)_0%,rgb(255_255_255/0)_60%)] px-3 pt-3 pb-3.5 ${
-          podium ? `${PLACE_BG[podium - 1]} text-ink` : qualified ? "bg-level-nat-tint" : "bg-tile"
-        }`;
+        const tone: CardTone = podium
+          ? (PLACE_TONE[podium - 1] ?? "neutral")
+          : qualified
+            ? "qualified"
+            : "neutral";
+        // Reflet léger sur la carte
+        const className = `flex-1 gap-1 bg-[linear-gradient(135deg,rgb(255_255_255/0.45)_0%,rgb(255_255_255/0)_60%)] ${cardClass(tone)}`;
         const content = (
           <>
             <span className="flex items-baseline justify-between gap-2">
-              <span className="display-xs truncate font-medium">
+              <span className={`truncate ${RACE_TITLE}`}>
                 {raceLabel({ ...race, isRelay: false })}
               </span>
               <span className="shrink-0 text-[0.8125rem]">
@@ -167,11 +153,7 @@ export function MomentTiles({
                 <span className="hidden sm:inline">{formatIsoDate(race.date)}</span>
               </span>
               {/* Bassin en sigle, encadré */}
-              {race.poolSize ? (
-                <span className="shrink-0 rounded border border-ink px-1 text-[0.6875rem] leading-4 font-semibold">
-                  {race.poolSize} m
-                </span>
-              ) : null}
+              {race.poolSize ? <PoolBadge size={race.poolSize} /> : null}
             </span>
           </>
         );

@@ -3,52 +3,9 @@
 import type { QualificationGrid } from "@intothepool/ffn";
 import type { ReactNode } from "react";
 import { useState } from "react";
-import { jointsBackground, Toggle } from "@/components/toggle";
+import { Segmented } from "@/components/toggle";
 import { PageHeader } from "@/components/ui";
 import { formatTime, shortRaceLabel } from "@/lib/format";
-
-function Choice({
-  options,
-  value,
-  onChange,
-  label,
-}: {
-  options: Array<{ value: number; label: string }>;
-  value: number;
-  onChange: (v: number) => void;
-  label: string;
-}) {
-  // Deux options : une bascule A ⇄ B, avec la double flèche sur la jointure ; posée sous l'en-tête
-  const [a, b, ...rest] = options;
-  if (a && b && rest.length === 0)
-    return <Toggle label={label} value={value} onChange={onChange} options={[a, b]} deep />;
-  return (
-    <fieldset
-      aria-label={label}
-      className="m-0 grid min-w-0 gap-0.5 border-0 p-0"
-      style={{
-        gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))`,
-        backgroundImage: jointsBackground(options.length),
-      }}
-    >
-      {options.map((o) => (
-        <button
-          key={o.value}
-          type="button"
-          aria-pressed={value === o.value}
-          onClick={() => onChange(o.value)}
-          className={`min-h-11 px-1 text-sm ${
-            value === o.value
-              ? "bg-ink-deep font-extrabold text-on-ink"
-              : "bg-tile-soft font-semibold text-text-secondary"
-          }`}
-        >
-          {o.label}
-        </button>
-      ))}
-    </fieldset>
-  );
-}
 
 type Column = QualificationGrid["sections"][number]["columns"][number];
 
@@ -104,7 +61,8 @@ export function QualificationGridView({
         back={back}
         tabs={
           grid.sections.length > 1 ? (
-            <Choice
+            <Segmented
+              deep
               label="Sexe"
               value={sectionIndex}
               onChange={setSection}
