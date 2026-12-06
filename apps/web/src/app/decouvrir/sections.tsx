@@ -89,7 +89,7 @@ export function Figures() {
       <ul className="grid grid-cols-3 divide-x divide-white/10 px-2 py-6">
         {[
           { big: "0 €", small: "sans pub, sans abonnement" },
-          { big: "Live", small: "résultats LiveFFN" },
+          { big: "Direct", small: "résultats LiveFFN" },
           { big: "2", small: "gestes pour l'installer" },
         ].map((f) => (
           <li key={f.big} className="flex flex-col items-center gap-1 px-2 text-center">
