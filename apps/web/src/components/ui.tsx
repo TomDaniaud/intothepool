@@ -308,6 +308,18 @@ export function LockedCard({
 // Direct, sections, états
 // ---------------------------------------------------------------------------
 
+/**
+ * Point clignotant du direct, centré dans une case de la largeur du chevron : avec la même marge
+ * à droite (pr-4), il tombe à l'aplomb des chevrons des lignes et des cartes
+ */
+function LiveDot({ small = false }: { small?: boolean }) {
+  return (
+    <span className="grid w-[18px] shrink-0 place-items-center">
+      <span className={`live-dot ${small ? "scale-75" : ""}`} role="img" aria-label="En direct" />
+    </span>
+  );
+}
+
 /** Bandeau « en direct » : réservé à ce qui se passe maintenant */
 export function LiveBand({
   children,
@@ -322,11 +334,7 @@ export function LiveBand({
       className={`flex items-center justify-between bg-live px-4 text-ink ${compact ? "py-1.5" : "py-2.5"}`}
     >
       <span className={compact ? "eyebrow" : "label-band"}>{children}</span>
-      <span
-        className={`live-dot mr-1 ${compact ? "scale-75" : ""}`}
-        role="img"
-        aria-label="En direct"
-      />
+      <LiveDot small={compact} />
     </div>
   );
 }
@@ -350,7 +358,7 @@ export function LiveStrip({ children, scroll = false }: { children: ReactNode; s
           <span className="block truncate">{children}</span>
         )}
       </span>
-      <span className="live-dot mr-1 scale-75" role="img" aria-label="En direct" />
+      <LiveDot small />
     </div>
   );
 }
@@ -496,7 +504,7 @@ export function CompetitionCard({
         </span>
         <span className="truncate text-xs text-text-muted">{humanizeCategories(subtitle)}</span>
       </span>
-      <span className="flex items-center gap-2 pr-3.5 text-[0.8125rem] font-semibold">
+      <span className="flex items-center gap-2 pr-4 text-[0.8125rem] font-semibold">
         {dates}
         <Chevron />
       </span>
