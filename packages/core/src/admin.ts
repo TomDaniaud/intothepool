@@ -344,6 +344,7 @@ export async function getSyncHealth(
   db: Database,
   today: string,
   now: Date = new Date(),
+  errorLimit = 10,
 ): Promise<SyncHealth> {
   const dayAgo = new Date(now.getTime() - 24 * 3600 * 1000);
   const expected = new Date(now.getTime() - RESULTS_EXPECTED_AFTER_MS);
@@ -398,7 +399,7 @@ export async function getSyncHealth(
   return {
     liveffn: assessLiveFfn(runRows.map(summarizeSyncRun), now),
     extranat: { lastSyncedAt: date(extranat?.last ?? null), synced24h: extranat?.day ?? 0 },
-    errors: collectSyncErrors(runRows),
+    errors: collectSyncErrors(runRows, errorLimit),
     ongoing: ongoing.map((c) => ({ ...c, lastResultAt: date(c.lastResultAt) })),
   };
 }
