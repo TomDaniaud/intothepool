@@ -583,11 +583,12 @@ export function Clubs() {
       className="flex flex-col gap-5 bg-level-reg px-4 pt-10 pb-11 text-on-ink"
     >
       <Title id="club" light>
-        Entraîneur, dirigeant ?
+        Entraîneur, nageur ?
       </Title>
       <Lead light>
         <span className="text-on-ink">
-          Envoyez cette page aux familles du club avant la prochaine compétition.
+          Envoyez cette app à vos proches avant la prochaine compétition, qu'ils la vivent avec
+          vous.
         </span>
       </Lead>
       <div className="[&_button]:bg-surface [&_button]:text-ink">
