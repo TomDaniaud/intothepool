@@ -43,6 +43,11 @@ La page commerciale Découvrir (`app/decouvrir/`) peut s'écarter de la biblioth
 | `Notice`                   | Message sur fond clair (vide, source indisponible) ; `tone="warning"` ; `role` quand il répond à une action.                                                  |
 | `Skeleton`, `SkeletonLine` | Chargement.                                                                                                                                                   |
 
+Une section en **aperçu** (fiche nageur, administration) montre ses premières lignes sous un
+`SectionTitle` avec `href` ; sa **page complète** reprend les mêmes lignes dans un
+`FilterList` (`filter-list.tsx`) : champ de recherche (sans accents ni casse), compteur, liste.
+`SwimmerFilter` en est la version pour les engagés.
+
 ### Cases et cartes
 
 | Brique            | Usage                                                                                                          |
