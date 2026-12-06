@@ -6,7 +6,14 @@
 import type { MomentKind, MomentRace } from "@intothepool/core/moments";
 import { NextRaceStrip } from "@/components/next-race-strip";
 import { OwnCardTile } from "@/components/own-swimmer";
-import { type CardTone, CompetitionCard, cardClass, ITEM_TITLE, PoolBadge } from "@/components/ui";
+import {
+  type CardTone,
+  CompetitionCard,
+  CompetitionList,
+  cardClass,
+  ITEM_TITLE,
+  PoolBadge,
+} from "@/components/ui";
 import {
   categoryLabel,
   formatIsoDate,
@@ -36,7 +43,7 @@ export function CompetitionRows({
   live?: boolean;
 }) {
   return (
-    <div className="flex flex-col gap-1.5 px-3">
+    <CompetitionList>
       {items.map((c) => (
         <CompetitionCard
           key={c.id}
@@ -48,7 +55,7 @@ export function CompetitionRows({
           live={live ? <NextRaceStrip competitionId={c.id} iuf={iuf} /> : undefined}
         />
       ))}
-    </div>
+    </CompetitionList>
   );
 }
 
