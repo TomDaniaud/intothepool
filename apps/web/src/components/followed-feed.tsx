@@ -48,28 +48,25 @@ function countdown(days: number) {
   return `Dans ${days} jours`;
 }
 
-/**
- * Même trame que les cartes de moments : qui et quand (compte à rebours en étiquette), où et
- * les dates en gros (à la place de l'épreuve et du temps), la compétition en petit
- */
 function UpcomingCard({ item }: { item: Extract<FeedItem, { kind: "upcoming" }> }) {
   const { competition: c, swimmers, days } = item;
   return (
     <Link href={`/competition/${c.id}`} className={`w-full gap-1 ${cardClass("neutral")}`}>
       <span className="flex items-baseline justify-between gap-2">
-        <span className="truncate font-semibold">
-          {joinNames(swimmers.map((s) => s.firstName))}
-          {swimmers.length > 1 ? " y nagent" : " y nage"}
+        <span className="eyebrow text-text-secondary">Prochain rendez-vous</span>
+        <span className="shrink-0 text-[0.8125rem] font-semibold">
+          {formatShortRange(c.startDate, c.endDate)}
         </span>
-        <span className="eyebrow shrink-0">{countdown(days)}</span>
       </span>
-      <span className="flex items-baseline justify-between gap-2">
-        <span className={`truncate ${ITEM_TITLE}`}>
-          {c.location ? titleCase(c.location) : c.name}
-        </span>
-        <span className="figure-m shrink-0">{formatShortRange(c.startDate, c.endDate)}</span>
+      <span className="figure-m">{countdown(days)}</span>
+      <span className={`truncate ${ITEM_TITLE}`}>
+        {c.location ? titleCase(c.location) : c.name}
       </span>
-      {c.location ? <span className="truncate text-xs text-text-muted">{c.name}</span> : null}
+      <span className="truncate text-xs text-text-muted">
+        {joinNames(swimmers.map((s) => s.firstName))}
+        {swimmers.length > 1 ? " y nagent" : " y nage"}
+        {c.location ? ` · ${c.name}` : ""}
+      </span>
     </Link>
   );
 }
