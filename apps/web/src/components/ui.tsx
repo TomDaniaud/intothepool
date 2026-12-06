@@ -167,6 +167,8 @@ export const RESULT_TIME = "text-base font-semibold tabular-nums";
  * gras appuyé. Les capitales Montserrat sont réservées aux titres de section.
  */
 export const ITEM_TITLE = "text-base font-medium";
+/** Titre d'un article ou d'un bloc de texte (Nouveautés, Découvrir) : gras, casse normale */
+export const ARTICLE_TITLE = "text-lg leading-snug font-bold";
 
 /** Trait épais entre le matin et l'après-midi d'une même journée (programme, frise) */
 export const THICK_RULE = "border-b-4 border-line-strong";
@@ -192,12 +194,16 @@ export const inputClass =
  * Bouton pleine hauteur (48 px) du nouveau style : coins de 6 px, gras modéré. À poser sur un
  * <button> ou un <Link> ; jamais recopier ces classes à la main.
  */
-export function buttonClass(tone: "primary" | "secondary" | "outline" | "danger" = "primary") {
+export type ButtonTone = "primary" | "secondary" | "outline" | "danger" | "accent" | "onInk";
+export function buttonClass(tone: ButtonTone = "primary") {
   const tones = {
     primary: "bg-ink text-on-ink",
     secondary: "bg-tile-soft text-ink",
     outline: "bg-surface text-ink shadow-[inset_0_0_0_1px_var(--color-line-strong)]",
     danger: "bg-danger text-white",
+    // Sur fond encre : l'action principale en couleur, la secondaire en encre relevée
+    accent: "bg-level-dep text-ink",
+    onInk: "bg-ink-raised text-on-ink",
   };
   return `flex min-h-12 items-center justify-center gap-2 rounded-md px-4 font-semibold disabled:opacity-60 ${tones[tone]}`;
 }
