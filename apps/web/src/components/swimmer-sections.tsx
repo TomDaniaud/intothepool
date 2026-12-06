@@ -5,14 +5,7 @@
  */
 import type { MomentKind, MomentRace } from "@intothepool/core/moments";
 import { OwnCardTile } from "@/components/own-swimmer";
-import {
-  type CardTone,
-  CompetitionListRow,
-  cardClass,
-  LiveStrip,
-  PoolBadge,
-  RACE_TITLE,
-} from "@/components/ui";
+import { type CardTone, CompetitionCard, cardClass, PoolBadge, RACE_TITLE } from "@/components/ui";
 import {
   categoryLabel,
   formatIsoDate,
@@ -31,7 +24,7 @@ export interface CompetitionItem {
   endDate: string | null;
 }
 
-/** Compétitions d'un nageur en lignes de liste, chacune vers sa frise ; `live` ajoute le bandeau direct */
+/** Compétitions d'un nageur en cartes, chacune vers sa frise ; `live` ajoute le bandeau direct */
 export function CompetitionRows({
   iuf,
   items,
@@ -42,18 +35,17 @@ export function CompetitionRows({
   live?: boolean;
 }) {
   return (
-    <div className="flex flex-col">
+    <div className="flex flex-col gap-1.5 px-3">
       {items.map((c) => (
-        <div key={c.id} className="flex flex-col">
-          <CompetitionListRow
-            href={`/nageur/${iuf}/${c.id}`}
-            level={c.level}
-            title={c.location ?? c.name}
-            subtitle={[c.name, c.poolSize ? `${c.poolSize} m` : null].filter(Boolean).join(" · ")}
-            dates={formatShortRange(c.startDate, c.endDate)}
-          />
-          {live && <LiveStrip>En compétition</LiveStrip>}
-        </div>
+        <CompetitionCard
+          key={c.id}
+          href={`/nageur/${iuf}/${c.id}`}
+          level={c.level}
+          title={c.location ?? c.name}
+          subtitle={[c.name, c.poolSize ? `${c.poolSize} m` : null].filter(Boolean).join(" · ")}
+          dates={formatShortRange(c.startDate, c.endDate)}
+          live={live ? "En compétition" : undefined}
+        />
       ))}
     </div>
   );

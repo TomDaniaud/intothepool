@@ -443,6 +443,53 @@ export function Chevron({ className = "text-text-muted" }: { className?: string 
 }
 
 /**
+ * Compétition en carte : case de niveau à gauche, lieu et détail, dates et chevron à droite ;
+ * `live` colle le bandeau direct dessous, dans la même carte. Pour les listes courtes d'un
+ * nageur ; les longues listes passent par CompetitionListRow.
+ */
+export function CompetitionCard({
+  href,
+  level,
+  title,
+  subtitle,
+  dates,
+  live,
+}: {
+  href: string;
+  level: string;
+  title: string;
+  subtitle: string;
+  dates: string;
+  /** Texte du bandeau direct (« En compétition ») */
+  live?: ReactNode;
+}) {
+  const s = levelStyle(level);
+  return (
+    <div className="flex flex-col overflow-hidden rounded-md">
+      <Link href={href} className="grid grid-cols-[56px_minmax(0,1fr)_auto] bg-surface-sunken">
+        <span
+          className={`grid place-items-center font-display text-[0.9375rem] font-extrabold uppercase tracking-wide ${s.solid}`}
+          title={s.label}
+        >
+          {s.short}
+        </span>
+        <span className="flex min-w-0 flex-col px-3 py-2.5">
+          <span className="truncate text-base font-medium">
+            {humanizeCategories(placeCase(title))}
+          </span>
+          <span className="truncate text-xs text-text-muted">{humanizeCategories(subtitle)}</span>
+        </span>
+        <span className="flex items-center gap-2 pr-3.5 text-[0.8125rem] font-semibold">
+          {dates}
+          <Chevron />
+        </span>
+      </Link>
+      {live ? <LiveStrip>{live}</LiveStrip> : null}
+    </div>
+  );
+}
+
+/**
  * Ligne de liste du nouveau style, sans carte : surtitre facultatif, titre en casse normale,
  * détail en petit, valeur et chevron à droite, filet en dessous. Toutes les listes de liens
  * passent par ici.

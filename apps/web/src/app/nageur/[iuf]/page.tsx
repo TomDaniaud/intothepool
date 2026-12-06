@@ -45,7 +45,7 @@ export default async function SwimmerPage({ params }: { params: Promise<{ iuf: s
         {total === 0 ? (
           <p className="px-4 text-[0.9375rem] text-text-muted">Aucune compétition.</p>
         ) : (
-          <div className="flex flex-col">
+          <div className="flex flex-col gap-1.5">
             {live && <CompetitionRows iuf={iuf} items={[live]} live />}
             {/* La plus proche des compétitions à venir, puis les dernières passées */}
             <CompetitionRows iuf={iuf} items={upcoming.slice(0, 1)} />
