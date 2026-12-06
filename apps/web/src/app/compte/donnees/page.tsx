@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { DeleteAccount } from "@/components/delete-account";
 import { SettingsGroup, SettingsLink } from "@/components/settings-list";
-import { PageHeader } from "@/components/ui";
+import { PageHeader, SectionTitle } from "@/components/ui";
 import { getCurrentUser } from "@/lib/auth/server";
 
 export const dynamic = "force-dynamic";
@@ -25,9 +25,7 @@ export default async function AccountDataPage() {
         <SettingsLink href="/confidentialite" label="Mentions légales et confidentialité" />
       </SettingsGroup>
       <section>
-        <h2 className="bg-tile-soft px-4 pt-2.5 pb-2">
-          <span className="label-band">Supprimer le compte</span>
-        </h2>
+        <SectionTitle>Supprimer le compte</SectionTitle>
         <div className="flex flex-col gap-3 border-b border-line bg-surface px-4 py-4">
           <p className="text-[0.875rem] text-text-secondary">
             Votre compte, vos nageurs suivis et vos réglages sont effacés aussitôt, sans retour

@@ -174,7 +174,7 @@ export function RaceCard({ root, swimmer, level, reference }: CardProps) {
         <div className="flex flex-col gap-1">
           <div className="flex items-end justify-between gap-3">
             <ResultTime
-              text={r.status === "OK" ? formatTime(r.timeCs) : statusLabel(r.status, root.gender)}
+              text={r.status === "OK" ? formatTime(r.timeCs) : statusLabel(r.status)}
               tone={delta === null ? "neutral" : delta <= 0 ? "better" : "worse"}
             />
             <span className="pb-1 text-right text-[0.8125rem] font-semibold text-text-secondary">
@@ -232,10 +232,10 @@ export function RoundAccess({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="mt-1 flex min-h-11 w-full items-center justify-between gap-3 bg-tile-soft px-3 text-left"
+        className="mt-1 flex min-h-11 w-full items-center justify-between gap-3 rounded-md bg-tile-soft px-3 text-left"
       >
         <span className="flex min-w-0 flex-col">
-          <span className="text-[0.875rem] font-extrabold">{title}</span>
+          <span className="text-[0.875rem] font-semibold">{title}</span>
           <span className="truncate text-xs text-text-muted">{hint}</span>
         </span>
         <svg
@@ -265,7 +265,6 @@ export function RoundAccess({
           eventId={root.eventId}
           swum={root.swum}
           heatsPublished={root.heatsPublished}
-          gender={root.gender}
           isRelay={root.isRelay}
           level={level}
           highlight={{

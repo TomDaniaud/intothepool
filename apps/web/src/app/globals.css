@@ -10,6 +10,8 @@
 @theme {
   --color-ink: #0e1f33;
   --color-ink-raised: #17304d;
+  /* Bas du dégradé de l'en-tête : onglet choisi */
+  --color-ink-deep: #1a3763;
   --color-ink-raised-2: #1d3a5c;
   --color-ink-raised-3: #22406a;
   --color-on-ink: #ffffff;
@@ -30,18 +32,22 @@
   --color-line: #e3e9f0;
   --color-line-strong: #c5d0db;
 
-  --color-level-dep: #00bfb3;
+  --color-level-dep: #1f9e89;
+  --color-level-dep-text: #16786a;
   --color-on-level-dep: #0e1f33;
-  --color-level-dep-tint: #ddf6f3;
-  --color-level-reg: #1f5bff;
+  --color-level-dep-tint: #e1f2ef;
+  --color-level-reg: #3a6ccc;
+  --color-level-reg-text: #2f5bb3;
   --color-on-level-reg: #ffffff;
-  --color-level-reg-tint: #e5ecff;
-  --color-level-nat: #6a3df0;
+  --color-level-reg-tint: #e6edf9;
+  --color-level-nat: #c2414b;
+  --color-level-nat-text: #b0353f;
   --color-on-level-nat: #ffffff;
-  --color-level-nat-tint: #eee8ff;
-  --color-level-int: #f5b700;
+  --color-level-nat-tint: #f9e7e8;
+  --color-level-int: #c98f12;
+  --color-level-int-text: #8a6100;
   --color-on-level-int: #0e1f33;
-  --color-level-int-tint: #fff4cc;
+  --color-level-int-tint: #f8efdc;
 
   --color-danger: #b42318;
   /* Sigles d'état (texte blanc dessus, 5:1 au moins) : en cours vert, à venir bleu, fini vert feuille */
@@ -60,50 +66,50 @@
   --color-better-text: #12805c;
   --color-worse-text: #b42318;
   /* Sigles de type dans la recherche (texte foncé sur teinte, 5:1 au moins) */
-  --color-kind-swimmer: #0f6e50;
-  --color-kind-swimmer-tint: #dcf3e7;
-  --color-kind-competition: #5b2fd9;
-  --color-kind-competition-tint: #ece6ff;
-  --color-kind-club: #a14a12;
-  --color-kind-club-tint: #fde8d7;
+  --color-kind-swimmer: #5136c0;
+  --color-kind-swimmer-tint: #ece8fc;
+  --color-kind-competition: #16786a;
+  --color-kind-competition-tint: #e1f2ef;
+  --color-kind-club: #9a4614;
+  --color-kind-club-tint: #fbe9de;
 
-  --font-display: var(--font-barlow-condensed), "Arial Narrow", system-ui, sans-serif;
-  --font-body: var(--font-barlow), system-ui, -apple-system, sans-serif;
+  --font-display: var(--font-montserrat), system-ui, sans-serif;
+  --font-body: var(--font-inter), system-ui, -apple-system, sans-serif;
 }
 
 /* Styles de texte du Design System (capitales ajoutées là où l'écran le demande) */
 @utility display-xl {
   font-family: var(--font-display);
-  font-size: 3rem;
-  line-height: 0.9;
+  font-size: 2.0625rem;
+  line-height: 1.05;
   font-weight: 800;
 }
 @utility display-l {
   font-family: var(--font-display);
-  font-size: 2.625rem;
-  line-height: 0.92;
+  font-size: 1.8125rem;
+  line-height: 1.05;
   font-weight: 800;
 }
 @utility display-m {
   font-family: var(--font-display);
-  font-size: 2rem;
-  line-height: 1;
+  font-size: 1.375rem;
+  line-height: 1.1;
   font-weight: 800;
 }
 @utility display-s {
   font-family: var(--font-display);
-  font-size: 1.625rem;
-  line-height: 1;
+  font-size: 1.125rem;
+  line-height: 1.15;
   font-weight: 800;
 }
 @utility display-xs {
   font-family: var(--font-display);
-  font-size: 1.3125rem;
-  line-height: 1.05;
+  font-size: 0.9375rem;
+  line-height: 1.2;
   font-weight: 800;
 }
 @utility label-band {
-  font-family: var(--font-display);
+  font-family: var(--font-body);
   font-size: 1.0625rem;
   line-height: 1.2;
   font-weight: 800;
@@ -111,11 +117,11 @@
   text-transform: uppercase;
 }
 @utility label-tab {
-  font-family: var(--font-display);
-  font-size: 0.8125rem;
+  font-family: var(--font-body);
+  font-size: 0.625rem;
   line-height: 1.2;
   font-weight: 700;
-  letter-spacing: 0.06em;
+  letter-spacing: 0;
   text-transform: uppercase;
 }
 @utility eyebrow {
@@ -124,6 +130,24 @@
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
+}
+
+/* Chiffres (temps, écarts) : la police du texte, chiffres à chasse fixe */
+@utility figure-m {
+  font-family: var(--font-body);
+  font-size: 1.375rem;
+  line-height: 1.1;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+@utility figure-s {
+  font-family: var(--font-body);
+  font-size: 1.1875rem;
+  line-height: 1.1;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
 }
 
 /* Panneau qui monte du bas (série) */
@@ -193,5 +217,25 @@
   .bg-ink :focus-visible,
   .bg-ink-raised :focus-visible {
     outline-color: var(--color-on-ink);
+  }
+}
+
+/* Texte qui défile en boucle : deux copies côte à côte, la seconde prend la place de la première */
+@utility marquee {
+  display: flex;
+  width: max-content;
+  white-space: nowrap;
+  animation: itp-marquee 27s linear infinite;
+  & > * {
+    padding-right: 1.5em;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@keyframes itp-marquee {
+  to {
+    transform: translateX(-50%);
   }
 }

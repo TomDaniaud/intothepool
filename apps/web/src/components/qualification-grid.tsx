@@ -1,8 +1,10 @@
 "use client";
 
 import type { QualificationGrid } from "@intothepool/ffn";
+import type { ReactNode } from "react";
 import { useState } from "react";
-import { Toggle } from "@/components/toggle";
+import { jointsBackground, Toggle } from "@/components/toggle";
+import { PageHeader } from "@/components/ui";
 import { formatTime, shortRaceLabel } from "@/lib/format";
 
 function Choice({
@@ -16,15 +18,18 @@ function Choice({
   onChange: (v: number) => void;
   label: string;
 }) {
-  // Deux options : une bascule A ⇄ B, avec la double flèche sur la jointure
+  // Deux options : une bascule A ⇄ B, avec la double flèche sur la jointure ; posée sous l'en-tête
   const [a, b, ...rest] = options;
   if (a && b && rest.length === 0)
-    return <Toggle label={label} value={value} onChange={onChange} options={[a, b]} />;
+    return <Toggle label={label} value={value} onChange={onChange} options={[a, b]} deep />;
   return (
     <fieldset
       aria-label={label}
       className="m-0 grid min-w-0 gap-0.5 border-0 p-0"
-      style={{ gridTemplateColumns: `repeat(${Math.min(options.length, 4)}, minmax(0, 1fr))` }}
+      style={{
+        gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))`,
+        backgroundImage: jointsBackground(options.length),
+      }}
     >
       {options.map((o) => (
         <button
@@ -34,7 +39,7 @@ function Choice({
           onClick={() => onChange(o.value)}
           className={`min-h-11 px-1 text-sm ${
             value === o.value
-              ? "bg-ink font-extrabold text-on-ink"
+              ? "bg-ink-deep font-extrabold text-on-ink"
               : "bg-tile-soft font-semibold text-text-secondary"
           }`}
         >
@@ -77,34 +82,50 @@ function ageHeader(c: Column) {
  * Grille de qualification en tableau : choix du sexe, puis une ligne par épreuve et une colonne
  * par âge. Le nombre de places suit l'épreuve quand il ne dépend pas de l'âge.
  */
-export function QualificationGridView({ grid }: { grid: QualificationGrid }) {
+export function QualificationGridView({
+  grid,
+  back,
+  children,
+}: {
+  grid: QualificationGrid;
+  back: { href: string; label: string };
+  /** Contenu de l'en-tête (titre, sous-titre) : le choix du sexe y est collé en onglets */
+  children: ReactNode;
+}) {
   const [sectionIndex, setSection] = useState(0);
   const section = grid.sections[sectionIndex];
   if (!section) return null;
   const columns = section.columns;
-  const template = `4rem repeat(${columns.length}, minmax(2.75rem, 1fr))`;
+  const template = `4.75rem repeat(${columns.length}, minmax(2.75rem, 1fr))`;
 
   return (
-    <div className="flex flex-col gap-0.5 pt-0.5">
-      {grid.sections.length > 1 && (
-        <Choice
-          label="Sexe"
-          value={sectionIndex}
-          onChange={setSection}
-          options={grid.sections.map((s, i) => ({
-            value: i,
-            label: s.gender === "F" ? "Dames" : "Messieurs",
-          }))}
-        />
-      )}
-      <div className="overflow-x-auto">
+    <>
+      <PageHeader
+        back={back}
+        tabs={
+          grid.sections.length > 1 ? (
+            <Choice
+              label="Sexe"
+              value={sectionIndex}
+              onChange={setSection}
+              options={grid.sections.map((s, i) => ({
+                value: i,
+                label: s.gender === "F" ? "Dames" : "Messieurs",
+              }))}
+            />
+          ) : undefined
+        }
+      >
+        {children}
+      </PageHeader>
+      <div className="overflow-x-auto pb-6">
         <table
-          className="grid min-w-full gap-0.5 text-[0.8125rem]"
+          className="grid min-w-full text-[0.8125rem]"
           style={{ gridTemplateColumns: template }}
         >
           <thead className="contents">
             <tr className="contents">
-              <th className="flex items-end pb-2 pl-3 text-left">
+              <th className="flex items-end bg-tile-soft pb-2 pl-4 text-left">
                 <span className="text-[0.6875rem] font-normal text-text-muted">âge</span>
               </th>
               {columns.map((c) => {
@@ -113,9 +134,9 @@ export function QualificationGridView({ grid }: { grid: QualificationGrid }) {
                   <th
                     key={c.label}
                     scope="col"
-                    className="flex flex-col items-center justify-center bg-tile-strong px-0.5 py-2 text-center"
+                    className="flex flex-col items-center justify-center bg-tile-soft px-0.5 pt-2.5 pb-2 text-center"
                   >
-                    <span className="text-sm leading-tight font-extrabold">{h.age}</span>
+                    <span className="text-sm leading-tight font-semibold">{h.age}</span>
                     {h.year && (
                       <span className="text-[0.6875rem] leading-tight font-normal text-text-muted">
                         {h.year}
@@ -134,9 +155,9 @@ export function QualificationGridView({ grid }: { grid: QualificationGrid }) {
                 <tr key={`${r.stroke}-${r.distance}`} className="contents">
                   <th
                     scope="row"
-                    className="flex flex-col justify-center bg-tile pl-3 text-left whitespace-nowrap"
+                    className="flex flex-col justify-center border-b border-line pl-4 text-left whitespace-nowrap"
                   >
-                    <span className="leading-tight font-extrabold">{shortRaceLabel(r)}</span>
+                    <span className="leading-tight font-semibold">{shortRaceLabel(r)}</span>
                     {quota !== null && (
                       <span className="text-[0.6875rem] leading-tight font-normal text-text-muted">
                         {quota} pl.
@@ -146,7 +167,7 @@ export function QualificationGridView({ grid }: { grid: QualificationGrid }) {
                   {r.cells.map((cell, i) => (
                     <td
                       key={columns[i]?.label ?? i}
-                      className="flex items-center justify-center bg-tile-soft py-2.5 text-center text-xs tracking-tight tabular-nums"
+                      className="flex items-center justify-center border-b border-line py-3 text-center text-xs tracking-tight tabular-nums"
                     >
                       {!cell ? (
                         <span className="text-text-muted">–</span>
@@ -163,6 +184,6 @@ export function QualificationGridView({ grid }: { grid: QualificationGrid }) {
           </tbody>
         </table>
       </div>
-    </div>
+    </>
   );
 }

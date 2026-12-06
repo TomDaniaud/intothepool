@@ -19,23 +19,21 @@ export function CompetitionHeader({
     <PageHeader
       back={{ href: "/", label: "Accueil" }}
       aside={competition.status === "frozen" ? "résultats définitifs" : undefined}
-      tiles={
-        <div className="bg-surface pb-0.5">
-          <SegmentedLinks
-            options={[
-              { href: base, label: "Programme", active: view === "programme" },
-              {
-                href: `${base}/nageurs`,
-                label: `Nageurs${swimmers ? ` (${swimmers})` : ""}`,
-                active: view === "nageurs",
-              },
-              // Médailles dès le début de la compétition (provisoires jusqu'à l'archivage)
-              ...(competition.status === "frozen" || competition.startDate <= todayInParis()
-                ? [{ href: `${base}/medailles`, label: "Médailles", active: view === "medailles" }]
-                : []),
-            ]}
-          />
-        </div>
+      tabs={
+        <SegmentedLinks
+          options={[
+            { href: base, label: "Programme", active: view === "programme" },
+            {
+              href: `${base}/nageurs`,
+              label: `Nageurs${swimmers ? ` (${swimmers})` : ""}`,
+              active: view === "nageurs",
+            },
+            // Médailles dès le début de la compétition (provisoires jusqu'à l'archivage)
+            ...(competition.status === "frozen" || competition.startDate <= todayInParis()
+              ? [{ href: `${base}/medailles`, label: "Médailles", active: view === "medailles" }]
+              : []),
+          ]}
+        />
       }
     >
       <LevelChip level={competition.level} />

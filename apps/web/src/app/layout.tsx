@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Barlow, Barlow_Condensed } from "next/font/google";
+import { Inter, Montserrat } from "next/font/google";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Audience } from "@/components/audience";
@@ -10,16 +10,17 @@ import { BASE_KEYWORDS, SITE_DESCRIPTION, SITE_NAME, siteGraph } from "@/lib/seo
 import { JsonLd, SITE_URL } from "@/lib/site";
 import "./globals.css";
 
-const barlow = Barlow({
+// Inter pour le texte et les chiffres, Montserrat pour les titres seulement
+const inter = Inter({
   subsets: ["latin"],
   weight: ["400", "500", "600", "700", "800"],
-  variable: "--font-barlow",
+  variable: "--font-inter",
   display: "swap",
 });
-const barlowCondensed = Barlow_Condensed({
+const montserrat = Montserrat({
   subsets: ["latin"],
-  weight: ["600", "700", "800"],
-  variable: "--font-barlow-condensed",
+  weight: ["500", "600", "700", "800"],
+  variable: "--font-montserrat",
   display: "swap",
 });
 
@@ -53,7 +54,7 @@ export const viewport: Viewport = { themeColor: "#0e1f33", viewportFit: "cover" 
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="fr" className={`${barlow.variable} ${barlowCondensed.variable}`}>
+    <html lang="fr" className={`${inter.variable} ${montserrat.variable}`}>
       <body className="min-h-dvh bg-tile-soft antialiased">
         {/* Colonne mobile : sur grand écran, l'app reste centrée à la largeur d'un téléphone large */}
         <JsonLd data={siteGraph()} />

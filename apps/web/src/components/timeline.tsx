@@ -5,6 +5,7 @@
 import type { ReactNode } from "react";
 import { TimelineRow } from "@/components/timeline-row";
 import type { LevelStyle } from "@/components/ui";
+import { DAY_ASIDE, DayHeading } from "@/components/ui";
 import { formatClock } from "@/lib/format";
 
 export type TimelineState = "done" | "next" | "later";
@@ -71,7 +72,6 @@ export function sessionStarts(dates: Array<Date | null>): Record<string, string>
 }
 
 const INK = "bg-ink";
-const GREY = "bg-line-strong";
 
 export function Timeline({
   items,
@@ -86,8 +86,10 @@ export function Timeline({
   /** Heures d'ouverture des demi-journées de la compétition (voir sessionStarts) */
   starts?: Record<string, string>;
 }) {
+  // Le trait reste encre sur tout le programme, à venir compris : l'avancement se lit aux billes
+  // pleines, et seules les finales hypothétiques s'effacent (bille en pointillé, texte gris)
   const segment = (a: TimelineItem | undefined, b: TimelineItem | undefined) =>
-    a && b && a.state === "done" && b.state !== "later" ? INK : GREY;
+    a && b ? INK : "bg-transparent";
 
   // Une journée par bloc repliable : seule celle d'aujourd'hui est ouverte (la première si la
   // compétition n'a pas commencé ou est finie)
@@ -101,18 +103,19 @@ export function Timeline({
       rows = [];
       groups.push({ day: here.day, half: here.half, rows });
     } else if (before.half !== here.half) {
-      // Changement de demi-journée : une ligne fine dans la colonne de contenu, le trait passe dessous
+      // Changement de demi-journée : un simple espace, le trait de la frise y passe en pointillé,
+      // l'heure de reprise à droite comme l'ouverture
       rows.push(
         <div
           key={`half-${item.key}`}
-          className="relative flex items-center gap-2 py-1.5 pr-4 pl-[102px]"
+          className="relative flex items-baseline justify-between gap-3 py-3 pr-4 pl-[102px]"
         >
           <span
             aria-hidden="true"
-            className={`absolute inset-y-0 left-[79.5px] w-[5px] ${segment(previous, item)}`}
+            className={`absolute inset-y-0 left-[79.5px] w-[5px] [mask-image:repeating-linear-gradient(to_bottom,#000_0_6px,transparent_6px_11px)] ${segment(previous, item)}`}
           />
-          <span className="flex-1 border-t-4 border-dashed border-line-strong" />
-          <span className="eyebrow text-text-secondary">
+          <span className={DAY_ASIDE}>Pause déjeuner</span>
+          <span className={DAY_ASIDE}>
             {starts[`${here.day}|${here.half}`]
               ? `Reprise ${starts[`${here.day}|${here.half}`]}`
               : here.half}
@@ -134,7 +137,7 @@ export function Timeline({
           key={`now-${item.key}`}
           className="relative grid grid-cols-[56px_20px_minmax(0,1fr)] items-center gap-x-2.5 py-1 pr-4 pl-1.5"
         >
-          <span className="text-right text-xs font-extrabold">{formatClock(now)}</span>
+          <span className="text-right text-xs font-bold tabular-nums">{formatClock(now)}</span>
           <span className="relative flex h-6 items-center justify-center" aria-hidden="true">
             <span className={`absolute inset-y-[-4px] w-[5px] ${segment(previous, item)}`} />
             <span className="live-dot relative" />
@@ -176,9 +179,10 @@ export function Timeline({
         const opening = starts[`${g.day}|${g.half}`];
         return (
           <details key={g.day} open={g.day === openDay} className="group/day">
-            {/* Bandeau de journée : le trait de la frise le traverse, le libellé démarre à sa droite */}
-            <summary className="relative flex cursor-pointer list-none items-baseline justify-between gap-3 bg-tile-soft pt-2.5 pr-4 pb-2 pl-[102px] [&::-webkit-details-marker]:hidden">
+            {/* Titre de journée, comme le programme ; le chevron dit qu'on peut la replier */}
+            <summary className="flex cursor-pointer list-none items-baseline justify-between gap-3 px-4 pt-5 pb-2 [&::-webkit-details-marker]:hidden">
               <span className="flex items-center gap-1.5">
+                <DayHeading day={g.day} />
                 <svg
                   width="14"
                   height="14"
@@ -189,13 +193,12 @@ export function Timeline({
                   strokeLinecap="round"
                   strokeLinejoin="round"
                   aria-hidden="true"
-                  className="absolute left-[75px] transition-transform group-open/day:rotate-90"
+                  className="shrink-0 text-text-muted transition-transform group-open/day:rotate-90"
                 >
                   <path d="M9 6l6 6-6 6" />
                 </svg>
-                <span className="label-band">{g.day}</span>
               </span>
-              <span className="text-xs font-bold text-text-secondary">
+              <span className={DAY_ASIDE}>
                 {opening ? `${g.half === "Matin" ? "Ouverture" : "Reprise"} ${opening}` : g.half}
               </span>
             </summary>

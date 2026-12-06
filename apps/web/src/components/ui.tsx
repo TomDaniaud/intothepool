@@ -11,10 +11,16 @@ import { humanizeCategories } from "@/lib/format";
 
 /** « ROMANS-SUR-ISÈRE » (écrit en capitales par la FFN) → « Romans-sur-Isère » */
 const placeCase = (text: string) =>
-  text === text.toUpperCase() && /\p{L}/u.test(text) ? capitalizePlace(text) : text;
+  text === text.toUpperCase() && /\p{L}/u.test(text)
+    ? // « Saint-Martin-D'Hères » → « Saint-Martin-d'Hères » : d' et l' restent en minuscules
+      capitalizePlace(text).replace(
+        /([\s-])([DL])'/g,
+        (_, sep: string, l: string) => `${sep}${l.toLowerCase()}'`,
+      )
+    : text;
 
 import { BackLink } from "./back-link";
-import { ToggleLinks } from "./toggle";
+import { jointsBackground, SwapMark, ToggleLinks } from "./toggle";
 
 export { BackLink };
 
@@ -31,6 +37,8 @@ export interface LevelStyle {
   tint: string;
   /** Couleur seule, pour un trait, un point ou une bande */
   fill: string;
+  /** Texte de la couleur du niveau (sigle sans fond) */
+  text: string;
   border: string;
   shadowTop: string;
 }
@@ -42,6 +50,7 @@ const LEVELS: Record<string, LevelStyle> = {
     solid: "bg-level-dep text-on-level-dep",
     tint: "bg-level-dep-tint",
     fill: "bg-level-dep",
+    text: "text-level-dep-text",
     border: "border-level-dep",
     shadowTop: "shadow-[inset_0_6px_0_var(--color-level-dep)]",
   },
@@ -51,6 +60,7 @@ const LEVELS: Record<string, LevelStyle> = {
     solid: "bg-level-reg text-on-level-reg",
     tint: "bg-level-reg-tint",
     fill: "bg-level-reg",
+    text: "text-level-reg-text",
     border: "border-level-reg",
     shadowTop: "shadow-[inset_0_6px_0_var(--color-level-reg)]",
   },
@@ -60,6 +70,7 @@ const LEVELS: Record<string, LevelStyle> = {
     solid: "bg-level-nat text-on-level-nat",
     tint: "bg-level-nat-tint",
     fill: "bg-level-nat",
+    text: "text-level-nat-text",
     border: "border-level-nat",
     shadowTop: "shadow-[inset_0_6px_0_var(--color-level-nat)]",
   },
@@ -69,6 +80,7 @@ const LEVELS: Record<string, LevelStyle> = {
     solid: "bg-level-int text-on-level-int",
     tint: "bg-level-int-tint",
     fill: "bg-level-int",
+    text: "text-level-int-text",
     border: "border-level-int",
     shadowTop: "shadow-[inset_0_6px_0_var(--color-level-int)]",
   },
@@ -93,25 +105,88 @@ export function PageHeader({
   aside,
   children,
   tiles,
+  tabs,
 }: {
   back?: { href: string; label: string };
   aside?: ReactNode;
   children: ReactNode;
   /** Rangée de cases collée au bas de l'en-tête, de bord à bord */
   tiles?: ReactNode;
+  /**
+   * Onglets collés au bas de l'en-tête, pleine largeur (SegmentedLinks, ou Toggle deep). Tout
+   * choix posé sous un en-tête passe par ici, pour la couleur et les jointures.
+   */
+  tabs?: ReactNode;
 }) {
   return (
-    <header className="flex flex-col gap-3 bg-ink px-4 pt-3.5 text-on-ink">
+    <header
+      className={`flex flex-col gap-3 bg-ink px-4 pt-3.5 text-on-ink ${
+        // Avec des onglets, le dégradé s'arrête juste au-dessus d'eux : l'onglet choisi, du bleu
+        // du bas du dégradé, prolonge l'en-tête sans démarcation
+        tabs
+          ? "bg-[linear-gradient(180deg,var(--color-ink)_0%,var(--color-ink-deep)_calc(100%-50px),var(--color-ink-deep)_100%)]"
+          : "bg-[linear-gradient(180deg,var(--color-ink)_0%,var(--color-ink-deep)_100%)]"
+      }`}
+    >
       {(back || aside) && (
         <div className="flex items-center justify-between gap-3">
           {back ? <BackLink {...back} /> : <span />}
           {aside ? <span className="text-xs text-on-ink-muted">{aside}</span> : null}
         </div>
       )}
-      <div className={`flex flex-col gap-1.5 ${tiles ? "" : "pb-5"}`}>{children}</div>
-      {tiles ? <div className="-mx-4 mt-1">{tiles}</div> : null}
+      <div className={`flex flex-col gap-1.5 ${tiles || tabs ? "" : "pb-5"}`}>{children}</div>
+      {tiles ? <div className="-mx-1 mt-1 mb-3 overflow-hidden rounded-md">{tiles}</div> : null}
+      {tabs ? (
+        // Fond blanc (jointures, filet du bas) qui commence en marine sur 1 px, et ombre blanche
+        // d'un pixel : une hauteur d'en-tête non entière ne laisse ni liseré blanc en haut, ni
+        // liseré marine en bas
+        <div className="relative z-10 -mx-4 mt-1 bg-[linear-gradient(var(--color-ink-deep)_0_1px,var(--color-surface)_1px)] pb-0.5 shadow-[0_1px_0_var(--color-surface)]">
+          {tabs}
+        </div>
+      ) : null}
     </header>
   );
+}
+
+/** Heure de passage d'une course (programme, frise) : chiffres Inter, gras */
+export const CLOCK = "text-[1.0625rem] font-bold tabular-nums";
+/** Temps réalisé ou d'engagement dans une liste (fiche d'épreuve, frise) */
+export const RESULT_TIME = "text-base font-semibold tabular-nums";
+/** Titre d'une course dans une liste (programme, frise) : casse normale, sans gras appuyé */
+export const RACE_TITLE = "text-base font-medium";
+
+/** Trait épais entre le matin et l'après-midi d'une même journée (programme, frise) */
+export const THICK_RULE = "border-b-4 border-line-strong";
+
+/** Libellé de demi-journée à droite (« Matin », « Ouverture 09h00 », « Reprise 16h00 ») */
+export const DAY_ASIDE = "text-xs font-semibold text-text-secondary";
+
+/** Titre de journée (programme, frise) : jour en capitales, demi-journée ou ouverture à droite */
+export function DayHeading({ day, aside }: { day: ReactNode; aside?: ReactNode }) {
+  return (
+    <>
+      <span className="display-s uppercase">{day}</span>
+      {aside ? <span className={DAY_ASIDE}>{aside}</span> : null}
+    </>
+  );
+}
+
+/** Champ de saisie du nouveau style (comme la recherche) : 48 px, coins de 6 px, fond gris */
+export const inputClass =
+  "h-12 w-full rounded-md bg-surface-sunken px-3.5 text-base font-medium text-ink outline-offset-[-2px] placeholder:font-normal placeholder:text-text-muted";
+
+/**
+ * Bouton pleine hauteur (48 px) du nouveau style : coins de 6 px, gras modéré. À poser sur un
+ * <button> ou un <Link> ; jamais recopier ces classes à la main.
+ */
+export function buttonClass(tone: "primary" | "secondary" | "outline" | "danger" = "primary") {
+  const tones = {
+    primary: "bg-ink text-on-ink",
+    secondary: "bg-tile-soft text-ink",
+    outline: "bg-surface text-ink shadow-[inset_0_0_0_1px_var(--color-line-strong)]",
+    danger: "bg-danger text-white",
+  };
+  return `flex min-h-12 items-center justify-center gap-2 rounded-md px-4 font-semibold disabled:opacity-60 ${tones[tone]}`;
 }
 
 // ---------------------------------------------------------------------------
@@ -133,18 +208,29 @@ export function Tile({
   className,
   smallClassName = "text-on-ink-secondary",
   bigClassName = "display-m",
+  compact = false,
 }: {
   big: ReactNode;
   small?: ReactNode;
   className: string;
   smallClassName?: string;
   bigClassName?: string;
+  /** Moins de marge et un petit texte plus fin (rappel dans un en-tête) */
+  compact?: boolean;
 }) {
   return (
-    <span className={`flex min-w-0 flex-col gap-0.5 px-2.5 pt-2.5 pb-3 first:pl-4 ${className}`}>
+    <span
+      className={`flex min-w-0 flex-col first:pl-4 ${
+        compact ? "px-2.5 pt-2 pb-2.5" : "gap-0.5 px-2.5 pt-2.5 pb-3"
+      } ${className}`}
+    >
       <span className={`${bigClassName} truncate`}>{big}</span>
       {small ? (
-        <span className={`truncate text-[0.8125rem] font-semibold ${smallClassName}`}>{small}</span>
+        <span
+          className={`truncate font-semibold ${compact ? "text-xs" : "text-[0.8125rem]"} ${smallClassName}`}
+        >
+          {small}
+        </span>
       ) : null}
     </span>
   );
@@ -158,11 +244,15 @@ export function SegmentedLinks({
 }) {
   // Deux entrées : une bascule A ⇄ B, avec la double flèche sur la jointure
   const [a, b, ...rest] = options;
-  if (a && b && rest.length === 0) return <ToggleLinks options={[a, b]} />;
+  if (a && b && rest.length === 0) return <ToggleLinks options={[a, b]} deep />;
   return (
+    // Cases jointives séparées d'un filet blanc, double flèche sur chaque jointure
     <div
-      className="grid gap-0.5"
-      style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}
+      className="relative grid gap-0.5"
+      style={{
+        gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))`,
+        backgroundImage: jointsBackground(options.length),
+      }}
     >
       {options.map((o) => (
         <Link
@@ -172,14 +262,23 @@ export function SegmentedLinks({
           replace
           data-history="replace"
           aria-current={o.active ? "true" : undefined}
-          className={`flex min-h-11 items-center justify-center px-2 text-sm ${
+          className={`flex min-h-11 items-center justify-center whitespace-nowrap px-3.5 text-[0.8125rem] ${
             o.active
-              ? "bg-ink font-extrabold text-on-ink"
+              ? "bg-ink-deep font-extrabold text-on-ink"
               : "bg-tile-soft font-semibold text-text-secondary"
           }`}
         >
           {o.label}
         </Link>
+      ))}
+      {options.slice(1).map((o, i) => (
+        <SwapMark
+          key={o.href}
+          dim={false}
+          size="xs"
+          deep
+          left={`${((i + 1) * 100) / options.length}%`}
+        />
       ))}
     </div>
   );
@@ -190,11 +289,24 @@ export function SegmentedLinks({
 // ---------------------------------------------------------------------------
 
 /** Bandeau « en direct » : réservé à ce qui se passe maintenant */
-export function LiveBand({ children }: { children: ReactNode }) {
+export function LiveBand({
+  children,
+  compact = false,
+}: {
+  children: ReactNode;
+  /** Bandeau plus bas, au-dessus de cases compactes */
+  compact?: boolean;
+}) {
   return (
-    <div className="flex items-center justify-between bg-live px-4 py-2.5 text-ink">
-      <span className="label-band">{children}</span>
-      <span className="live-dot mr-1" role="img" aria-label="En direct" />
+    <div
+      className={`flex items-center justify-between bg-live px-4 text-ink ${compact ? "py-1.5" : "py-2.5"}`}
+    >
+      <span className={compact ? "eyebrow" : "label-band"}>{children}</span>
+      <span
+        className={`live-dot mr-1 ${compact ? "scale-75" : ""}`}
+        role="img"
+        aria-label="En direct"
+      />
     </div>
   );
 }
@@ -308,7 +420,7 @@ export function CompetitionRow({
   return (
     <Link
       href={href}
-      className={`grid grid-cols-[56px_minmax(0,1fr)_auto] ${striped ? "bg-surface-sunken" : "bg-surface"}`}
+      className={`grid grid-cols-[56px_minmax(0,1fr)_auto] overflow-hidden rounded-md ${striped ? "bg-surface-sunken" : "bg-surface-sunken"}`}
     >
       <span
         className={`grid place-items-center font-display text-[0.9375rem] font-extrabold uppercase tracking-wide ${s.solid}`}
@@ -330,24 +442,101 @@ export function CompetitionRow({
   );
 }
 
+/**
+ * Ligne de liste du nouveau style, sans carte : surtitre facultatif, titre en casse normale,
+ * détail en petit, valeur et chevron à droite, filet en dessous. Toutes les listes de liens
+ * passent par ici.
+ */
+export function ListRow({
+  href,
+  title,
+  meta,
+  eyebrow,
+  aside,
+  external = false,
+}: {
+  href: string;
+  title: ReactNode;
+  meta?: ReactNode;
+  eyebrow?: ReactNode;
+  /** Valeur à droite, avant le chevron (dates…) */
+  aside?: ReactNode;
+  /** Site extérieur, ouvert dans un nouvel onglet */
+  external?: boolean;
+}) {
+  const className =
+    "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 border-b border-line py-3 pr-4 pl-4";
+  const content = (
+    <>
+      <span className="flex min-w-0 flex-col gap-0.5">
+        {eyebrow}
+        <span className="truncate text-base font-medium">{title}</span>
+        {meta ? <span className="truncate text-xs text-text-muted">{meta}</span> : null}
+      </span>
+      <span className="flex items-center gap-2 text-[0.8125rem] font-semibold text-text-secondary">
+        {aside}
+        <Chevron />
+      </span>
+    </>
+  );
+  return external ? (
+    <a href={href} target="_blank" rel="noreferrer" className={className}>
+      {content}
+    </a>
+  ) : (
+    <Link href={href} className={className}>
+      {content}
+    </Link>
+  );
+}
+
+/** Compétition en ligne de liste : niveau en couleur, lieu, détail, dates */
+export function CompetitionListRow({
+  href,
+  level,
+  title,
+  subtitle,
+  dates,
+}: {
+  href: string;
+  level: string;
+  title: string;
+  subtitle: string;
+  dates: string;
+}) {
+  const s = levelStyle(level);
+  return (
+    <ListRow
+      href={href}
+      eyebrow={<span className={`eyebrow ${s.text}`}>{s.label}</span>}
+      title={humanizeCategories(placeCase(title))}
+      meta={humanizeCategories(subtitle)}
+      aside={dates}
+    />
+  );
+}
+
 /** Tuile de compétition pour une grille de 2 colonnes */
 /** Sigle d'état : en cours (direct), publié, bientôt, terminé, partiel */
-export type BadgeTone = "live" | "published" | "soon" | "done" | "partial";
+export type BadgeTone = "live" | "open" | "published" | "soon" | "done" | "partial";
 
 export function StatusBadge({ tone, children }: { tone: BadgeTone; children: ReactNode }) {
   const styles: Record<BadgeTone, string> = {
-    live: "bg-signal-live text-on-ink [--live-dot-color:var(--color-on-ink)]",
-    published: "bg-signal-soon text-on-ink",
-    soon: "bg-signal-soon-tint text-signal-soon",
-    done: "bg-signal-done text-on-ink",
-    partial: "bg-level-int text-on-level-int",
+    // Teintes douces, texte foncé : le sigle informe sans crier
+    live: "bg-[#fde6df] text-[#a3361c] [--live-dot-color:#a3361c]",
+    // Compétition ouverte (en cours, accueil) : vert léger
+    open: "bg-[#e3f4ea] text-better-text",
+    published: "bg-[#dbe4f1] text-ink",
+    soon: "bg-[#e4e9f0] text-[#2c3e55]",
+    done: "bg-[#e9edf2] text-text-muted",
+    partial: "bg-[#fbe8dc] text-[#94430f]",
   };
   return (
     <span
-      className={`inline-flex shrink-0 items-center gap-1 px-1 py-px text-[0.625rem] font-extrabold uppercase tracking-wider ${styles[tone]}`}
+      className={`inline-flex shrink-0 items-center gap-1 rounded px-1 text-[0.625rem] leading-[15px] font-semibold uppercase tracking-normal ${styles[tone]}`}
     >
-      {tone === "live" && <span className="live-dot size-1.5" aria-hidden="true" />}
       {children}
+      {tone === "live" && <span className="live-dot size-1.5" aria-hidden="true" />}
     </span>
   );
 }
@@ -371,18 +560,28 @@ export function CompetitionTile({
 }) {
   const s = levelStyle(level);
   return (
-    <Link href={href} className={`flex min-h-[150px] flex-col bg-tile ${s.shadowTop}`}>
-      <span className="eyebrow px-3.5 pt-3.5 text-text-secondary">
-        {s.label}
-        {pool ? ` · ${pool} m` : ""}
+    <Link
+      href={href}
+      // Carte neutre, liseré de la couleur du niveau à gauche
+      className="relative flex min-h-[132px] flex-col gap-1 overflow-hidden rounded-md bg-surface-sunken py-3 pr-3 pl-4"
+    >
+      <span aria-hidden="true" className={`absolute inset-y-0 left-0 w-1 ${s.fill}`} />
+      <span className="flex items-start justify-between gap-2">
+        <span className={`eyebrow ${s.text}`}>{s.label}</span>
+        {badge ? <StatusBadge tone={badge.tone}>{badge.label}</StatusBadge> : null}
       </span>
-      <span className="display-s px-3.5 pt-1.5 uppercase">{humanizeCategories(title)}</span>
-      <span className="px-3.5 pt-1 text-[0.8125rem] leading-snug text-text-secondary">
+      <span className="display-xs font-semibold">{humanizeCategories(placeCase(title))}</span>
+      <span className="line-clamp-2 text-[0.8125rem] leading-snug text-text-muted">
         {humanizeCategories(subtitle)}
       </span>
-      <span className="mt-auto flex items-center justify-between gap-2 px-3.5 pt-2.5 pb-3">
-        <span className="font-display text-lg font-bold">{dates}</span>
-        {badge ? <StatusBadge tone={badge.tone}>{badge.label}</StatusBadge> : null}
+      {/* Dates à gauche, bassin en sigle encadré à droite */}
+      <span className="mt-auto flex items-end justify-between gap-2 pt-1.5">
+        <span className="text-[0.9375rem] font-semibold">{dates}</span>
+        {pool ? (
+          <span className="shrink-0 rounded border border-current px-1 text-[0.6875rem] leading-4 font-semibold">
+            {pool} m
+          </span>
+        ) : null}
       </span>
     </Link>
   );

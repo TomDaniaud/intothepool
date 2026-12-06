@@ -33,7 +33,7 @@ export function QualificationPreview({ iuf }: { iuf: string }) {
   // Squelette : la case d'invitation (cas le plus courant), invisible, donne la hauteur
   if (preview.state === "loading") {
     return (
-      <Skeleton>
+      <Skeleton className="mx-3 rounded-md">
         <span className="invisible block">
           <LockedCard href={href} anonymous />
         </span>
@@ -41,13 +41,7 @@ export function QualificationPreview({ iuf }: { iuf: string }) {
     );
   }
   if (preview.state === "ok")
-    return (
-      <QualificationTarget
-        q={preview.target}
-        since={preview.since}
-        href={`/nageur/${iuf}/qualifications`}
-      />
-    );
+    return <QualificationTarget q={preview.target} href={`/nageur/${iuf}/qualifications`} />;
   if (preview.state === "empty" || preview.state === "none") return <QualificationEmpty />;
   return <LockedCard href={href} anonymous={preview.state === "anonymous"} />;
 }
@@ -57,13 +51,13 @@ function LockedCard({ href, anonymous }: { href: string; anonymous: boolean }) {
   return (
     <Link
       href={anonymous ? `/connexion?suite=${encodeURIComponent(href)}` : href}
-      className="flex flex-col gap-2 bg-tile px-4 pt-3 pb-4"
+      className="mx-3 flex flex-col gap-2 rounded-md bg-tile px-3.5 pt-3 pb-4"
     >
       <span className="flex flex-col gap-1 text-text-disabled" aria-hidden="true">
         <span className="eyebrow">objectif · championnats de France</span>
         <span className="flex items-baseline justify-between gap-3">
           <span className="display-xs uppercase">100 NL · 50 m</span>
-          <span className="display-s">58.40</span>
+          <span className="figure-s">58.40</span>
         </span>
       </span>
       <span className="flex items-center justify-between gap-3">
@@ -72,7 +66,7 @@ function LockedCard({ href, anonymous }: { href: string; anonymous: boolean }) {
             ? "L'épreuve la plus proche d'une qualification : créez un compte gratuit pour la voir."
             : "L'épreuve la plus proche d'une qualification, d'après l'historique FFN : offre premium."}
         </span>
-        <span className="shrink-0 bg-ink px-3 py-2 text-sm font-extrabold text-on-ink">
+        <span className="shrink-0 rounded bg-ink px-3 py-2 text-sm font-extrabold text-on-ink">
           {anonymous ? "Créer un compte" : "Voir"}
         </span>
       </span>

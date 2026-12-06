@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState, useTransition } from "react";
+import { buttonClass } from "@/components/ui";
 
 const WORD = "SUPPRIMER";
 
@@ -50,9 +51,9 @@ export function DeleteAccount() {
   return (
     <section
       aria-labelledby={`${inputId}-title`}
-      className="flex flex-col gap-3 border border-danger px-4 py-4"
+      className="flex flex-col gap-3 rounded-md border border-danger px-4 py-4"
     >
-      <h2 id={`${inputId}-title`} className="display-xs uppercase text-danger">
+      <h2 id={`${inputId}-title`} className="text-base font-semibold text-danger">
         Supprimer mon compte
       </h2>
       <p className="text-[0.9375rem] text-text-secondary">
@@ -69,7 +70,7 @@ export function DeleteAccount() {
         autoComplete="off"
         autoCapitalize="characters"
         spellCheck={false}
-        className="min-h-12 border border-line-strong bg-surface px-3 text-base text-ink"
+        className="min-h-12 rounded-md border border-line-strong bg-surface px-3 text-base text-ink"
       />
       {error && (
         <p role="alert" className="text-[0.9375rem] font-semibold text-danger">
@@ -79,7 +80,7 @@ export function DeleteAccount() {
       <div className="grid grid-cols-2 gap-2">
         <button
           type="button"
-          className="min-h-12 bg-tile-soft px-4 font-bold text-ink"
+          className={buttonClass("secondary")}
           onClick={() => {
             setOpen(false);
             setTyped("");
@@ -91,7 +92,7 @@ export function DeleteAccount() {
         <button
           type="button"
           disabled={typed.trim().toUpperCase() !== WORD || pending}
-          className="min-h-12 bg-danger px-4 font-bold text-white disabled:opacity-50"
+          className={buttonClass("danger")}
           onClick={confirm}
         >
           {pending ? "Suppression…" : "Supprimer"}

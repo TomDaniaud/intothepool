@@ -2,13 +2,15 @@
 
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
+import { RowContent, rowClass } from "@/components/settings-list";
+import { buttonClass, inputClass } from "@/components/ui";
+import { titleCase } from "@/lib/format";
 import { forgetMe } from "@/lib/me";
 import type { SearchHit } from "@/lib/search";
 
 type SwimmerHit = Extract<SearchHit, { type: "swimmer" }>;
 
-const input =
-  "h-14 w-full bg-surface-sunken px-4 text-[1.0625rem] font-semibold text-ink shadow-[inset_0_-3px_0_var(--color-line-strong)] focus:shadow-[inset_0_-3px_0_var(--color-ink)]";
+const input = inputClass;
 
 const cap = (w: string) => w.toLowerCase().replace(/(^|[\s'-])\p{L}/gu, (m) => m.toUpperCase());
 
@@ -92,38 +94,33 @@ export function ProfileForm({
             />
           </label>
         </div>
-        <button
-          type="submit"
-          disabled={busy}
-          className="flex min-h-12 items-center justify-center bg-ink px-4 font-bold text-on-ink disabled:opacity-60"
-        >
+        <button type="submit" disabled={busy} className={buttonClass()}>
           Retrouver ma fiche de nageur
         </button>
       </form>
 
       {hits !== null && (
         <section className="flex flex-col">
-          <h2 className="display-xs pb-2 uppercase">
+          <h2 className="pb-2 text-base font-semibold">
             {hits.length > 0 ? "Est-ce vous ?" : "Aucune fiche trouvée à ce nom"}
           </h2>
-          <ul className="flex flex-col gap-0.5">
+          <ul className="-mx-4 flex flex-col border-y border-line">
             {hits.map((h) => (
               <li key={h.iuf}>
                 <button
                   type="button"
                   disabled={busy}
                   onClick={() => choose("swimmer", h.iuf)}
-                  className="flex w-full items-center justify-between gap-3 bg-tile px-4 py-3 text-left disabled:opacity-60"
+                  className={`${rowClass} disabled:opacity-60`}
                 >
-                  <span className="flex min-w-0 flex-col gap-0.5">
-                    <span className="display-xs truncate uppercase">
-                      {cap(h.firstName)} {cap(h.lastName)}
-                    </span>
-                    <span className="truncate text-[0.8125rem] text-text-muted">
-                      {[h.birthYear, h.clubName].filter(Boolean).join(" · ")}
-                    </span>
-                  </span>
-                  <span className="shrink-0 text-sm font-extrabold">C'est moi</span>
+                  <RowContent
+                    label={`${cap(h.firstName)} ${cap(h.lastName)}`}
+                    detail={[h.birthYear, h.clubName ? titleCase(h.clubName) : null]
+                      .filter(Boolean)
+                      .join(" · ")}
+                    value={<span className="font-semibold text-ink">C'est moi</span>}
+                    chevron={false}
+                  />
                 </button>
               </li>
             ))}
@@ -135,10 +132,10 @@ export function ProfileForm({
         type="button"
         disabled={busy}
         onClick={() => choose("visitor")}
-        className="flex min-h-12 flex-col items-center justify-center bg-tile-strong px-4 py-2 text-ink disabled:opacity-60"
+        className={`${buttonClass("secondary")} flex-col gap-0 py-2`}
       >
-        <span className="font-bold">Je ne suis pas nageur</span>
-        <span className="text-[0.8125rem] text-text-secondary">Parent, proche, supporter</span>
+        <span>Je ne suis pas nageur</span>
+        <span className="text-xs font-normal text-text-secondary">Parent, proche, supporter</span>
       </button>
 
       {error && <p className="text-[0.9375rem] font-semibold text-danger">{error}</p>}

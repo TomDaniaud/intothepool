@@ -40,7 +40,8 @@ export function Sheet({
       className="m-0 mx-auto h-dvh max-h-none w-full max-w-xl bg-surface p-0 text-ink backdrop:bg-ink/60 open:animate-[itp-sheet_220ms_ease-out]"
     >
       <div className="flex h-full flex-col">
-        <div className="flex items-center justify-between gap-3 bg-ink px-4 pt-[max(12px,env(safe-area-inset-top))] pb-3 text-on-ink">
+        {/* Ombre marine d'un pixel : couvre le liseré blanc laissé par une hauteur non entière */}
+        <div className="relative z-20 flex items-center justify-between gap-3 bg-ink shadow-[0_1px_0_var(--color-ink)] px-4 pt-[max(12px,env(safe-area-inset-top))] pb-3 text-on-ink">
           <div className="flex min-w-0 flex-col gap-0.5">
             <span id={titleId} className="display-s uppercase">
               {title}
@@ -55,7 +56,7 @@ export function Sheet({
           <button
             type="button"
             aria-label="Fermer"
-            className="grid size-11 shrink-0 place-items-center bg-ink-raised"
+            className="grid size-11 shrink-0 place-items-center rounded-md bg-ink-raised"
             onClick={onClose}
           >
             <svg

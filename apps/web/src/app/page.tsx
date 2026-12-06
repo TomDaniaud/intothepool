@@ -2,7 +2,7 @@ import { type CompetitionPhase, listUpcomingCompetitions, todayInParis } from "@
 import type { Metadata } from "next";
 import { FollowedLive } from "@/components/followed-live";
 import { SiteSearch } from "@/components/site-search";
-import { CompetitionTile, SectionTitle } from "@/components/ui";
+import { type BadgeTone, CompetitionTile, SectionTitle } from "@/components/ui";
 import { FOLLOWED_ROWS_SCRIPT } from "@/lib/followed-rows";
 import { formatShortRange } from "@/lib/format";
 import { keywords } from "@/lib/seo";
@@ -23,8 +23,9 @@ async function loadCompetitions() {
   }
 }
 
-const BADGES: Record<CompetitionPhase, { tone: "live" | "published" | "soon"; label: string }> = {
-  live: { tone: "live", label: "En cours" },
+// Compétition ouverte : pas de sigle, c'est le cas courant
+const BADGES: Record<CompetitionPhase, { tone: BadgeTone; label: string } | undefined> = {
+  live: { tone: "open", label: "Ouverte" },
   published: { tone: "published", label: "Publié" },
   soon: { tone: "soon", label: "Bientôt" },
 };
@@ -38,7 +39,7 @@ export default async function Home() {
     <main>
       <header
         id="recherche"
-        className="flex scroll-mt-14 flex-col gap-4 bg-ink px-4 pt-4 pb-7 text-on-ink"
+        className="flex scroll-mt-14 flex-col gap-4 bg-ink bg-[linear-gradient(180deg,var(--color-ink)_0%,#1a3763_100%)] px-4 pt-4 pb-6 text-on-ink"
       >
         <h1 className="display-l mt-1 uppercase">
           Qui nage
@@ -60,7 +61,7 @@ export default async function Home() {
           <SectionTitle aside={`${live} en cours · ${competitions.length - live} à venir`}>
             Compétitions
           </SectionTitle>
-          <div className="grid grid-cols-2 gap-0.5">
+          <div className="grid grid-cols-2 gap-1.5 px-3 pb-6">
             {competitions.map((c) => (
               <CompetitionTile
                 key={c.id}
@@ -73,7 +74,6 @@ export default async function Home() {
                 badge={BADGES[c.phase]}
               />
             ))}
-            {competitions.length % 2 === 1 && <span className="bg-tile" aria-hidden="true" />}
           </div>
         </section>
       )}

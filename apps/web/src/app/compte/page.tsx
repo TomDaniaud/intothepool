@@ -4,7 +4,7 @@ import Link from "next/link";
 import { InstallAppRow, InstallAppSection } from "@/components/install-app-row";
 import { SettingsGroup, SettingsLink } from "@/components/settings-list";
 import { SignOutButton } from "@/components/sign-out-button";
-import { PageHeader } from "@/components/ui";
+import { buttonClass, PageHeader } from "@/components/ui";
 import { getUserAccount, isAdminAccount } from "@/lib/auth/admin";
 import { getCurrentUser } from "@/lib/auth/server";
 import { displayName } from "@/lib/format";
@@ -29,7 +29,7 @@ export default async function AccountPage() {
     return (
       <main>
         <PageHeader>
-          <h1 className="display-l uppercase">Compte</h1>
+          <h1 className="display-l mt-1 uppercase">Compte</h1>
           <p className="text-[0.9375rem] text-on-ink-secondary">
             La consultation reste libre, sans compte.
           </p>
@@ -38,10 +38,7 @@ export default async function AccountPage() {
           <p className="text-[0.9375rem] text-text-secondary">
             Un compte permet de suivre des nageurs et d'accéder à leur progression.
           </p>
-          <Link
-            href="/connexion?suite=/compte"
-            className="flex min-h-12 items-center justify-center bg-ink px-4 font-bold text-on-ink"
-          >
+          <Link href="/connexion?suite=/compte" className={buttonClass()}>
             Se connecter ou créer un compte
           </Link>
           <Link href="/decouvrir" className="text-sm font-semibold underline">
@@ -63,12 +60,12 @@ export default async function AccountPage() {
   return (
     <main className="pb-8">
       <PageHeader>
-        <h1 className="display-l uppercase">{name ?? "Compte"}</h1>
+        <h1 className="display-l mt-1 uppercase">{name ?? "Compte"}</h1>
         <p className="text-[0.9375rem] text-on-ink-secondary">{user.email}</p>
         {/* Profil : nageur ou visiteur, il décide des notifications par défaut */}
         <Link
           href="/compte/profil?suite=/compte"
-          className={`mt-1 inline-flex items-center gap-2 self-start px-3 py-1.5 text-[0.875rem] font-medium ${
+          className={`mt-1 inline-flex items-center gap-2 self-start rounded-md px-3 py-1.5 text-[0.875rem] font-medium ${
             profile ? "bg-ink-raised text-on-ink" : "bg-level-int text-on-level-int"
           }`}
         >

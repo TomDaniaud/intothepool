@@ -6,7 +6,7 @@
 import { type EventQualification, referenceGap } from "@intothepool/core/qualifications";
 import Link from "next/link";
 import { Chevron } from "@/components/ui";
-import { formatIsoDate, formatTime, shortRaceLabel as shortRace, strokeShort } from "@/lib/format";
+import { formatTime, shortRaceLabel as shortRace, strokeShort } from "@/lib/format";
 
 /** Écart sous lequel une épreuve est « à portée » (mise en avant dans la grille) */
 export const NEAR_GAP_CS = 300;
@@ -37,65 +37,83 @@ export function QualificationEmpty() {
   );
 }
 
+/** Un chiffre de l'aperçu : petit libellé au-dessus, temps en dessous */
+function Figure({
+  label,
+  value,
+  className = "",
+}: {
+  label: string;
+  value: string;
+  className?: string;
+}) {
+  return (
+    <span className="flex min-w-0 flex-col gap-0.5">
+      <span className="truncate text-xs text-text-muted">{label}</span>
+      <span className={`figure-s ${className}`}>{value}</span>
+    </span>
+  );
+}
+
 /**
  * Aperçu de la fiche : l'épreuve cible (voir targetQualification), en une case vers la page
- * des qualifications du nageur. Sans temps cette saison dans le bassin de la grille, le record sert de référence.
+ * des qualifications du nageur. Le championnat visé en titre, puis trois chiffres côte à côte :
+ * son temps, celui de la grille, l'écart. Sans temps cette saison dans le bassin de la grille,
+ * le record sert de référence.
  */
 export function QualificationTarget({
   q,
-  since,
   href,
 }: {
   q: EventQualification;
-  since: string;
   /** Page ouverte au toucher : les qualifications du nageur */
   href: string;
 }) {
   const gap = q.qualified ? null : referenceGap(q);
   const shownCs = gap?.fromRecord ? q.recordCs : q.bestCs;
+  // Écart à la grille : + en rouge s'il manque du temps, − en vert sous la grille
+  const diffCs = q.qualified
+    ? q.bestCs !== null
+      ? q.bestCs - q.targetCs
+      : null
+    : (gap?.gapCs ?? null);
+  const diff =
+    diffCs === null
+      ? { value: "—", className: "" }
+      : diffCs > 0
+        ? { value: `+${formatTime(diffCs)}`, className: "text-worse-text" }
+        : { value: `−${formatTime(-diffCs)}`, className: "text-better-text" };
   return (
-    <div className="flex flex-col gap-1.5">
-      <Link
-        href={href}
-        className={`flex items-center justify-between gap-3 px-4 pt-3 pb-3.5 ${
-          q.qualified ? "bg-level-nat-tint" : "bg-tile"
-        }`}
-      >
+    <Link
+      href={href}
+      className={`mx-3 flex flex-col gap-3 rounded-md px-3.5 pt-3 pb-3.5 ${
+        q.qualified ? "bg-level-nat-tint" : "bg-tile"
+      }`}
+    >
+      <span className="flex items-start justify-between gap-3">
         <span className="flex min-w-0 flex-col gap-1">
-          <span className="eyebrow truncate">
-            {q.qualified ? "qualifié" : "objectif"} · {q.gridName}
-          </span>
-          <span className="display-xs uppercase">
-            {shortRace(q)} · {q.poolSize} m
-          </span>
-          <span className="flex items-baseline gap-2">
-            <span className="display-m">{formatTime(shownCs)}</span>
-            <span className="text-xs font-extrabold">
-              grille {formatTime(q.targetCs)}
-              {gap && gap.gapCs > 0 ? (
-                <span className="text-text-secondary"> · manque {formatTime(gap.gapCs)}</span>
-              ) : gap ? (
-                <span className="text-better-text"> · sous la grille, à refaire</span>
-              ) : null}
-            </span>
-          </span>
-          {gap?.fromRecord && q.recordDate ? (
-            <span className="text-xs text-text-muted">
-              Record du {formatIsoDate(q.recordDate)} · pas encore de {q.poolSize} m cette saison
-            </span>
-          ) : null}
-          {q.qualified && q.qualifyingSwim ? (
-            <span className="truncate text-xs text-text-muted">
-              {[q.qualifyingSwim.place, formatIsoDate(q.qualifyingSwim.date)]
-                .filter(Boolean)
-                .join(" · ")}
-            </span>
-          ) : null}
+          <span className="display-xs">{q.gridName}</span>
+          <span className="text-[0.8125rem] font-semibold text-text-secondary">{shortRace(q)}</span>
         </span>
-        <Chevron className="text-ink" />
-      </Link>
-      <p className="px-4 text-xs text-text-muted">{seasonNote(q.gridSeason, since)}</p>
-    </div>
+        <span className="flex flex-col items-end justify-between gap-2 self-stretch">
+          <span className={`eyebrow ${q.qualified ? "text-level-nat" : "text-signal-soon"}`}>
+            {q.qualified ? "Qualifié" : "Objectif"}
+          </span>
+          {/* Bassin en sigle, encadré, comme sur les moments */}
+          <span className="rounded border border-ink px-1 text-[0.6875rem] leading-4 font-semibold">
+            {q.poolSize} m
+          </span>
+        </span>
+      </span>
+      <span className="grid grid-cols-3 gap-3 border-line-strong border-t pt-2.5">
+        <Figure
+          label={gap?.fromRecord ? "Record" : "Temps"}
+          value={shownCs !== null ? formatTime(shownCs) : "—"}
+        />
+        <Figure label="Grille" value={formatTime(q.targetCs)} />
+        <Figure label="Écart" value={diff.value} className={diff.className} />
+      </span>
+    </Link>
   );
 }
 

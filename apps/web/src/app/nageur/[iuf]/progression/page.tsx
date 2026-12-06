@@ -17,7 +17,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Sparkline } from "@/components/sparkline";
 import { ToggleLinks } from "@/components/toggle";
-import { Notice, PageHeader } from "@/components/ui";
+import { buttonClass, Notice, PageHeader } from "@/components/ui";
 import { getViewer } from "@/lib/auth/server";
 import { displayName, formatIsoDate, formatTime } from "@/lib/format";
 import { getDb, getFfn } from "@/lib/server";
@@ -72,10 +72,7 @@ export default async function ProgressionPage({
       {!user ? (
         <div className="flex flex-col gap-3 px-4 pt-5 text-[0.9375rem] text-text-secondary">
           Les analyses sont réservées aux comptes.{" "}
-          <Link
-            className="flex min-h-12 items-center justify-center bg-ink px-4 font-bold text-on-ink"
-            href={`/connexion?suite=/nageur/${iuf}/progression`}
-          >
+          <Link className={buttonClass()} href={`/connexion?suite=/nageur/${iuf}/progression`}>
             Se connecter ou créer un compte
           </Link>
         </div>

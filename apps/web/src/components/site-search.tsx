@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { SkeletonLine } from "@/components/ui";
-import { formatShortRange } from "@/lib/format";
+import { displayName, formatShortRange, titleCase } from "@/lib/format";
 import type { SearchHit } from "@/lib/search";
 
 const MIN = 3;
@@ -24,13 +24,15 @@ function describe(hit: SearchHit): { href: string; title: string; meta: string }
     case "swimmer":
       return {
         href: `/nageur/${hit.iuf}`,
-        title: `${hit.lastName} ${hit.firstName}`,
-        meta: [hit.birthYear, hit.clubName].filter(Boolean).join(" · "),
+        title: displayName(hit.lastName, hit.firstName),
+        meta: [hit.birthYear, hit.clubName ? titleCase(hit.clubName) : null]
+          .filter(Boolean)
+          .join(" · "),
       };
     case "competition":
       return {
         href: `/competition/${hit.id}`,
-        title: hit.location ?? hit.name,
+        title: hit.location ? titleCase(hit.location) : hit.name,
         meta: [formatShortRange(hit.startDate, hit.endDate), hit.location ? hit.name : null]
           .filter(Boolean)
           .join(" · "),
@@ -38,7 +40,7 @@ function describe(hit: SearchHit): { href: string; title: string; meta: string }
     case "club":
       return {
         href: `/club/${encodeURIComponent(hit.id)}`,
-        title: hit.name,
+        title: titleCase(hit.name),
         meta: hit.region ?? "",
       };
   }
@@ -49,7 +51,7 @@ function describe(hit: SearchHit): { href: string; title: string; meta: string }
  * compétitions, clubs mêlés par pertinence) s'ouvrent par-dessus la page, en liste déroulante.
  */
 export function SiteSearch({
-  placeholder = "Ex. Vernay Léa, Lyon, Dauphins",
+  placeholder = "Ex. Nora, Annecy, Dauphins",
 }: {
   /** Texte indicatif du champ (la page Découvrir en donne un générique) */
   placeholder?: string;
@@ -152,8 +154,8 @@ export function SiteSearch({
       </label>
       <div className="relative">
         <svg
-          width="26"
-          height="26"
+          width="20"
+          height="20"
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
@@ -161,7 +163,7 @@ export function SiteSearch({
           strokeLinecap="round"
           strokeLinejoin="round"
           aria-hidden="true"
-          className="pointer-events-none absolute top-1/2 left-[18px] -translate-y-1/2 text-ink"
+          className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-ink"
         >
           <circle cx="11" cy="11" r="7" />
           <path d="M20 20l-3.5-3.5" />
@@ -183,18 +185,18 @@ export function SiteSearch({
           }}
           onFocus={() => setOpen(true)}
           onKeyDown={onKeyDown}
-          className="h-[68px] w-full bg-on-ink pr-[18px] pl-[58px] text-[1.3125rem] font-semibold text-ink shadow-[inset_0_-5px_0_var(--color-live)] outline-offset-[-3px] placeholder:font-medium placeholder:text-text-muted"
+          className="h-12 w-full rounded-md bg-on-ink pr-3 pl-11 text-base font-medium text-ink outline-offset-[-3px] placeholder:font-normal placeholder:text-text-muted"
         />
 
-        {/* Par-dessus la page, de bord à bord de la colonne, juste sous l'en-tête sombre (pb-7) */}
+        {/* Par-dessus la page, de bord à bord de la colonne, juste sous l'en-tête sombre (pb-6) */}
         <div
-          className={`absolute inset-x-[-16px] top-[calc(100%+28px)] z-40 max-h-[min(65dvh,560px)] overflow-y-auto bg-surface text-ink shadow-[0_16px_32px_rgba(14,31,51,0.35)] ${
+          className={`absolute inset-x-[-4px] top-[calc(100%+8px)] z-40 max-h-[min(65dvh,560px)] overflow-y-auto rounded-md bg-surface py-1 text-ink shadow-[0_12px_28px_rgba(14,31,51,0.28)] ${
             expanded ? "" : "hidden"
           }`}
         >
           <p
             aria-live="polite"
-            className={message ? "px-4 py-3 text-sm text-text-secondary" : "sr-only"}
+            className={message ? "px-4 py-2.5 text-sm text-text-secondary" : "sr-only"}
           >
             {message ??
               (state === "done" ? `${hits.length} suggestion${hits.length > 1 ? "s" : ""}` : "")}
@@ -202,7 +204,10 @@ export function SiteSearch({
           {searching && (
             <div aria-hidden="true" className="flex flex-col">
               {["w-44", "w-36", "w-40"].map((w) => (
-                <div key={w} className="flex items-center gap-3 border-b border-line px-4 py-3">
+                <div
+                  key={w}
+                  className="flex items-center gap-3 border-b border-line px-4 py-2.5 last:border-0"
+                >
                   <span className="flex min-w-0 flex-1 flex-col">
                     <SkeletonLine className={`display-xs ${w}`} />
                     <SkeletonLine className="mt-0.5 w-28 text-[0.8125rem]" />
@@ -224,16 +229,16 @@ export function SiteSearch({
                     role="option"
                     tabIndex={-1}
                     aria-selected={i === active}
-                    className={`border-b border-line ${i === active ? "bg-tile-soft" : ""}`}
+                    className={`border-b border-line last:border-0 ${i === active ? "bg-tile-soft" : ""}`}
                   >
                     <Link
                       href={d.href}
                       tabIndex={-1}
                       onClick={() => setOpen(false)}
-                      className="flex items-center gap-3 px-4 py-3 hover:bg-tile-soft"
+                      className="flex items-center gap-3 px-4 py-2.5 hover:bg-tile-soft"
                     >
                       <span className="flex min-w-0 flex-1 flex-col">
-                        <span className="display-xs truncate uppercase">{d.title}</span>
+                        <span className="display-xs truncate font-semibold">{d.title}</span>
                         {d.meta && (
                           <span className="truncate text-[0.8125rem] text-text-muted">
                             {d.meta}
@@ -241,7 +246,7 @@ export function SiteSearch({
                         )}
                       </span>
                       <span
-                        className={`shrink-0 px-1.5 py-px text-[0.625rem] font-extrabold uppercase tracking-wider ${type.className}`}
+                        className={`shrink-0 rounded px-1 text-[0.625rem] leading-[15px] font-semibold uppercase ${type.className}`}
                       >
                         {type.label}
                       </span>

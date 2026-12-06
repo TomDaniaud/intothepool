@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { buttonClass } from "@/components/ui";
 import { authClient } from "@/lib/auth/client";
 import { forgetMe } from "@/lib/me";
 
@@ -38,10 +39,7 @@ export function OAuthReturn({ target, retry }: { target: string; retry: string }
         <p role="alert" className="text-[0.9375rem] text-text-secondary">
           La connexion avec Google n'a pas abouti. Le lien a peut-être expiré.
         </p>
-        <Link
-          href={retry}
-          className="flex min-h-12 items-center justify-center bg-ink px-4 font-bold text-on-ink"
-        >
+        <Link href={retry} className={buttonClass()}>
           Réessayer
         </Link>
       </div>

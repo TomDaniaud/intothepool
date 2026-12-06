@@ -17,23 +17,21 @@ export function ClubHeader({
   return (
     <PageHeader
       back={{ href: "/", label: "Accueil" }}
-      tiles={
-        <div className="bg-surface pb-0.5">
-          <SegmentedLinks
-            options={[
-              { href: base, label: "Compétitions", active: view === "competitions" },
-              {
-                href: `${base}/nageurs`,
-                label: `Nageurs${swimmers ? ` (${swimmers})` : ""}`,
-                active: view === "nageurs",
-              },
-            ]}
-          />
-        </div>
+      tabs={
+        <SegmentedLinks
+          options={[
+            { href: base, label: "Compétitions", active: view === "competitions" },
+            {
+              href: `${base}/nageurs`,
+              label: `Nageurs${swimmers ? ` (${swimmers})` : ""}`,
+              active: view === "nageurs",
+            },
+          ]}
+        />
       }
     >
       <span className="eyebrow text-on-ink-muted">Club</span>
-      <h1 className="display-l uppercase">{club.name}</h1>
+      <h1 className="display-l mt-1 uppercase">{club.name}</h1>
       {club.region && <p className="pb-2 text-[0.9375rem] text-on-ink-secondary">{club.region}</p>}
     </PageHeader>
   );

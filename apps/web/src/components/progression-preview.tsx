@@ -51,7 +51,7 @@ export function ProgressionPreview({ iuf }: { iuf: string }) {
   // Squelette : la case d'invitation (cas le plus courant), invisible, donne la hauteur
   if (preview.state === "loading") {
     return (
-      <Skeleton>
+      <Skeleton className="mx-3 rounded-md">
         <span className="invisible block">
           <LockedCard href={href} state="anonymous" />
         </span>
@@ -61,19 +61,19 @@ export function ProgressionPreview({ iuf }: { iuf: string }) {
   if (preview.state !== "ok") return <LockedCard href={href} state={preview.state} />;
 
   return (
-    <div className="flex flex-col gap-0.5">
+    <div className="flex flex-col gap-1.5 px-3">
       {preview.events.map((e) => (
         <Link
           key={`${e.poolSize}-${e.stroke}-${e.distance}`}
           href={href}
-          className="flex flex-col gap-1 bg-tile px-4 pt-3 pb-3.5"
+          className="flex flex-col gap-1 rounded-md bg-tile px-3.5 pt-3 pb-3.5"
         >
           <span className="flex items-baseline justify-between gap-3">
-            <span className="display-xs uppercase">
+            <span className="display-xs">
               {raceLabel({ ...e, isRelay: false })}
               <span className="text-text-muted"> · {e.poolSize} m</span>
             </span>
-            <span className="display-s">{formatTime(e.personalBest.timeCs)}</span>
+            <span className="figure-s">{formatTime(e.personalBest.timeCs)}</span>
           </span>
           <Sparkline points={e.points} />
           <span className="text-xs text-text-muted">
@@ -97,11 +97,11 @@ function LockedCard({ href, state }: { href: string; state: Exclude<Preview["sta
   return (
     <Link
       href={anonymous ? `/connexion?suite=${encodeURIComponent(href)}` : href}
-      className="flex flex-col gap-2 bg-tile px-4 pt-3 pb-4"
+      className="mx-3 flex flex-col gap-2 rounded-md bg-tile px-3.5 pt-3 pb-4"
     >
       <span className="flex items-baseline justify-between gap-3" aria-hidden="true">
-        <span className="display-xs uppercase text-text-disabled">100 Nage libre</span>
-        <span className="display-s text-text-disabled">1:06.50</span>
+        <span className="display-xs text-text-disabled">100 Nage libre</span>
+        <span className="figure-s text-text-disabled">1:06.50</span>
       </span>
       <Sparkline points={SAMPLE} muted />
       <span className="flex items-center justify-between gap-3">
@@ -112,7 +112,7 @@ function LockedCard({ href, state }: { href: string; state: Exclude<Preview["sta
               ? "Records et courbes de chaque épreuve : offre premium."
               : "Ses records et la courbe de chaque épreuve, d'après l'historique FFN."}
         </span>
-        <span className="shrink-0 bg-ink px-3 py-2 text-sm font-extrabold text-on-ink">
+        <span className="shrink-0 rounded bg-ink px-3 py-2 text-sm font-extrabold text-on-ink">
           {anonymous ? "Créer un compte" : "Voir"}
         </span>
       </span>

@@ -2,15 +2,14 @@
 
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
+import { buttonClass, inputClass } from "@/components/ui";
 import { authClient } from "@/lib/auth/client";
 import { forgetMe } from "@/lib/me";
 
 type Step = "signin" | "signup" | "verify" | "forgot" | "reset";
 
-const input =
-  "h-14 w-full bg-surface-sunken px-4 text-[1.0625rem] font-semibold text-ink shadow-[inset_0_-3px_0_var(--color-line-strong)] focus:shadow-[inset_0_-3px_0_var(--color-ink)]";
-const button =
-  "flex min-h-12 items-center justify-center bg-ink px-4 font-bold text-on-ink disabled:opacity-60";
+const input = inputClass;
+const button = buttonClass();
 
 /** Messages lisibles pour les erreurs les plus courantes de Better Auth */
 function explain(error: { code?: string; message?: string; status?: number } | null): string {
@@ -84,12 +83,7 @@ function GoogleButton({ next, onError }: { next: string; onError: (message: stri
     }
   };
   return (
-    <button
-      type="button"
-      onClick={start}
-      disabled={busy}
-      className="flex min-h-12 items-center justify-center gap-3 bg-surface px-4 font-bold text-ink shadow-[inset_0_0_0_2px_var(--color-line-strong)] disabled:opacity-60"
-    >
+    <button type="button" onClick={start} disabled={busy} className={buttonClass("outline")}>
       <GoogleLogo />
       {busy ? "Un instant…" : "Continuer avec Google"}
     </button>

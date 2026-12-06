@@ -41,13 +41,11 @@ export default async function SwimmerPage({ params }: { params: Promise<{ iuf: s
   const ffn = !iuf.startsWith("-");
 
   return (
-    <main>
+    <main className="pb-6">
       <SwimmerHeader iuf={iuf} swimmer={swimmer} followers={followers} />
 
       <section>
-        <SectionLink href={`/nageur/${iuf}/competitions`} aside={total > 0 ? total : undefined}>
-          Compétitions
-        </SectionLink>
+        <SectionLink href={`/nageur/${iuf}/competitions`}>Compétitions</SectionLink>
         {total === 0 ? (
           <p className="px-4 text-[0.9375rem] text-text-muted">Aucune compétition.</p>
         ) : (

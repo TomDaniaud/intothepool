@@ -34,7 +34,7 @@ export function eventPhase(
 export function PhaseBadge({ phase, quiet = false }: { phase: EventPhase; quiet?: boolean }) {
   if (phase === "live") return <StatusBadge tone="live">En cours</StatusBadge>;
   return quiet ? (
-    <span className="inline-flex shrink-0 items-center border border-signal-done px-1 py-px text-[0.625rem] font-extrabold uppercase tracking-wider text-signal-done">
+    <span className="inline-flex shrink-0 items-center rounded border border-current px-1 text-[0.625rem] leading-[15px] font-semibold uppercase text-signal-done">
       Résultats
     </span>
   ) : (

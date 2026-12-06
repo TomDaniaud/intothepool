@@ -7,8 +7,15 @@ import { useEffect, useMemo, useState } from "react";
 import { useLiveTick } from "@/components/auto-refresh";
 import { ResultTime } from "@/components/timeline-row";
 import { Toggle } from "@/components/toggle";
-import { levelStyle, Notice, Skeleton, SkeletonLine, StatusBadge } from "@/components/ui";
-import { formatTime, statusLabel } from "@/lib/format";
+import {
+  levelStyle,
+  Notice,
+  RESULT_TIME,
+  Skeleton,
+  SkeletonLine,
+  StatusBadge,
+} from "@/components/ui";
+import { formatTime, statusLabel, titleCase } from "@/lib/format";
 import type { LiveResult, LiveRoundResults } from "@/lib/live-results";
 
 type View = "heats" | "ranking";
@@ -36,7 +43,6 @@ export function EventView({
   eventId,
   swum,
   heatsPublished,
-  gender,
   isRelay,
   level,
   highlight = null,
@@ -45,7 +51,6 @@ export function EventView({
   eventId: string;
   swum: boolean;
   heatsPublished: boolean;
-  gender: string;
   isRelay: boolean;
   level: string;
   /** Nageur suivi (sa ligne surlignée) quand on vient de sa frise */
@@ -162,13 +167,13 @@ export function EventView({
       ? lane.result
         ? lane.result.status === "OK"
           ? formatTime(lane.result.timeCs)
-          : statusLabel(lane.result.status, gender)
+          : statusLabel(lane.result.status)
         : "—"
       : formatTime(lane.lane.entryTimeCs);
 
   return (
     <div className="flex flex-col">
-      <div className="sticky top-0 z-10 flex flex-col gap-0.5 bg-surface pb-0.5">
+      <div className="sticky top-0 z-10 flex flex-col gap-0.5 bg-surface">
         <div className="grid grid-cols-2 gap-0.5">
           <Toggle
             label="Affichage"
@@ -214,13 +219,18 @@ export function EventView({
                     iuf={l.result?.swimmer.iuf ?? null}
                     name={
                       l.lane.relayMembers.length > 0
-                        ? (l.lane.structureName ?? "Relais")
+                        ? l.lane.structureName
+                          ? titleCase(l.lane.structureName)
+                          : "Relais"
                         : l.lane.swimmer.name
                     }
                     meta={
                       l.lane.relayMembers.length > 0
                         ? [l.lane.swimmer, ...l.lane.relayMembers].map((m) => m.name).join(", ")
-                        : [l.lane.swimmer.birthYear, l.lane.structureName]
+                        : [
+                            l.lane.swimmer.birthYear,
+                            l.lane.structureName && titleCase(l.lane.structureName),
+                          ]
                             .filter(Boolean)
                             .join(" · ")
                     }
@@ -264,15 +274,19 @@ export function EventView({
                     iuf={relay ? null : r.swimmer.iuf}
                     name={
                       relay
-                        ? (r.structureName ?? "Relais")
+                        ? r.structureName
+                          ? titleCase(r.structureName)
+                          : "Relais"
                         : `${r.swimmer.lastName} ${r.swimmer.firstName}`
                     }
                     meta={
                       relay
                         ? r.relayLegs.map((l) => l.swimmer.lastName).join(", ")
-                        : [r.swimmer.birthYear, r.structureName].filter(Boolean).join(" · ")
+                        : [r.swimmer.birthYear, r.structureName && titleCase(r.structureName)]
+                            .filter(Boolean)
+                            .join(" · ")
                     }
-                    time={r.status === "OK" ? formatTime(r.timeCs) : statusLabel(r.status, gender)}
+                    time={r.status === "OK" ? formatTime(r.timeCs) : statusLabel(r.status)}
                     delta={gap(r, entryOf.get(r) ?? null)}
                     splits={r.splits}
                     note={
@@ -300,10 +314,15 @@ export function EventView({
                     iuf={null}
                     name={
                       l.lane.relayMembers.length > 0
-                        ? (l.lane.structureName ?? "Relais")
+                        ? l.lane.structureName
+                          ? titleCase(l.lane.structureName)
+                          : "Relais"
                         : l.lane.swimmer.name
                     }
-                    meta={[`série ${l.heat} · couloir ${l.lane.lane}`, l.lane.structureName]
+                    meta={[
+                      `série ${l.heat} · couloir ${l.lane.lane}`,
+                      l.lane.structureName && titleCase(l.lane.structureName),
+                    ]
                       .filter(Boolean)
                       .join(" · ")}
                     time={formatTime(l.lane.entryTimeCs)}
@@ -392,7 +411,7 @@ function LaneLine({
   const expandable = splits.length > 1;
   const body = (
     <>
-      <span className={`truncate text-[0.9375rem] ${mine ? "font-extrabold" : "font-semibold"}`}>
+      <span className={`truncate text-[0.9375rem] ${mine ? "font-semibold" : "font-medium"}`}>
         {name}
       </span>
       <span className="truncate text-xs text-text-muted">{meta}</span>
@@ -402,15 +421,15 @@ function LaneLine({
   const right = (
     <span className="flex flex-col items-end justify-center py-2 pr-4">
       {tone ? (
-        <ResultTime text={time} tone={tone} size="display-s" />
+        <ResultTime text={time} tone={tone} size={RESULT_TIME} />
       ) : (
-        <span className="display-s">{time}</span>
+        <span className={RESULT_TIME}>{time}</span>
       )}
       {note || delta !== null ? (
         <span className="text-[0.6875rem] text-text-muted">
           {delta !== null ? (
             <span
-              className={`font-bold ${
+              className={`font-semibold ${
                 delta < 0 ? "text-better-text" : delta > 0 ? "text-worse-text" : ""
               }`}
             >
@@ -427,7 +446,7 @@ function LaneLine({
   const rowBg = mine ? tint : stripe ? "bg-surface-sunken" : "bg-surface";
   const badgeCell = (
     <span
-      className={`display-s grid place-items-center ${
+      className={`grid place-items-center text-base font-semibold tabular-nums ${
         mine ? "bg-ink text-on-ink" : medal ? medal : stripe ? "bg-tile-strong" : "bg-tile-soft"
       }`}
     >
@@ -488,7 +507,7 @@ function SplitTable({ splits, iuf }: { splits: LiveResult["splits"]; iuf: string
               className="grid grid-cols-[44px_auto_1fr] items-baseline gap-x-2 text-[0.8125rem] tabular-nums"
             >
               <span className="text-right text-text-muted">{s.distance} m</span>
-              <span className="font-bold">{formatTime(s.cumulativeCs)}</span>
+              <span className="font-semibold">{formatTime(s.cumulativeCs)}</span>
               <span className="text-text-muted">({formatTime(lap)})</span>
             </span>
           );

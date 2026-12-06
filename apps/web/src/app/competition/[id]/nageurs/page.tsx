@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { SwimmerFilter } from "@/components/swimmer-filter";
 import { Notice } from "@/components/ui";
-import { humanizeCategories } from "@/lib/format";
+import { humanizeCategories, titleCase } from "@/lib/format";
 import { competitionMetadata, competitionPlace } from "@/lib/seo-competition";
 import { getDb } from "@/lib/server";
 import { CompetitionHeader } from "../header";
@@ -56,8 +56,10 @@ export default async function CompetitionSwimmersPage({
           suffix={`/${id}`}
           swimmers={swimmers.map((s) => ({
             iuf: s.iuf,
-            name: `${s.lastName} ${s.firstName}`,
-            meta: [s.birthYear, s.clubName].filter(Boolean).join(" · "),
+            name: titleCase(`${s.lastName} ${s.firstName}`),
+            meta: [s.birthYear, s.clubName ? titleCase(s.clubName) : null]
+              .filter(Boolean)
+              .join(" · "),
           }))}
         />
       )}

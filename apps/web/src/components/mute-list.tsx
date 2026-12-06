@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Switch } from "@/components/notification-settings";
+import { RowContent, rowClass, Switch } from "@/components/settings-list";
 
 export interface MuteItem {
   iuf: string;
@@ -55,21 +55,19 @@ export function MuteList({ items }: { items: MuteItem[] }) {
       ) : null}
       <ul className="flex flex-col">
         {items.map((i) => (
-          <li
-            key={i.iuf}
-            className="flex items-center justify-between gap-3 border-b border-line px-4 py-3"
-          >
-            <span className="flex min-w-0 flex-col gap-0.5">
-              <span className="display-xs truncate uppercase">{i.name}</span>
-              <span className="truncate text-[0.8125rem] text-text-muted">
-                {muted.has(i.iuf) ? "Notifications coupées" : i.detail}
-              </span>
-            </span>
-            <Switch
-              on={!muted.has(i.iuf)}
-              label={`Notifications de ${i.name}`}
-              disabled={busy === i.iuf}
-              onChange={(on) => change(i.iuf, !on)}
+          <li key={i.iuf} className={rowClass}>
+            <RowContent
+              label={i.name}
+              detail={muted.has(i.iuf) ? "Notifications coupées" : i.detail}
+              chevron={false}
+              value={
+                <Switch
+                  on={!muted.has(i.iuf)}
+                  label={`Notifications de ${i.name}`}
+                  disabled={busy === i.iuf}
+                  onChange={(on) => change(i.iuf, !on)}
+                />
+              }
             />
           </li>
         ))}

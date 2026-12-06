@@ -4,7 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { QualificationGrids } from "@/components/qualification-summary";
-import { Notice, PageHeader } from "@/components/ui";
+import { buttonClass, Notice, PageHeader } from "@/components/ui";
 import { getViewer } from "@/lib/auth/server";
 import { displayName } from "@/lib/format";
 import { loadQualifications } from "@/lib/qualifications";
@@ -51,10 +51,7 @@ export default async function SwimmerQualificationsPage({
       {!user ? (
         <div className="flex flex-col gap-3 px-4 pt-5 text-[0.9375rem] text-text-secondary">
           Les qualifications sont réservées aux comptes.{" "}
-          <Link
-            className="flex min-h-12 items-center justify-center bg-ink px-4 font-bold text-on-ink"
-            href={`/connexion?suite=/nageur/${iuf}/qualifications`}
-          >
+          <Link className={buttonClass()} href={`/connexion?suite=/nageur/${iuf}/qualifications`}>
             Se connecter ou créer un compte
           </Link>
         </div>

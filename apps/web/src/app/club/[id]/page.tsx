@@ -1,7 +1,7 @@
 import { getClub, listClubCompetitions, listClubSwimmers, todayInParis } from "@intothepool/core";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { CompetitionRow, LiveBand, Notice, SectionTitle } from "@/components/ui";
+import { CompetitionListRow, Notice, SectionTitle, StatusBadge } from "@/components/ui";
 import { formatShortRange, humanizeCategories, titleCase } from "@/lib/format";
 import { clubBreadcrumbs, clubMetadata, clubPath } from "@/lib/seo-club";
 import { getDb } from "@/lib/server";
@@ -56,15 +56,14 @@ export default async function ClubPage({ params }: { params: Promise<{ id: strin
     .filter((c) => c.startDate > today && c.status !== "frozen")
     .reverse();
   const past = competitions.filter((c) => !live.includes(c) && !upcoming.includes(c));
-  const row = (c: (typeof competitions)[number], i: number) => (
-    <CompetitionRow
+  const row = (c: (typeof competitions)[number]) => (
+    <CompetitionListRow
       key={c.id}
       href={`/competition/${c.id}`}
       level={c.level}
       title={c.location ?? c.name}
       subtitle={`${c.swimmers} nageur${c.swimmers > 1 ? "s" : ""} du club · ${c.name}`}
       dates={formatShortRange(c.startDate, c.endDate)}
-      striped={i % 2 === 0}
     />
   );
 
@@ -121,21 +120,23 @@ export default async function ClubPage({ params }: { params: Promise<{ id: strin
       <ClubHeader club={club} view="competitions" swimmers={swimmers.length} />
 
       {live.length > 0 && (
-        <section className="flex flex-col gap-0.5 pt-0.5">
-          <LiveBand>En compétition</LiveBand>
-          {live.map(row)}
+        <section>
+          <SectionTitle aside={<StatusBadge tone="live">Live</StatusBadge>}>
+            En compétition
+          </SectionTitle>
+          <div className="flex flex-col">{live.map(row)}</div>
         </section>
       )}
       {upcoming.length > 0 && (
         <section>
           <SectionTitle>À venir</SectionTitle>
-          <div className="flex flex-col gap-0.5">{upcoming.map(row)}</div>
+          <div className="flex flex-col">{upcoming.map(row)}</div>
         </section>
       )}
       {past.length > 0 && (
         <section>
           <SectionTitle>Compétitions</SectionTitle>
-          <div className="flex flex-col gap-0.5">{past.map(row)}</div>
+          <div className="flex flex-col pb-6">{past.map(row)}</div>
         </section>
       )}
       {competitions.length === 0 && (

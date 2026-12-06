@@ -4,6 +4,7 @@
  */
 import type { ReactNode } from "react";
 import type { LevelStyle } from "@/components/ui";
+import { CLOCK, RACE_TITLE, RESULT_TIME } from "@/components/ui";
 
 export type DotState = "done" | "next" | "later" | "potential" | "out";
 export type ResultTone = "better" | "worse" | "neutral";
@@ -58,11 +59,12 @@ export function TimelineRow({
   note?: ReactNode;
   body?: ReactNode;
 }) {
-  const muted = dot === "later" || dot === "potential" || dot === "out";
+  // Seules les finales hypothétiques et les courses perdues s'effacent ; le programme à venir reste lisible
+  const muted = dot === "potential" || dot === "out";
   return (
     <div className="grid grid-cols-[56px_20px_minmax(0,1fr)] gap-x-2.5 pr-4 pl-1.5">
       <span
-        className={`display-xs pt-3.5 text-right ${muted ? "text-text-muted" : "text-ink"} ${dot === "out" ? "line-through" : ""}`}
+        className={`${CLOCK} pt-3 text-right ${muted ? "text-text-muted" : "text-ink"} ${dot === "out" ? "line-through" : ""}`}
       >
         {time}
       </span>
@@ -75,8 +77,10 @@ export function TimelineRow({
               : dot === "next"
                 ? `${level.border} ${level.fill}`
                 : dot === "potential"
-                  ? "border-dashed border-line-strong bg-surface"
-                  : "border-line-strong bg-surface"
+                  ? "border-dashed border-ink bg-surface"
+                  : dot === "out"
+                    ? "border-line-strong bg-surface"
+                    : "border-ink bg-surface"
           }`}
         />
         <span className={`w-[5px] flex-1 ${lineBottom}`} />
@@ -85,21 +89,21 @@ export function TimelineRow({
         <div className="flex items-start justify-between gap-2.5">
           <div className="flex min-w-0 flex-col gap-0.5">
             <span
-              className={`display-xs uppercase ${muted ? "text-text-muted" : ""} ${dot === "out" ? "line-through decoration-2" : ""}`}
+              className={`${RACE_TITLE} ${muted ? "text-text-muted" : ""} ${dot === "out" ? "line-through decoration-2" : ""}`}
             >
               {title}
             </span>
-            {detail ? <span className="text-[0.8125rem] text-text-muted">{detail}</span> : null}
+            {detail ? <span className="text-xs text-text-muted">{detail}</span> : null}
           </div>
           {result ? (
             <div className="flex shrink-0 flex-col items-end">
               {result.tone ? (
-                <ResultTime text={result.big} tone={result.tone} size="display-s" />
+                <ResultTime text={result.big} tone={result.tone} size={RESULT_TIME} />
               ) : (
-                <span className="display-s">{result.big}</span>
+                <span className={RESULT_TIME}>{result.big}</span>
               )}
               {result.small ? (
-                <span className="text-xs font-semibold text-text-secondary">{result.small}</span>
+                <span className="text-xs text-text-secondary">{result.small}</span>
               ) : null}
             </div>
           ) : null}

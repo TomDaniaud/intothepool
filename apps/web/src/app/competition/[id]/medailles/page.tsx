@@ -8,7 +8,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Notice, StatusBadge } from "@/components/ui";
-import { formatShortRange, humanizeCategories } from "@/lib/format";
+import { formatShortRange, humanizeCategories, titleCase } from "@/lib/format";
 import {
   competitionBreadcrumbs,
   competitionMetadata,
@@ -133,67 +133,68 @@ export default async function CompetitionMedalsPage({
         </Notice>
       ) : (
         <>
-          <table className="w-full table-fixed border-collapse">
-            <caption className="sr-only">Médailles par club</caption>
-            <colgroup>
-              <col className="w-11" />
-              <col />
-              <col className="w-11" />
-              <col className="w-11" />
-              <col className="w-11" />
-            </colgroup>
-            <thead>
-              <tr className="bg-tile-soft">
-                <th scope="col" className="label-band px-2 pt-2.5 pb-2 text-center">
-                  #
-                </th>
-                <th scope="col" className="label-band px-2 pt-2.5 pb-2 text-left">
-                  Club
-                </th>
-                {MEDALS.map((m) => (
-                  <th
-                    key={m.key}
-                    scope="col"
-                    className={`text-center text-[0.6875rem] font-extrabold uppercase text-ink ${m.className}`}
-                  >
-                    {m.label}
+          <div>
+            <table className="w-full table-fixed border-collapse">
+              <caption className="sr-only">Médailles par club</caption>
+              <colgroup>
+                <col className="w-8" />
+                <col />
+                <col className="w-9" />
+                <col className="w-9" />
+                <col className="w-9" />
+              </colgroup>
+              <thead>
+                <tr className="bg-tile-soft">
+                  <th scope="col" className="label-band pt-2.5 pb-2 pl-1 text-center">
+                    #
                   </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {clubs.map((c, i) => (
-                <tr
-                  key={c.id ?? c.name}
-                  className={i % 2 === 1 ? "bg-surface-sunken" : "bg-surface"}
-                >
-                  <td className="h-12 text-center font-display text-lg font-bold">{ranks[i]}</td>
-                  <th scope="row" className="truncate px-2 py-2.5 text-left">
-                    {c.id ? (
-                      <Link
-                        href={`/club/${encodeURIComponent(c.id)}`}
-                        className="display-xs uppercase"
-                      >
-                        {c.name}
-                      </Link>
-                    ) : (
-                      <span className="display-xs uppercase">{c.name}</span>
-                    )}
+                  <th scope="col" className="label-band pt-2.5 pr-2 pb-2 pl-1 text-left">
+                    Club
                   </th>
                   {MEDALS.map((m) => (
-                    <td
+                    <th
                       key={m.key}
-                      className={`text-center font-display text-lg font-bold ${
-                        c[m.key] === 0 ? "text-text-disabled" : ""
-                      }`}
+                      scope="col"
+                      className={`text-center text-[0.6875rem] font-bold uppercase text-ink ${m.className}`}
                     >
-                      {c[m.key] === 0 ? "–" : c[m.key]}
-                    </td>
+                      {m.label}
+                    </th>
                   ))}
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {clubs.map((c, i) => (
+                  <tr key={c.id ?? c.name} className="border-b border-line">
+                    <td className="h-12 pl-1 text-center text-base font-bold tabular-nums text-text-secondary">
+                      {ranks[i]}
+                    </td>
+                    <th scope="row" className="truncate py-2.5 pr-2 pl-1 text-left">
+                      {c.id ? (
+                        <Link
+                          href={`/club/${encodeURIComponent(c.id)}`}
+                          className="text-[0.9375rem] font-semibold"
+                        >
+                          {titleCase(c.name)}
+                        </Link>
+                      ) : (
+                        <span className="text-[0.9375rem] font-semibold">{titleCase(c.name)}</span>
+                      )}
+                    </th>
+                    {MEDALS.map((m) => (
+                      <td
+                        key={m.key}
+                        className={`text-center text-base font-bold tabular-nums ${
+                          c[m.key] === 0 ? "text-text-disabled" : ""
+                        }`}
+                      >
+                        {c[m.key] === 0 ? "–" : c[m.key]}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
           <p className="px-4 pt-4 pb-6 text-xs leading-relaxed text-text-muted">
             Podiums des finales A et des épreuves classées en un seul tour, relais compris ; les
             hors-concours ne comptent pas. Un nageur est rattaché au dernier club connu.

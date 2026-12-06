@@ -19,7 +19,6 @@ import { isFfnError, liveffnUrls, type SwimmerEntry } from "@intothepool/ffn";
 import { parseRound, potentialRounds, sameRaceSameDay } from "@intothepool/ffn/pure";
 import type { Metadata } from "next";
 import { unstable_cache } from "next/cache";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { ShareCardLink } from "@/components/own-swimmer";
@@ -27,8 +26,8 @@ import { PotentialRow } from "@/components/potential-row";
 import { RaceCard, RoundAccess, type RoundData, type SwimmerRef } from "@/components/race-card";
 import { sessionStarts, Timeline, type TimelineItem, waitLabel } from "@/components/timeline";
 import {
-  Chevron,
   LevelChip,
+  ListRow,
   LiveBand,
   levelStyle,
   Notice,
@@ -131,24 +130,27 @@ export default async function SwimmerCompetitionPage({ params }: { params: Param
           next?.nextTiles ? (
             <div className="flex flex-col gap-0.5">
               <div className="text-ink">
-                <LiveBand>Prochaine course</LiveBand>
+                <LiveBand compact>Prochaine course</LiveBand>
               </div>
-              <Tiles columns="1fr 1fr 1fr">
+              <Tiles columns="1.3fr 1fr 1fr">
                 <Tile
-                  bigClassName="display-m text-[1.75rem]"
+                  bigClassName="display-m text-[1.5rem]"
+                  compact
                   className={level.solid}
                   big={next.nextTiles.race}
                   small={next.nextTiles.round}
                   smallClassName=""
                 />
                 <Tile
-                  bigClassName="display-m text-[1.75rem]"
+                  bigClassName="display-m text-[1.5rem]"
+                  compact
                   className="bg-ink-raised"
                   big={next.nextTiles.entry}
                   small={next.nextTiles.lane}
                 />
                 <Tile
-                  bigClassName="display-m text-[1.75rem]"
+                  bigClassName="display-m text-[1.5rem]"
+                  compact
                   className="bg-ink-raised-3"
                   big={next.nextTiles.at}
                   small={next.startsAt ? waitLabel(next.startsAt, now) : undefined}
@@ -198,32 +200,19 @@ export default async function SwimmerCompetitionPage({ params }: { params: Param
         ) : null}
       </div>
 
-      <Link
-        href={`/competition/${competitionId}`}
-        className="mt-2 flex items-center justify-between gap-3 border-t border-line px-4 py-3.5"
-      >
-        <span className="flex flex-col gap-0.5">
-          <span className="display-xs uppercase">Programme et engagés</span>
-          <span className="text-[0.8125rem] text-text-muted">
-            Toutes les épreuves de la compétition
-          </span>
-        </span>
-        <Chevron />
-      </Link>
-      <a
-        href={liveffnUrls.swimmerEntries(competitionId, iuf)}
-        target="_blank"
-        rel="noreferrer"
-        className="flex items-center justify-between gap-3 border-y border-line px-4 py-3.5"
-      >
-        <span className="flex flex-col gap-0.5">
-          <span className="display-xs uppercase">Voir sur LiveFFN</span>
-          <span className="text-[0.8125rem] text-text-muted">
-            La fiche officielle des engagements
-          </span>
-        </span>
-        <Chevron />
-      </a>
+      <div className="mt-2 border-t border-line">
+        <ListRow
+          href={`/competition/${competitionId}`}
+          title="Programme et engagés"
+          meta="Toutes les épreuves de la compétition"
+        />
+        <ListRow
+          href={liveffnUrls.swimmerEntries(competitionId, iuf)}
+          external
+          title="Voir sur LiveFFN"
+          meta="La fiche officielle des engagements"
+        />
+      </div>
     </main>
   );
 }
@@ -264,9 +253,7 @@ function rankLine(r: SwimmerResult) {
 }
 
 function shownTime(r: SwimmerResult) {
-  return r.status === "OK"
-    ? formatTime(r.isRelay ? r.legTimeCs : r.timeCs)
-    : statusLabel(r.status, r.gender);
+  return r.status === "OK" ? formatTime(r.isRelay ? r.legTimeCs : r.timeCs) : statusLabel(r.status);
 }
 
 /**
