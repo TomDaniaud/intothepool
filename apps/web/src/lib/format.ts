@@ -215,3 +215,13 @@ export function waitLabel(at: Date, now: Date): string {
   if (h >= 24) return `dans ${Math.floor(h / 24)} j`;
   return `dans ${h} h ${String(minutes % 60).padStart(2, "0")}`;
 }
+
+/** « à l'instant », « il y a 23 min », « il y a 2 h 05 », « il y a 3 j » */
+export function agoLabel(at: Date, now: Date): string {
+  const minutes = Math.max(0, Math.floor((now.getTime() - at.getTime()) / 60000));
+  if (minutes < 1) return "à l'instant";
+  if (minutes < 60) return `il y a ${minutes} min`;
+  const h = Math.floor(minutes / 60);
+  if (h >= 24) return `il y a ${Math.floor(h / 24)} j`;
+  return `il y a ${h} h ${String(minutes % 60).padStart(2, "0")}`;
+}
