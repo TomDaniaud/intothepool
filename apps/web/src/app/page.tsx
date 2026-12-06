@@ -2,7 +2,7 @@ import { type CompetitionPhase, listUpcomingCompetitions, todayInParis } from "@
 import type { Metadata } from "next";
 import { FollowedLive } from "@/components/followed-live";
 import { SiteSearch } from "@/components/site-search";
-import { CompetitionTile, SectionTitle } from "@/components/ui";
+import { type BadgeTone, CompetitionTile, SectionTitle } from "@/components/ui";
 import { FOLLOWED_ROWS_SCRIPT } from "@/lib/followed-rows";
 import { formatShortRange } from "@/lib/format";
 import { keywords } from "@/lib/seo";
@@ -24,11 +24,8 @@ async function loadCompetitions() {
 }
 
 // Compétition ouverte : pas de sigle, c'est le cas courant
-const BADGES: Record<
-  CompetitionPhase,
-  { tone: "live" | "published" | "soon"; label: string } | undefined
-> = {
-  live: undefined,
+const BADGES: Record<CompetitionPhase, { tone: BadgeTone; label: string } | undefined> = {
+  live: { tone: "open", label: "Ouverte" },
   published: { tone: "published", label: "Publié" },
   soon: { tone: "soon", label: "Bientôt" },
 };

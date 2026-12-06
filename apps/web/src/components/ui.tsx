@@ -148,6 +148,29 @@ export function PageHeader({
   );
 }
 
+/** Heure de passage d'une course (programme, frise) : chiffres Inter, gras */
+export const CLOCK = "text-[1.0625rem] font-bold tabular-nums";
+/** Temps réalisé ou d'engagement dans une liste (fiche d'épreuve, frise) */
+export const RESULT_TIME = "text-base font-semibold tabular-nums";
+/** Titre d'une course dans une liste (programme, frise) : casse normale, sans gras appuyé */
+export const RACE_TITLE = "text-base font-medium";
+
+/** Trait épais entre le matin et l'après-midi d'une même journée (programme, frise) */
+export const THICK_RULE = "border-b-4 border-line-strong";
+
+/** Libellé de demi-journée à droite (« Matin », « Ouverture 09h00 », « Reprise 16h00 ») */
+export const DAY_ASIDE = "text-xs font-semibold text-text-secondary";
+
+/** Titre de journée (programme, frise) : jour en capitales, demi-journée ou ouverture à droite */
+export function DayHeading({ day, aside }: { day: ReactNode; aside?: ReactNode }) {
+  return (
+    <>
+      <span className="display-s uppercase">{day}</span>
+      {aside ? <span className={DAY_ASIDE}>{aside}</span> : null}
+    </>
+  );
+}
+
 /** Champ de saisie du nouveau style (comme la recherche) : 48 px, coins de 6 px, fond gris */
 export const inputClass =
   "h-12 w-full rounded-md bg-surface-sunken px-3.5 text-base font-medium text-ink outline-offset-[-2px] placeholder:font-normal placeholder:text-text-muted";
@@ -185,18 +208,29 @@ export function Tile({
   className,
   smallClassName = "text-on-ink-secondary",
   bigClassName = "display-m",
+  compact = false,
 }: {
   big: ReactNode;
   small?: ReactNode;
   className: string;
   smallClassName?: string;
   bigClassName?: string;
+  /** Moins de marge et un petit texte plus fin (rappel dans un en-tête) */
+  compact?: boolean;
 }) {
   return (
-    <span className={`flex min-w-0 flex-col gap-0.5 px-2.5 pt-2.5 pb-3 first:pl-4 ${className}`}>
+    <span
+      className={`flex min-w-0 flex-col first:pl-4 ${
+        compact ? "px-2.5 pt-2 pb-2.5" : "gap-0.5 px-2.5 pt-2.5 pb-3"
+      } ${className}`}
+    >
       <span className={`${bigClassName} truncate`}>{big}</span>
       {small ? (
-        <span className={`truncate text-[0.8125rem] font-semibold ${smallClassName}`}>{small}</span>
+        <span
+          className={`truncate font-semibold ${compact ? "text-xs" : "text-[0.8125rem]"} ${smallClassName}`}
+        >
+          {small}
+        </span>
       ) : null}
     </span>
   );
@@ -255,11 +289,24 @@ export function SegmentedLinks({
 // ---------------------------------------------------------------------------
 
 /** Bandeau « en direct » : réservé à ce qui se passe maintenant */
-export function LiveBand({ children }: { children: ReactNode }) {
+export function LiveBand({
+  children,
+  compact = false,
+}: {
+  children: ReactNode;
+  /** Bandeau plus bas, au-dessus de cases compactes */
+  compact?: boolean;
+}) {
   return (
-    <div className="flex items-center justify-between bg-live px-4 py-2.5 text-ink">
-      <span className="label-band">{children}</span>
-      <span className="live-dot mr-1" role="img" aria-label="En direct" />
+    <div
+      className={`flex items-center justify-between bg-live px-4 text-ink ${compact ? "py-1.5" : "py-2.5"}`}
+    >
+      <span className={compact ? "eyebrow" : "label-band"}>{children}</span>
+      <span
+        className={`live-dot mr-1 ${compact ? "scale-75" : ""}`}
+        role="img"
+        aria-label="En direct"
+      />
     </div>
   );
 }
@@ -471,12 +518,14 @@ export function CompetitionListRow({
 
 /** Tuile de compétition pour une grille de 2 colonnes */
 /** Sigle d'état : en cours (direct), publié, bientôt, terminé, partiel */
-export type BadgeTone = "live" | "published" | "soon" | "done" | "partial";
+export type BadgeTone = "live" | "open" | "published" | "soon" | "done" | "partial";
 
 export function StatusBadge({ tone, children }: { tone: BadgeTone; children: ReactNode }) {
   const styles: Record<BadgeTone, string> = {
     // Teintes douces, texte foncé : le sigle informe sans crier
     live: "bg-[#fde6df] text-[#a3361c] [--live-dot-color:#a3361c]",
+    // Compétition ouverte (en cours, accueil) : vert léger
+    open: "bg-[#e3f4ea] text-better-text",
     published: "bg-[#dbe4f1] text-ink",
     soon: "bg-[#e4e9f0] text-[#2c3e55]",
     done: "bg-[#e9edf2] text-text-muted",

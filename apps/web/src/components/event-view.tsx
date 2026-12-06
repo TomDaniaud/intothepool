@@ -7,7 +7,14 @@ import { useEffect, useMemo, useState } from "react";
 import { useLiveTick } from "@/components/auto-refresh";
 import { ResultTime } from "@/components/timeline-row";
 import { Toggle } from "@/components/toggle";
-import { levelStyle, Notice, Skeleton, SkeletonLine, StatusBadge } from "@/components/ui";
+import {
+  levelStyle,
+  Notice,
+  RESULT_TIME,
+  Skeleton,
+  SkeletonLine,
+  StatusBadge,
+} from "@/components/ui";
 import { formatTime, statusLabel, titleCase } from "@/lib/format";
 import type { LiveResult, LiveRoundResults } from "@/lib/live-results";
 
@@ -414,9 +421,9 @@ function LaneLine({
   const right = (
     <span className="flex flex-col items-end justify-center py-2 pr-4">
       {tone ? (
-        <ResultTime text={time} tone={tone} size="text-base font-semibold tabular-nums" />
+        <ResultTime text={time} tone={tone} size={RESULT_TIME} />
       ) : (
-        <span className="text-base font-semibold tabular-nums">{time}</span>
+        <span className={RESULT_TIME}>{time}</span>
       )}
       {note || delta !== null ? (
         <span className="text-[0.6875rem] text-text-muted">

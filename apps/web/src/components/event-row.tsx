@@ -3,6 +3,7 @@
 import { type ReactNode, useState } from "react";
 import { EventView } from "@/components/event-view";
 import { Sheet } from "@/components/sheet";
+import { CLOCK, THICK_RULE } from "@/components/ui";
 
 /** Une épreuve du programme ; un toucher l'ouvre en plein écran (toutes les séries) */
 export function EventRow({
@@ -37,17 +38,17 @@ export function EventRow({
         type="button"
         onClick={() => setOpen(true)}
         className={`grid w-full grid-cols-[48px_minmax(0,1fr)_auto] items-center gap-x-3 py-3 pr-4 pl-4 text-left ${
-          thick ? "border-b-4 border-line-strong" : "border-b border-line"
+          thick ? THICK_RULE : "border-b border-line"
         }`}
       >
         {/* Heure en chiffres tabulaires, épreuve en texte normal */}
-        <span
-          className={`text-[1.0625rem] font-bold tabular-nums ${muted ? "text-text-secondary" : "text-ink"}`}
-        >
-          {time}
-        </span>
+        <span className={`${CLOCK} ${muted ? "text-text-secondary" : "text-ink"}`}>{time}</span>
         <span className="flex min-w-0 flex-col gap-0.5">
-          <span className="text-[1rem] font-medium leading-snug text-ink">{title}</span>
+          <span
+            className={`text-[1rem] font-medium leading-snug ${muted ? "text-text-secondary" : "text-ink"}`}
+          >
+            {title}
+          </span>
           <span className="truncate text-[0.8125rem] text-text-muted">{subtitle}</span>
         </span>
         {badge ?? <span />}

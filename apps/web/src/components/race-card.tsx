@@ -232,10 +232,10 @@ export function RoundAccess({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="mt-1 flex min-h-11 w-full items-center justify-between gap-3 bg-tile-soft px-3 text-left"
+        className="mt-1 flex min-h-11 w-full items-center justify-between gap-3 rounded-md bg-tile-soft px-3 text-left"
       >
         <span className="flex min-w-0 flex-col">
-          <span className="text-[0.875rem] font-extrabold">{title}</span>
+          <span className="text-[0.875rem] font-semibold">{title}</span>
           <span className="truncate text-xs text-text-muted">{hint}</span>
         </span>
         <svg

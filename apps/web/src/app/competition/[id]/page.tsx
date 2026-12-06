@@ -8,7 +8,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { EventRow } from "@/components/event-row";
-import { Notice } from "@/components/ui";
+import { DayHeading, Notice } from "@/components/ui";
 import { categoryLabel, formatClock, humanizeCategories, raceLabel } from "@/lib/format";
 import {
   competitionBreadcrumbs,
@@ -90,8 +90,7 @@ export default async function CompetitionPage({ params }: { params: Promise<{ id
     if (!previous || previous.day !== here.day) {
       rows.push(
         <div key={`day-${e.id}`} className="flex items-baseline justify-between px-4 pt-5 pb-2">
-          <span className="display-s uppercase">{here.day}</span>
-          <span className="text-xs font-semibold text-text-secondary">{here.half}</span>
+          <DayHeading day={here.day} aside={here.half} />
         </div>,
       );
     }
@@ -103,7 +102,8 @@ export default async function CompetitionPage({ params }: { params: Promise<{ id
         title={raceLabel(e, true)}
         subtitle={[e.round, categoryLabel(e.category)].filter(Boolean).join(" · ")}
         badge={phase ? <PhaseBadge phase={phase} quiet /> : undefined}
-        muted={phase === null}
+        // Seules les finales à venir s'effacent : leurs engagés dépendent des séries
+        muted={phase === null && /finale/i.test(e.round ?? "")}
         // Filet épais entre le matin et l'après-midi d'un même jour
         thick={next !== null && next.day === here.day && next.half !== here.half}
         event={{

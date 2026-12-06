@@ -130,24 +130,27 @@ export default async function SwimmerCompetitionPage({ params }: { params: Param
           next?.nextTiles ? (
             <div className="flex flex-col gap-0.5">
               <div className="text-ink">
-                <LiveBand>Prochaine course</LiveBand>
+                <LiveBand compact>Prochaine course</LiveBand>
               </div>
-              <Tiles columns="1fr 1fr 1fr">
+              <Tiles columns="1.3fr 1fr 1fr">
                 <Tile
-                  bigClassName="display-m text-[1.75rem]"
+                  bigClassName="display-m text-[1.5rem]"
+                  compact
                   className={level.solid}
                   big={next.nextTiles.race}
                   small={next.nextTiles.round}
                   smallClassName=""
                 />
                 <Tile
-                  bigClassName="display-m text-[1.75rem]"
+                  bigClassName="display-m text-[1.5rem]"
+                  compact
                   className="bg-ink-raised"
                   big={next.nextTiles.entry}
                   small={next.nextTiles.lane}
                 />
                 <Tile
-                  bigClassName="display-m text-[1.75rem]"
+                  bigClassName="display-m text-[1.5rem]"
+                  compact
                   className="bg-ink-raised-3"
                   big={next.nextTiles.at}
                   small={next.startsAt ? waitLabel(next.startsAt, now) : undefined}
