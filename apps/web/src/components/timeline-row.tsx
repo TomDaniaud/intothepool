@@ -4,7 +4,7 @@
  */
 import type { ReactNode } from "react";
 import type { LevelStyle } from "@/components/ui";
-import { CLOCK, RACE_TITLE, RESULT_TIME } from "@/components/ui";
+import { CLOCK, ITEM_TITLE, RESULT_TIME } from "@/components/ui";
 
 export type DotState = "done" | "next" | "later" | "potential" | "out";
 export type ResultTone = "better" | "worse" | "neutral";
@@ -89,7 +89,7 @@ export function TimelineRow({
         <div className="flex items-start justify-between gap-2.5">
           <div className="flex min-w-0 flex-col gap-0.5">
             <span
-              className={`${RACE_TITLE} ${muted ? "text-text-muted" : ""} ${dot === "out" ? "line-through decoration-2" : ""}`}
+              className={`${ITEM_TITLE} ${muted ? "text-text-muted" : ""} ${dot === "out" ? "line-through decoration-2" : ""}`}
             >
               {title}
             </span>

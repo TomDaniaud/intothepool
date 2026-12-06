@@ -3,7 +3,7 @@
 import type { EventQualification } from "@intothepool/core/qualifications";
 import { useEffect, useState } from "react";
 import { QualificationEmpty, QualificationTarget } from "@/components/qualification-summary";
-import { LockedCard, RACE_TITLE, Skeleton } from "@/components/ui";
+import { ITEM_TITLE, LockedCard, Skeleton } from "@/components/ui";
 
 type Preview =
   | { state: "loading" | "anonymous" | "locked" | "empty" | "none" }
@@ -54,7 +54,7 @@ function Locked({ href, anonymous }: { href: string; anonymous: boolean }) {
         <span className="flex flex-col gap-1">
           <span className="eyebrow">objectif · championnats de France</span>
           <span className="flex items-baseline justify-between gap-3">
-            <span className={RACE_TITLE}>100 NL · 50 m</span>
+            <span className={ITEM_TITLE}>100 NL · 50 m</span>
             <span className="figure-s">58.40</span>
           </span>
         </span>

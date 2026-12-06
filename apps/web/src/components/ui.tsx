@@ -162,8 +162,11 @@ export function PageTitle({ children, sub }: { children: ReactNode; sub?: ReactN
 export const CLOCK = "text-[1.0625rem] font-bold tabular-nums";
 /** Temps réalisé ou d'engagement dans une liste (fiche d'épreuve, frise) */
 export const RESULT_TIME = "text-base font-semibold tabular-nums";
-/** Titre d'une course dans une liste (programme, frise) : casse normale, sans gras appuyé */
-export const RACE_TITLE = "text-base font-medium";
+/**
+ * Titre d'un élément de contenu (course, carte, ligne de liste, article) : casse normale, sans
+ * gras appuyé. Les capitales Montserrat sont réservées aux titres de section.
+ */
+export const ITEM_TITLE = "text-base font-medium";
 
 /** Trait épais entre le matin et l'après-midi d'une même journée (programme, frise) */
 export const THICK_RULE = "border-b-4 border-line-strong";
@@ -499,9 +502,7 @@ export function CompetitionCard({
         {s.short}
       </span>
       <span className="flex min-w-0 flex-col px-3 py-2.5">
-        <span className="truncate text-base font-medium">
-          {humanizeCategories(placeCase(title))}
-        </span>
+        <span className={`truncate ${ITEM_TITLE}`}>{humanizeCategories(placeCase(title))}</span>
         <span className="truncate text-xs text-text-muted">{humanizeCategories(subtitle)}</span>
       </span>
       <span className="flex items-center gap-2 pr-4 text-[0.8125rem] font-semibold">
@@ -541,7 +542,7 @@ export function ListRow({
     <>
       <span className="flex min-w-0 flex-col gap-0.5">
         {eyebrow}
-        <span className="truncate text-base font-medium">{title}</span>
+        <span className={`truncate ${ITEM_TITLE}`}>{title}</span>
         {meta ? <span className="truncate text-xs text-text-muted">{meta}</span> : null}
       </span>
       <span className="flex items-center gap-2 text-[0.8125rem] font-semibold text-text-secondary">

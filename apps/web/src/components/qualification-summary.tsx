@@ -5,7 +5,7 @@
  */
 import { type EventQualification, referenceGap } from "@intothepool/core/qualifications";
 import Link from "next/link";
-import { cardClass, ListRow, PoolBadge, RACE_TITLE } from "@/components/ui";
+import { cardClass, ITEM_TITLE, ListRow, PoolBadge } from "@/components/ui";
 import { formatTime, shortRaceLabel as shortRace, strokeShort } from "@/lib/format";
 
 /** Écart sous lequel une épreuve est « à portée » (mise en avant dans la grille) */
@@ -87,7 +87,7 @@ export function QualificationTarget({
     <Link href={href} className={`mx-3 gap-3 ${cardClass(q.qualified ? "qualified" : "neutral")}`}>
       <span className="flex items-start justify-between gap-3">
         <span className="flex min-w-0 flex-col gap-1">
-          <span className={RACE_TITLE}>{q.gridName}</span>
+          <span className={ITEM_TITLE}>{q.gridName}</span>
           <span className="text-[0.8125rem] font-semibold text-text-secondary">{shortRace(q)}</span>
         </span>
         <span className="flex flex-col items-end justify-between gap-2 self-stretch">

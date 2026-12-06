@@ -17,7 +17,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Sparkline } from "@/components/sparkline";
 import { ToggleLinks } from "@/components/toggle";
-import { buttonClass, Notice, PageHeader, PageTitle, RACE_TITLE } from "@/components/ui";
+import { buttonClass, ITEM_TITLE, Notice, PageHeader, PageTitle } from "@/components/ui";
 import { getViewer } from "@/lib/auth/server";
 import { displayName, formatIsoDate, formatTime } from "@/lib/format";
 import { getDb, getFfn } from "@/lib/server";
@@ -193,7 +193,7 @@ function EventCard({
   return (
     <li className="flex flex-col gap-1 border-b border-line px-4 py-3">
       <div className="flex items-baseline justify-between gap-3">
-        <p className={RACE_TITLE}>
+        <p className={ITEM_TITLE}>
           {e.distance} {STROKES[e.stroke] ?? e.stroke}
         </p>
         <p className="figure-s">{formatTime(best.timeCs)}</p>

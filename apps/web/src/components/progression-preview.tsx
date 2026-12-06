@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Sparkline } from "@/components/sparkline";
-import { cardClass, LockedCard, RACE_TITLE, Skeleton } from "@/components/ui";
+import { cardClass, ITEM_TITLE, LockedCard, Skeleton } from "@/components/ui";
 import { formatIsoDate, formatTime, raceLabel } from "@/lib/format";
 
 interface PreviewEvent {
@@ -69,7 +69,7 @@ export function ProgressionPreview({ iuf }: { iuf: string }) {
           className={`gap-1 ${cardClass()}`}
         >
           <span className="flex items-baseline justify-between gap-3">
-            <span className={RACE_TITLE}>
+            <span className={ITEM_TITLE}>
               {raceLabel({ ...e, isRelay: false })}
               <span className="text-text-muted"> · {e.poolSize} m</span>
             </span>
@@ -100,7 +100,7 @@ function Locked({ href, state }: { href: string; state: Exclude<Preview["state"]
       sample={
         <span className="flex flex-col gap-2">
           <span className="flex items-baseline justify-between gap-3">
-            <span className={RACE_TITLE}>100 Nage libre</span>
+            <span className={ITEM_TITLE}>100 Nage libre</span>
             <span className="figure-s">1:06.50</span>
           </span>
           <Sparkline points={SAMPLE} muted />

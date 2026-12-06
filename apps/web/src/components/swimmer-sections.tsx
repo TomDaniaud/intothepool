@@ -6,7 +6,7 @@
 import type { MomentKind, MomentRace } from "@intothepool/core/moments";
 import { NextRaceStrip } from "@/components/next-race-strip";
 import { OwnCardTile } from "@/components/own-swimmer";
-import { type CardTone, CompetitionCard, cardClass, PoolBadge, RACE_TITLE } from "@/components/ui";
+import { type CardTone, CompetitionCard, cardClass, ITEM_TITLE, PoolBadge } from "@/components/ui";
 import {
   categoryLabel,
   formatIsoDate,
@@ -101,7 +101,7 @@ export function MomentTiles({
         const content = (
           <>
             <span className="flex items-baseline justify-between gap-2">
-              <span className={`truncate ${RACE_TITLE}`}>
+              <span className={`truncate ${ITEM_TITLE}`}>
                 {raceLabel({ ...race, isRelay: false })}
               </span>
               <span className="shrink-0 text-[0.8125rem]">
