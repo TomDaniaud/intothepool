@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { DAY_ASIDE, ITEM_TITLE, PageHeader, PageTitle, StatusBadge } from "@/components/ui";
+import { DAY_ASIDE, PageHeader, PageTitle, StatusBadge } from "@/components/ui";
 import { CHANGELOG } from "@/lib/changelog";
 import { keywords } from "@/lib/seo";
 
@@ -36,8 +36,8 @@ export default function ChangelogPage() {
                 </time>
                 {i === 0 && <StatusBadge tone="soon">Dernière</StatusBadge>}
               </div>
-              <h2 className={ITEM_TITLE}>{entry.title}</h2>
-              <ul className="flex flex-col gap-2 text-[0.9375rem] leading-relaxed text-text-secondary">
+              <h2 className="text-lg leading-snug font-bold">{entry.title}</h2>
+              <ul className="flex flex-col gap-2 text-[0.9375rem] leading-relaxed text-ink">
                 {entry.changes.map((change) => (
                   <li key={change} className="flex gap-2.5">
                     <span
