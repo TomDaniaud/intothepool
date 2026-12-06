@@ -4,7 +4,7 @@ import Link from "next/link";
 import { InstallAppRow, InstallAppSection } from "@/components/install-app-row";
 import { SettingsGroup, SettingsLink } from "@/components/settings-list";
 import { SignOutButton } from "@/components/sign-out-button";
-import { buttonClass, PageHeader } from "@/components/ui";
+import { buttonClass, PageHeader, PageTitle } from "@/components/ui";
 import { getUserAccount, isAdminAccount } from "@/lib/auth/admin";
 import { getCurrentUser } from "@/lib/auth/server";
 import { displayName } from "@/lib/format";
@@ -29,10 +29,7 @@ export default async function AccountPage() {
     return (
       <main>
         <PageHeader>
-          <h1 className="display-l mt-1 uppercase">Compte</h1>
-          <p className="text-[0.9375rem] text-on-ink-secondary">
-            La consultation reste libre, sans compte.
-          </p>
+          <PageTitle sub={<>La consultation reste libre, sans compte.</>}>Compte</PageTitle>
         </PageHeader>
         <div className="flex flex-col gap-4 px-4 pt-5">
           <p className="text-[0.9375rem] text-text-secondary">
@@ -60,8 +57,7 @@ export default async function AccountPage() {
   return (
     <main className="pb-8">
       <PageHeader>
-        <h1 className="display-l mt-1 uppercase">{name ?? "Compte"}</h1>
-        <p className="text-[0.9375rem] text-on-ink-secondary">{user.email}</p>
+        <PageTitle sub={user.email}>{name ?? "Compte"}</PageTitle>
         {/* Profil : nageur ou visiteur, il décide des notifications par défaut */}
         <Link
           href="/compte/profil?suite=/compte"

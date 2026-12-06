@@ -134,7 +134,10 @@ export function PageHeader({
           {aside ? <span className="text-xs text-on-ink-muted">{aside}</span> : null}
         </div>
       )}
-      <div className={`flex flex-col gap-1.5 ${tiles || tabs ? "" : "pb-5"}`}>{children}</div>
+      {/* Marge du bas réglée ici, jamais sur le titre : un peu d'air au-dessus des onglets ou des cases */}
+      <div className={`flex flex-col gap-1.5 ${tabs ? "pb-2" : tiles ? "pb-1" : "pb-5"}`}>
+        {children}
+      </div>
       {tiles ? <div className="-mx-1 mt-1 mb-3 overflow-hidden rounded-md">{tiles}</div> : null}
       {tabs ? (
         // Fond blanc (jointures, filet du bas) qui commence en marine sur 1 px, et ombre blanche
@@ -148,7 +151,6 @@ export function PageHeader({
   );
 }
 
-/** Heure de passage d'une course (programme, frise) : chiffres Inter, gras */
 /** Titre d'une page dans son en-tête, et sa ligne d'explication facultative */
 export function PageTitle({ children, sub }: { children: ReactNode; sub?: ReactNode }) {
   return (
@@ -159,6 +161,7 @@ export function PageTitle({ children, sub }: { children: ReactNode; sub?: ReactN
   );
 }
 
+/** Heure de passage d'une course (programme, frise) : chiffres Inter, gras */
 export const CLOCK = "text-[1.0625rem] font-bold tabular-nums";
 /** Temps réalisé ou d'engagement dans une liste (fiche d'épreuve, frise) */
 export const RESULT_TIME = "text-base font-semibold tabular-nums";
@@ -439,12 +442,16 @@ export function SectionTitle({
 export function Notice({
   children,
   tone = "neutral",
+  role,
 }: {
   children: ReactNode;
   tone?: "neutral" | "warning";
+  /** Message qui apparaît en réponse à une action : annoncé aux lecteurs d'écran */
+  role?: "status" | "alert";
 }) {
   return (
     <p
+      role={role}
       className={`px-4 py-3 text-[0.9375rem] ${
         tone === "warning" ? "bg-level-int-tint text-ink" : "bg-surface-sunken text-text-secondary"
       }`}

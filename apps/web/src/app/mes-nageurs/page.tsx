@@ -2,7 +2,7 @@ import { listFollowedSwimmers, MAX_FOLLOWS_PER_USER, todayInParis } from "@intot
 import type { Metadata } from "next";
 import Link from "next/link";
 import { HOME_SWIMMERS, MySwimmersList } from "@/components/my-swimmers-list";
-import { buttonClass, PageHeader } from "@/components/ui";
+import { buttonClass, PageHeader, PageTitle } from "@/components/ui";
 import { getCurrentUser } from "@/lib/auth/server";
 import { getDb } from "@/lib/server";
 
@@ -17,10 +17,11 @@ export default async function MySwimmersPage() {
   return (
     <main className="pb-6">
       <PageHeader>
-        <h1 className="display-l mt-1 uppercase">Mes nageurs</h1>
-        <p className="text-[0.9375rem] text-on-ink-secondary">
-          Leurs prochaines compétitions, et leur progression tenue à jour chaque semaine.
-        </p>
+        <PageTitle
+          sub={<>Leurs prochaines compétitions, et leur progression tenue à jour chaque semaine.</>}
+        >
+          Mes nageurs
+        </PageTitle>
       </PageHeader>
 
       {!user ? (

@@ -1,5 +1,5 @@
 import type { getClub } from "@intothepool/core";
-import { PageHeader, SegmentedLinks } from "@/components/ui";
+import { PageHeader, PageTitle, SegmentedLinks } from "@/components/ui";
 
 type Club = NonNullable<Awaited<ReturnType<typeof getClub>>>;
 
@@ -31,8 +31,7 @@ export function ClubHeader({
       }
     >
       <span className="eyebrow text-on-ink-muted">Club</span>
-      <h1 className="display-l mt-1 uppercase">{club.name}</h1>
-      {club.region && <p className="pb-2 text-[0.9375rem] text-on-ink-secondary">{club.region}</p>}
+      <PageTitle sub={club.region}>{club.name}</PageTitle>
     </PageHeader>
   );
 }

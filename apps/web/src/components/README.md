@@ -1,0 +1,104 @@
+# Bibliothèque de composants
+
+Toutes les pages de l'app sont faites de ces briques. **Règle : on corrige ou on étend une
+brique partagée, jamais une page.** Si un style est recopié à la main dans une page, il manque
+une brique ici (ou une option à une brique existante).
+
+## Direction artistique
+
+- **Titres de section seulement** en Montserrat capitales grasses (`display-*`) ; titres de
+  contenu (épreuve, article, nageur) en casse normale, Inter.
+- **Texte et chiffres** en Inter ; chiffres alignés (`tabular-nums`).
+- **Coins de 6 px** (`rounded-md`) partout.
+- **Listes et tableaux sans cartes** : lignes séparées par un filet ou une alternance de fond.
+- **Pas de composant noir** : l'encre (`ink`, marine) sert aux en-têtes et aux actions
+  principales.
+- Largeur maximale `max-w-xl` (576 px).
+- Couleurs de niveau (départemental, régional, national, international) : toujours via
+  `levelStyle(level)`, jamais en dur.
+
+La page commerciale Découvrir (`app/decouvrir/`) peut s'écarter de la bibliothèque.
+
+## `ui.tsx` : briques de base
+
+### En-tête de page
+
+| Brique       | Usage                                                                                                                                                                                                                              |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PageHeader` | En-tête sombre de chaque page : `back` (lien retour), `aside` (mention à droite), `tiles` (rangée de cases collée en bas), `tabs` (onglets collés en bas). La marge du bas se règle ici selon `tiles`/`tabs`, jamais sur le titre. |
+| `PageTitle`  | Le `<h1>` d'une page dans son `PageHeader`, avec `sub` (ligne d'explication). Seule façon de titrer une page.                                                                                                                      |
+| `LevelChip`  | Pastille du niveau d'une compétition, au-dessus du titre.                                                                                                                                                                          |
+
+### Sections et listes
+
+| Brique                                  | Usage                                                                                                                               |
+| --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `SectionTitle`                          | Titre de section en capitales ; `aside` (info à droite) ou `href` (toute la ligne ouvre la page complète, « Voir tout » + chevron). |
+| `DayHeading`                            | Jour d'un programme (« Samedi 21 ») et sa mention à droite.                                                                         |
+| `ListRow`                               | Ligne de liste cliquable : titre, détail, mention, chevron.                                                                         |
+| `CompetitionCard`                       | Carte d'une compétition sur la fiche nageur : case de niveau, titre, dates, bandeau `live` facultatif.                              |
+| `CompetitionListRow`, `CompetitionTile` | Compétition en liste ou en case.                                                                                                    |
+| `Chevron`                               | Chevron de navigation.                                                                                                              |
+| `Notice`                                | Message sur fond clair (vide, source indisponible) ; `tone="warning"` ; `role` quand il répond à une action.                        |
+| `Skeleton`, `SkeletonLine`              | Chargement.                                                                                                                         |
+
+### Cases et cartes
+
+| Brique            | Usage                                                                  |
+| ----------------- | ---------------------------------------------------------------------- |
+| `Tiles`, `Tile`   | Rangée de cases chiffrées (en-têtes, admin).                           |
+| `cardClass(tone)` | Carte de contenu (`neutral`, `qualified`, `gold`, `silver`, `bronze`). |
+| `PoolBadge`       | Taille du bassin (25 m / 50 m).                                        |
+| `LockedCard`      | Aperçu flouté d'une analyse réservée, avec son action.                 |
+
+### Direct
+
+| Brique        | Usage                                                                                                   |
+| ------------- | ------------------------------------------------------------------------------------------------------- |
+| `LiveBand`    | Bandeau « en direct » d'une compétition.                                                                |
+| `LiveStrip`   | Bande verte sous une carte ; `scroll` pour faire défiler le texte (même défilement que l'accueil).      |
+| `StatusBadge` | Pastille d'état d'une épreuve ou d'une course : `live`, `open`, `published`, `soon`, `done`, `partial`. |
+
+### Formulaires et actions
+
+| Brique              | Usage                                                                                                                                          |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `buttonClass(tone)` | Bouton de 48 px : `primary`, `secondary`, `outline`, `danger`, `accent` et `onInk` (sur fond encre). À poser sur un `<button>` ou un `<Link>`. |
+| `SMALL_ACTION`      | Petite action en ligne (celle de `LockedCard`).                                                                                                |
+| `inputClass`        | Champ de saisie.                                                                                                                               |
+
+### Typographie (constantes de classes)
+
+| Constante       | Usage                                          |
+| --------------- | ---------------------------------------------- |
+| `ITEM_TITLE`    | Titre d'un élément de liste (épreuve, nageur). |
+| `ARTICLE_TITLE` | Titre d'un article (Nouveautés).               |
+| `CLOCK`         | Heure de passage.                              |
+| `RESULT_TIME`   | Temps réalisé.                                 |
+| `DAY_ASIDE`     | Petite mention grise (date, ouverture).        |
+| `THICK_RULE`    | Filet épais entre deux blocs.                  |
+
+## `toggle.tsx` : choix
+
+| Brique                         | Usage                                                                                                                              |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `Toggle` / `ToggleLinks`       | Bascule à deux options (état local / état dans l'URL). Un libellé trop long est rogné (« Engagem… »). `deep` sous un `PageHeader`. |
+| `Segmented` / `SegmentedLinks` | Choix de 3 options et plus (2 options donnent un `Toggle`). Sous un en-tête, passer par `PageHeader tabs`.                         |
+| `SwapMark`                     | Rond « ⇄ » sur les jointures.                                                                                                      |
+
+## Épreuves et frise
+
+| Brique                                            | Fichier               | Usage                                                                                                    |
+| ------------------------------------------------- | --------------------- | -------------------------------------------------------------------------------------------------------- |
+| `Sheet`, `SheetHeader`                            | `sheet.tsx`           | Fenêtre plein écran (épreuve) et son en-tête ; sans `onClose`, la croix est décorative.                  |
+| `EventView`, `EventToggles`, `LaneLine`, `MEDALS` | `event-view.tsx`      | Séries et classement d'une épreuve, bascules séries/classement et engagement/résultat, ligne de couloir. |
+| `TimelineRow`, `ResultTime`                       | `timeline-row.tsx`    | Ligne de la frise du jour J et temps avec son écart.                                                     |
+| `NextRaceStrip`                                   | `next-race-strip.tsx` | « En compétition · 50 NL dans 15 min » sous une carte de compétition.                                    |
+
+## Ajouter ou modifier une brique
+
+1. Chercher d'abord ici et dans `ui.tsx` : la brique existe peut-être déjà, ou il lui manque une
+   option.
+2. Modifier la brique partagée, puis vérifier les pages qui l'utilisent
+   (`grep -rn NomDeLaBrique src`).
+3. Mettre ce fichier à jour.

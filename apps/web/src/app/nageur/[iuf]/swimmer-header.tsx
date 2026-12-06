@@ -48,7 +48,7 @@ export function SwimmerHeader({
           </span>
         )}
       </div>
-      <p className="pb-1 text-[0.9375rem] text-on-ink-secondary">
+      <p className="text-[0.9375rem] text-on-ink-secondary">
         {swimmer.birthYear}
         {swimmer.birthYear && swimmer.club ? " · " : ""}
         {swimmer.club ? (

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { QualificationGridView } from "@/components/qualification-grid";
+import { PageTitle } from "@/components/ui";
 import { getQualificationGrids } from "@/lib/qualification-grids";
 import { breadcrumbs, keywords, ORGANIZATION_ID, shareMetadata } from "@/lib/seo";
 import { absoluteUrl, JsonLd } from "@/lib/site";
@@ -86,11 +87,16 @@ export default async function QualificationGridPage({ params }: { params: Params
         ])}
       />
       <QualificationGridView grid={grid} back={{ href: "/qualifications", label: "Grilles" }}>
-        <h1 className="display-l mt-1 uppercase">{grid.name}</h1>
-        <p className="pb-2 text-[0.9375rem] text-on-ink-secondary">
-          Saison {grid.season - 1}-{grid.season}
-          {grid.poolSize ? ` · temps à réaliser en bassin de ${grid.poolSize} m` : ""}
-        </p>
+        <PageTitle
+          sub={
+            <>
+              Saison {grid.season - 1}-{grid.season}
+              {grid.poolSize ? ` · temps à réaliser en bassin de ${grid.poolSize} m` : ""}
+            </>
+          }
+        >
+          {grid.name}
+        </PageTitle>
       </QualificationGridView>
     </main>
   );

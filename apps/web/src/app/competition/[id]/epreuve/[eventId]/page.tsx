@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { EventView } from "@/components/event-view";
-import { LevelChip, Notice, PageHeader } from "@/components/ui";
+import { LevelChip, Notice, PageHeader, PageTitle } from "@/components/ui";
 import { categoryLabel, formatClock, humanizeCategories, raceLabel } from "@/lib/format";
 import { competitionMetadata, competitionPlace } from "@/lib/seo-competition";
 import { getDb } from "@/lib/server";
@@ -69,16 +69,17 @@ export default async function EventPage({
         aside={phase ? <PhaseBadge phase={phase} /> : undefined}
       >
         <LevelChip level={competition.level} />
-        <h1 className="display-l mt-1 uppercase">{raceLabel(event, true)}</h1>
-        <p className="pb-2 text-[0.9375rem] text-on-ink-secondary">
-          {[
+        <PageTitle
+          sub={[
             event.round,
             categoryLabel(event.category),
             event.startsAt ? formatClock(event.startsAt) : null,
           ]
             .filter(Boolean)
             .join(" · ")}
-        </p>
+        >
+          {raceLabel(event, true)}
+        </PageTitle>
       </PageHeader>
       <Suspense fallback={<Notice>Chargement…</Notice>}>
         <EventView
