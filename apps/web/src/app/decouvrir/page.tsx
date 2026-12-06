@@ -342,7 +342,6 @@ export default function DiscoverPage() {
             Heure, série, couloir, résultat en direct.
           </p>
           <SiteSearch placeholder="Un nageur, une compétition…" />
-          <DiscoverActions withSearch={false} />
         </div>
         <div className="relative px-4">
           <PhoneMock />
