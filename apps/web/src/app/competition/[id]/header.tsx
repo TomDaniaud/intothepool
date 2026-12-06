@@ -20,9 +20,9 @@ export function CompetitionHeader({
       back={{ href: "/", label: "Accueil" }}
       aside={competition.status === "frozen" ? "résultats définitifs" : undefined}
       tabs={
-        // Ombre blanche d'un pixel : recouvre le liseré marine laissé par une hauteur d'en-tête
+        // Fond marine sur 1 px en haut, ombre blanche d'un pixel en bas : couvrent les liserés laissés par une hauteur d'en-tête
         // non entière (arrondi des écrans haute densité)
-        <div className="relative z-10 bg-surface pb-0.5 shadow-[0_1px_0_var(--color-surface)]">
+        <div className="relative z-10 bg-[linear-gradient(var(--color-ink-deep)_0_1px,var(--color-surface)_1px)] pb-0.5 shadow-[0_1px_0_var(--color-surface)]">
           <SegmentedLinks
             options={[
               { href: base, label: "Programme", active: view === "programme" },

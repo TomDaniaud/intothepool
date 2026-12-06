@@ -84,7 +84,13 @@ function Frame({
   return (
     <fieldset
       aria-label={label}
-      className="relative m-0 grid min-w-0 grid-cols-2 gap-0.5 border-0 p-0"
+      // Sous l'en-tête, la jointure blanche est peinte par la bascule elle-même, de toute sa
+      // hauteur : le fond posé derrière commence en marine pour masquer le liseré du haut
+      className={`relative m-0 grid min-w-0 grid-cols-2 gap-0.5 border-0 p-0 ${
+        deep
+          ? "bg-[linear-gradient(90deg,transparent_calc(50%-1px),var(--color-surface)_calc(50%-1px)_calc(50%+1px),transparent_calc(50%+1px))]"
+          : ""
+      }`}
     >
       {children}
       <SwapMark dim={dim} size={size} deep={deep} />

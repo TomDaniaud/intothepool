@@ -17,8 +17,10 @@ export function ClubHeader({
   return (
     <PageHeader
       back={{ href: "/", label: "Accueil" }}
-      tiles={
-        <div className="bg-surface pb-0.5">
+      tabs={
+        // Fond marine sur 1 px en haut, ombre blanche d'un pixel en bas : couvrent les liserés laissés par une hauteur d'en-tête
+        // non entière (arrondi des écrans haute densité)
+        <div className="relative z-10 bg-[linear-gradient(var(--color-ink-deep)_0_1px,var(--color-surface)_1px)] pb-0.5 shadow-[0_1px_0_var(--color-surface)]">
           <SegmentedLinks
             options={[
               { href: base, label: "Compétitions", active: view === "competitions" },
@@ -33,7 +35,7 @@ export function ClubHeader({
       }
     >
       <span className="eyebrow text-on-ink-muted">Club</span>
-      <h1 className="display-l uppercase">{club.name}</h1>
+      <h1 className="display-l mt-1 uppercase">{club.name}</h1>
       {club.region && <p className="pb-2 text-[0.9375rem] text-on-ink-secondary">{club.region}</p>}
     </PageHeader>
   );

@@ -364,6 +364,41 @@ export function CompetitionRow({
   );
 }
 
+/** Compétition en ligne de liste, sans carte : niveau en couleur, lieu, détail, dates */
+export function CompetitionListRow({
+  href,
+  level,
+  title,
+  subtitle,
+  dates,
+}: {
+  href: string;
+  level: string;
+  title: string;
+  subtitle: string;
+  dates: string;
+}) {
+  const s = levelStyle(level);
+  return (
+    <Link
+      href={href}
+      className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 border-b border-line py-3 pr-4 pl-4"
+    >
+      <span className="flex min-w-0 flex-col">
+        <span className={`eyebrow ${s.text}`}>{s.label}</span>
+        <span className="truncate text-base font-medium">
+          {humanizeCategories(placeCase(title))}
+        </span>
+        <span className="truncate text-xs text-text-muted">{humanizeCategories(subtitle)}</span>
+      </span>
+      <span className="flex items-center gap-2 text-[0.8125rem] font-semibold text-text-secondary">
+        {dates}
+        <Chevron />
+      </span>
+    </Link>
+  );
+}
+
 /** Tuile de compétition pour une grille de 2 colonnes */
 /** Sigle d'état : en cours (direct), publié, bientôt, terminé, partiel */
 export type BadgeTone = "live" | "published" | "soon" | "done" | "partial";
