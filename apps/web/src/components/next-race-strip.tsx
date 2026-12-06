@@ -40,7 +40,12 @@ export function NextRaceStrip({ competitionId, iuf }: { competitionId: string; i
   return (
     <LiveStrip scroll>
       <span className="uppercase">En compétition</span>
-      {next && at && at > now ? ` · ${shortRaceLabel(next)} ${waitLabel(at, now)}` : null}
+      {next && at && at > now ? (
+        <>
+          <span className="mx-2">·</span>
+          {shortRaceLabel(next)} {waitLabel(at, now)}
+        </>
+      ) : null}
     </LiveStrip>
   );
 }
