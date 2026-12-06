@@ -24,7 +24,7 @@ import { AutoRefresh } from "@/components/auto-refresh";
 import { ShareCardLink } from "@/components/own-swimmer";
 import { PotentialRow } from "@/components/potential-row";
 import { RaceCard, RoundAccess, type RoundData, type SwimmerRef } from "@/components/race-card";
-import { sessionStarts, Timeline, type TimelineItem, waitLabel } from "@/components/timeline";
+import { sessionStarts, Timeline, type TimelineItem } from "@/components/timeline";
 import {
   LevelChip,
   ListRow,
@@ -32,6 +32,7 @@ import {
   levelStyle,
   Notice,
   PageHeader,
+  PageTitle,
   Tile,
   Tiles,
 } from "@/components/ui";
@@ -43,6 +44,7 @@ import {
   formatTime,
   humanizeCategories,
   statusLabel,
+  waitLabel,
 } from "@/lib/format";
 import { getQualificationGrids } from "@/lib/qualification-grids";
 import { getDb, getFfn } from "@/lib/server";
@@ -161,18 +163,17 @@ export default async function SwimmerCompetitionPage({ params }: { params: Param
         }
       >
         <LevelChip level={competition.level} />
-        <h1 className="display-l mt-1 uppercase">
-          {humanizeCategories(competition.location ?? competition.name)}
-        </h1>
-        <p className="text-[0.9375rem] text-on-ink-secondary">
-          {[
+        <PageTitle
+          sub={[
             humanizeCategories(competition.name),
             competition.poolSize ? `${competition.poolSize} m` : null,
             formatShortRange(competition.startDate, competition.endDate),
           ]
             .filter(Boolean)
             .join(" · ")}
-        </p>
+        >
+          {humanizeCategories(competition.location ?? competition.name)}
+        </PageTitle>
       </PageHeader>
 
       <div className="pt-0.5">

@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
-import { buttonClass, inputClass } from "@/components/ui";
+import { buttonClass, inputClass, Notice } from "@/components/ui";
 import { authClient } from "@/lib/auth/client";
 import { forgetMe } from "@/lib/me";
 
@@ -201,14 +201,7 @@ export function AuthForm({ next, googleError = false }: { next: string; googleEr
           </p>
         </>
       )}
-      {info && (
-        <p
-          role="status"
-          className="bg-surface-sunken px-4 py-3 text-[0.9375rem] text-text-secondary"
-        >
-          {info}
-        </p>
-      )}
+      {info && <Notice role="status">{info}</Notice>}
 
       {step === "signup" && (
         <div className="grid grid-cols-2 gap-3">

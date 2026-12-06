@@ -52,9 +52,12 @@ function describe(hit: SearchHit): { href: string; title: string; meta: string }
  */
 export function SiteSearch({
   placeholder = "Ex. Nora, Annecy, Dauphins",
+  hideLabel = false,
 }: {
   /** Texte indicatif du champ (la page Découvrir en donne un générique) */
   placeholder?: string;
+  /** Libellé réservé aux lecteurs d'écran, quand le texte au-dessus le dit déjà */
+  hideLabel?: boolean;
 } = {}) {
   const router = useRouter();
   const inputId = useId();
@@ -149,7 +152,10 @@ export function SiteSearch({
 
   return (
     <div ref={rootRef} className="flex flex-col gap-2.5">
-      <label htmlFor={inputId} className="text-sm font-semibold text-on-ink-secondary">
+      <label
+        htmlFor={inputId}
+        className={hideLabel ? "sr-only" : "text-sm font-semibold text-on-ink-secondary"}
+      >
         Nageur, compétition ou club
       </label>
       <div className="relative">

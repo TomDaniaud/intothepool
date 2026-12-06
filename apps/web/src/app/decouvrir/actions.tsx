@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { isStandalone, openInstallGuide } from "@/components/install-guide";
+import { buttonClass } from "@/components/ui";
 import { installPlatform } from "@/lib/install-platform";
 
 type Where = "loading" | "phone" | "desktop" | "installed";
@@ -20,9 +21,6 @@ function useWhere(): Where {
   }, []);
   return where;
 }
-
-const base =
-  "flex min-h-13 items-center justify-center gap-2 px-4 text-[0.9375rem] font-extrabold uppercase tracking-wide";
 
 const Arrow = () => (
   <svg
@@ -54,10 +52,10 @@ export function DiscoverActions({
   withSearch?: boolean;
 }) {
   const where = useWhere();
-  const primary = tone === "dark" ? "bg-level-dep text-ink" : "bg-ink text-on-ink";
-  const secondary = tone === "dark" ? "bg-ink-raised text-on-ink" : "bg-tile-strong text-ink";
+  const primary = buttonClass(tone === "dark" ? "accent" : "primary");
+  const secondary = buttonClass(tone === "dark" ? "onInk" : "secondary");
   const search = withSearch && (
-    <Link href="/#recherche" className={`${base} ${where === "desktop" ? primary : secondary}`}>
+    <Link href="/#recherche" className={where === "desktop" ? primary : secondary}>
       Chercher un nageur
     </Link>
   );
@@ -65,10 +63,10 @@ export function DiscoverActions({
   return (
     <div className="flex flex-col gap-2">
       <div
-        className={`grid grid-cols-1 gap-0.5 ${where !== "desktop" && withSearch ? "min-[420px]:grid-cols-2" : ""}`}
+        className={`grid grid-cols-1 gap-2 ${where !== "desktop" && withSearch ? "min-[420px]:grid-cols-2" : ""}`}
       >
         {where === "installed" ? (
-          <Link href="/mes-nageurs" className={`${base} ${primary}`}>
+          <Link href="/mes-nageurs" className={primary}>
             Mes nageurs <Arrow />
           </Link>
         ) : where === "desktop" ? null : (
@@ -77,7 +75,7 @@ export function DiscoverActions({
             onClick={openInstallGuide}
             // Avant la détection de l'appareil, la case est là (pas de saut de mise en page)
             disabled={where === "loading"}
-            className={`${base} ${primary}`}
+            className={primary}
           >
             Installer l'app <Arrow />
           </button>
@@ -88,45 +86,13 @@ export function DiscoverActions({
         <p
           className={`text-[0.8125rem] ${tone === "dark" ? "text-on-ink-muted" : "text-text-muted"}`}
         >
-          Pour l'installer, ouvrez intothepool.fr sur votre téléphone.
+          Pour l'installer, ouvrez{" "}
+          <a href="https://intothepool.fr" className="underline underline-offset-2">
+            intothepool.fr
+          </a>{" "}
+          sur votre téléphone.
         </p>
       ) : null}
     </div>
-  );
-}
-
-/** Partager la page (feuille de partage du téléphone, sinon copie du lien) : pour les clubs */
-export function SharePageButton() {
-  const [copied, setCopied] = useState(false);
-
-  async function share() {
-    const url = `${location.origin}/decouvrir`;
-    const data = {
-      title: "Intothepool",
-      text: "Suivez vos nageurs en compétition : heure de passage, série, couloir et résultats en direct. Gratuit.",
-      url,
-    };
-    try {
-      if (navigator.share) {
-        await navigator.share(data);
-        return;
-      }
-      await navigator.clipboard.writeText(url);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2500);
-    } catch {
-      // Partage annulé : rien à faire
-    }
-  }
-
-  return (
-    <button
-      type="button"
-      onClick={share}
-      className={`${base} w-full bg-ink text-on-ink`}
-      aria-live="polite"
-    >
-      {copied ? "Lien copié" : "Partager cette page"}
-    </button>
   );
 }

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ShareCard } from "@/components/share-card";
-import { PageHeader } from "@/components/ui";
+import { PageHeader, PageTitle } from "@/components/ui";
 import { displayName, raceLabel } from "@/lib/format";
 import {
   CARD_HEIGHT,
@@ -65,10 +65,7 @@ export default async function ResultCardPage({ params }: { params: Params }) {
           label: card.race.location ?? card.race.competitionName,
         }}
       >
-        <h1 className="display-l mt-1 uppercase">Carte de résultat</h1>
-        <p className="text-[0.9375rem] text-on-ink-secondary">
-          {name} · {race}
-        </p>
+        <PageTitle sub={`${name} · ${race}`}>Carte de résultat</PageTitle>
       </PageHeader>
 
       <div className="flex flex-col gap-4 px-4 pt-5 pb-6">
@@ -78,7 +75,7 @@ export default async function ResultCardPage({ params }: { params: Params }) {
           width={CARD_WIDTH}
           height={CARD_HEIGHT}
           alt={cardSummary(card)}
-          className="mx-auto h-auto w-full max-w-[360px] bg-ink shadow-[0_12px_32px_rgba(14,31,51,0.25)]"
+          className="mx-auto h-auto w-full max-w-[360px] rounded-md bg-ink shadow-[0_12px_32px_rgba(14,31,51,0.25)]"
         />
         <ShareCard
           imageUrl={imageUrl}

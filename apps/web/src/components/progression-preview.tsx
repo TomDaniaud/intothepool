@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Sparkline } from "@/components/sparkline";
-import { Skeleton } from "@/components/ui";
+import { cardClass, ITEM_TITLE, LockedCard, Skeleton } from "@/components/ui";
 import { formatIsoDate, formatTime, raceLabel } from "@/lib/format";
 
 interface PreviewEvent {
@@ -53,12 +53,12 @@ export function ProgressionPreview({ iuf }: { iuf: string }) {
     return (
       <Skeleton className="mx-3 rounded-md">
         <span className="invisible block">
-          <LockedCard href={href} state="anonymous" />
+          <Locked href={href} state="anonymous" />
         </span>
       </Skeleton>
     );
   }
-  if (preview.state !== "ok") return <LockedCard href={href} state={preview.state} />;
+  if (preview.state !== "ok") return <Locked href={href} state={preview.state} />;
 
   return (
     <div className="flex flex-col gap-1.5 px-3">
@@ -66,10 +66,10 @@ export function ProgressionPreview({ iuf }: { iuf: string }) {
         <Link
           key={`${e.poolSize}-${e.stroke}-${e.distance}`}
           href={href}
-          className="flex flex-col gap-1 rounded-md bg-tile px-3.5 pt-3 pb-3.5"
+          className={`gap-1 ${cardClass()}`}
         >
           <span className="flex items-baseline justify-between gap-3">
-            <span className="display-xs">
+            <span className={ITEM_TITLE}>
               {raceLabel({ ...e, isRelay: false })}
               <span className="text-text-muted"> · {e.poolSize} m</span>
             </span>
@@ -92,30 +92,28 @@ export function ProgressionPreview({ iuf }: { iuf: string }) {
 }
 
 /** Sans accès : une courbe d'exemple grisée et l'invitation à créer un compte ou à s'abonner */
-function LockedCard({ href, state }: { href: string; state: Exclude<Preview["state"], "ok"> }) {
+function Locked({ href, state }: { href: string; state: Exclude<Preview["state"], "ok"> }) {
   const anonymous = state === "anonymous";
   return (
-    <Link
+    <LockedCard
       href={anonymous ? `/connexion?suite=${encodeURIComponent(href)}` : href}
-      className="mx-3 flex flex-col gap-2 rounded-md bg-tile px-3.5 pt-3 pb-4"
-    >
-      <span className="flex items-baseline justify-between gap-3" aria-hidden="true">
-        <span className="display-xs text-text-disabled">100 Nage libre</span>
-        <span className="figure-s text-text-disabled">1:06.50</span>
-      </span>
-      <Sparkline points={SAMPLE} muted />
-      <span className="flex items-center justify-between gap-3">
-        <span className="text-[0.875rem] text-text-secondary">
-          {anonymous
-            ? "Records et courbes de chaque épreuve : créez un compte gratuit pour les voir."
-            : state === "locked"
-              ? "Records et courbes de chaque épreuve : offre premium."
-              : "Ses records et la courbe de chaque épreuve, d'après l'historique FFN."}
+      sample={
+        <span className="flex flex-col gap-2">
+          <span className="flex items-baseline justify-between gap-3">
+            <span className={ITEM_TITLE}>100 Nage libre</span>
+            <span className="figure-s">1:06.50</span>
+          </span>
+          <Sparkline points={SAMPLE} muted />
         </span>
-        <span className="shrink-0 rounded bg-ink px-3 py-2 text-sm font-extrabold text-on-ink">
-          {anonymous ? "Créer un compte" : "Voir"}
-        </span>
-      </span>
-    </Link>
+      }
+      text={
+        anonymous
+          ? "Records et courbes de chaque épreuve : créez un compte gratuit pour les voir."
+          : state === "locked"
+            ? "Records et courbes de chaque épreuve : offre premium."
+            : "Ses records et la courbe de chaque épreuve, d'après l'historique FFN."
+      }
+      action={anonymous ? "Créer un compte" : "Voir"}
+    />
   );
 }

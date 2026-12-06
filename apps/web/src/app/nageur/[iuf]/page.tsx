@@ -1,12 +1,8 @@
 import type { Metadata } from "next";
 import { ProgressionPreview } from "@/components/progression-preview";
 import { QualificationPreview } from "@/components/qualification-preview";
-import {
-  byImportance,
-  CompetitionRows,
-  MomentTiles,
-  SectionLink,
-} from "@/components/swimmer-sections";
+import { byImportance, CompetitionRows, MomentTiles } from "@/components/swimmer-sections";
+import { SectionTitle } from "@/components/ui";
 import { loadSwimmer, season } from "./data";
 import { swimmerMetadata } from "./meta";
 import { SwimmerHeader } from "./swimmer-header";
@@ -45,11 +41,11 @@ export default async function SwimmerPage({ params }: { params: Promise<{ iuf: s
       <SwimmerHeader iuf={iuf} swimmer={swimmer} followers={followers} />
 
       <section>
-        <SectionLink href={`/nageur/${iuf}/competitions`}>Compétitions</SectionLink>
+        <SectionTitle href={`/nageur/${iuf}/competitions`}>Compétitions</SectionTitle>
         {total === 0 ? (
           <p className="px-4 text-[0.9375rem] text-text-muted">Aucune compétition.</p>
         ) : (
-          <div className="flex flex-col gap-0.5">
+          <div className="flex flex-col gap-1.5">
             {live && <CompetitionRows iuf={iuf} items={[live]} live />}
             {/* La plus proche des compétitions à venir, puis les dernières passées */}
             <CompetitionRows iuf={iuf} items={upcoming.slice(0, 1)} />
@@ -60,9 +56,9 @@ export default async function SwimmerPage({ params }: { params: Promise<{ iuf: s
 
       {moments.length > 0 && (
         <section>
-          <SectionLink href={`/nageur/${iuf}/moments`} aside={`saison ${season(since)}`}>
+          <SectionTitle href={`/nageur/${iuf}/moments`} aside={`saison ${season(since)}`}>
             Moments
-          </SectionLink>
+          </SectionTitle>
           <MomentTiles
             iuf={iuf}
             moments={[...moments].sort(byImportance).slice(0, MOMENTS_PREVIEW)}
@@ -73,7 +69,7 @@ export default async function SwimmerPage({ params }: { params: Promise<{ iuf: s
 
       {ffn && (
         <section>
-          <SectionLink href={`/nageur/${iuf}/progression`}>Progression</SectionLink>
+          <SectionTitle href={`/nageur/${iuf}/progression`}>Progression</SectionTitle>
           <ProgressionPreview iuf={iuf} />
         </section>
       )}
@@ -81,7 +77,7 @@ export default async function SwimmerPage({ params }: { params: Promise<{ iuf: s
       {/* Grilles nationales françaises : pas pour un nageur étranger sans historique FFN */}
       {ffn && (
         <section>
-          <SectionLink href={`/nageur/${iuf}/qualifications`}>Qualifications</SectionLink>
+          <SectionTitle href={`/nageur/${iuf}/qualifications`}>Qualifications</SectionTitle>
           <QualificationPreview iuf={iuf} />
         </section>
       )}

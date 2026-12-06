@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { ProfileForm } from "@/components/profile-form";
-import { PageHeader } from "@/components/ui";
+import { PageHeader, PageTitle } from "@/components/ui";
 import { getCurrentUser } from "@/lib/auth/server";
 import { safeNext } from "@/lib/safe-path";
 
@@ -23,12 +23,17 @@ export default async function ProfilePage({
   return (
     <main>
       <PageHeader back={{ href: "/compte", label: "Compte" }}>
-        <h1 className="display-l mt-1 uppercase">Êtes-vous nageur ?</h1>
-        <p className="text-[0.9375rem] text-on-ink-secondary">
-          Un nageur reçoit toutes les notifications sur sa propre fiche. Un parent ou un supporter
-          reçoit le programme, la veille et les résultats des nageurs qu'il suit. Tout se règle
-          ensuite dans le compte.
-        </p>
+        <PageTitle
+          sub={
+            <>
+              Un nageur reçoit toutes les notifications sur sa propre fiche. Un parent ou un
+              supporter reçoit le programme, la veille et les résultats des nageurs qu'il suit. Tout
+              se règle ensuite dans le compte.
+            </>
+          }
+        >
+          Êtes-vous nageur ?
+        </PageTitle>
       </PageHeader>
       <div className="px-4 pt-5 pb-6">
         <ProfileForm

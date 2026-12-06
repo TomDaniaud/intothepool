@@ -4,7 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { QualificationGrids } from "@/components/qualification-summary";
-import { buttonClass, Notice, PageHeader } from "@/components/ui";
+import { buttonClass, Notice, PageHeader, PageTitle } from "@/components/ui";
 import { getViewer } from "@/lib/auth/server";
 import { displayName } from "@/lib/format";
 import { loadQualifications } from "@/lib/qualifications";
@@ -42,11 +42,16 @@ export default async function SwimmerQualificationsPage({
   return (
     <main>
       <PageHeader back={{ href: `/nageur/${iuf}`, label: name }}>
-        <h1 className="display-l mt-1 uppercase">Qualifications</h1>
-        <p className="text-[0.9375rem] text-on-ink-secondary">
-          {name} · saison {season(seasonStart(todayInParis()))} : chaque épreuve des grilles
-          nationales de la FFN, qualifiée ou avec le temps qui manque
-        </p>
+        <PageTitle
+          sub={
+            <>
+              {name} · saison {season(seasonStart(todayInParis()))} : chaque épreuve des grilles
+              nationales de la FFN, qualifiée ou avec le temps qui manque
+            </>
+          }
+        >
+          Qualifications
+        </PageTitle>
       </PageHeader>
       {!user ? (
         <div className="flex flex-col gap-3 px-4 pt-5 text-[0.9375rem] text-text-secondary">

@@ -5,7 +5,7 @@ import { MuteList } from "@/components/mute-list";
 import { NotificationSettings } from "@/components/notification-settings";
 import { PushToggle } from "@/components/push-toggle";
 import { SettingsGroup, SettingsLink } from "@/components/settings-list";
-import { PageHeader } from "@/components/ui";
+import { PageHeader, PageTitle } from "@/components/ui";
 import { getUserAccount } from "@/lib/auth/admin";
 import { getCurrentUser } from "@/lib/auth/server";
 import { displayName, titleCase } from "@/lib/format";
@@ -37,10 +37,11 @@ export default async function NotificationsPage() {
   return (
     <main className="pb-8">
       <PageHeader back={{ href: "/compte", label: "Compte" }}>
-        <h1 className="display-l mt-1 uppercase">Notifications</h1>
-        <p className="text-[0.9375rem] text-on-ink-secondary">
-          Choisissez ce qui vous arrive, pour vous et pour les nageurs que vous suivez.
-        </p>
+        <PageTitle
+          sub={<>Choisissez ce qui vous arrive, pour vous et pour les nageurs que vous suivez.</>}
+        >
+          Notifications
+        </PageTitle>
       </PageHeader>
 
       <SettingsGroup label="Cet appareil">

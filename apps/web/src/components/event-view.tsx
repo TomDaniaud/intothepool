@@ -18,8 +18,8 @@ import {
 import { formatTime, statusLabel, titleCase } from "@/lib/format";
 import type { LiveResult, LiveRoundResults } from "@/lib/live-results";
 
-type View = "heats" | "ranking";
-type Mode = "entry" | "result";
+export type View = "heats" | "ranking";
+export type Mode = "entry" | "result";
 
 export interface Highlight {
   lastName: string;
@@ -174,28 +174,14 @@ export function EventView({
   return (
     <div className="flex flex-col">
       <div className="sticky top-0 z-10 flex flex-col gap-0.5 bg-surface">
-        <div className="grid grid-cols-2 gap-0.5">
-          <Toggle
-            label="Affichage"
-            size="xs"
-            value={shownView}
-            onChange={setView}
-            options={[
-              { value: "heats", label: "Séries", disabled: !heats },
-              { value: "ranking", label: "Classement" },
-            ]}
-          />
-          <Toggle
-            label="Temps"
-            size="xs"
-            value={shownMode}
-            onChange={setMode}
-            options={[
-              { value: "entry", label: "Engagement", disabled: !heats },
-              { value: "result", label: "Résultat", disabled: !hasResults },
-            ]}
-          />
-        </div>
+        <EventToggles
+          view={shownView}
+          onView={setView}
+          mode={shownMode}
+          onMode={setMode}
+          hasHeats={Boolean(heats)}
+          hasResults={hasResults}
+        />
         {partial && (
           <div className="flex items-center gap-2 bg-level-int-tint px-4 py-2 text-[0.8125rem] font-semibold">
             <StatusBadge tone="partial">Partiels</StatusBadge>
@@ -341,7 +327,49 @@ function gap(result: LiveResult | null, entryCs: number | null): number | null {
 }
 
 /** Or, argent, bronze sur la case du rang */
-const MEDALS = ["bg-medal-gold", "bg-medal-silver", "bg-medal-bronze"];
+export const MEDALS = ["bg-medal-gold", "bg-medal-silver", "bg-medal-bronze"];
+
+/** Les deux bascules d'une épreuve : séries ou classement, engagement ou résultat */
+export function EventToggles({
+  view,
+  onView,
+  mode,
+  onMode,
+  hasHeats,
+  hasResults,
+}: {
+  view: View;
+  onView: (v: View) => void;
+  mode: Mode;
+  onMode: (m: Mode) => void;
+  hasHeats: boolean;
+  hasResults: boolean;
+}) {
+  return (
+    <div className="grid grid-cols-2 gap-0.5">
+      <Toggle
+        label="Affichage"
+        size="xs"
+        value={view}
+        onChange={onView}
+        options={[
+          { value: "heats", label: "Séries", disabled: !hasHeats },
+          { value: "ranking", label: "Classement" },
+        ]}
+      />
+      <Toggle
+        label="Temps"
+        size="xs"
+        value={mode}
+        onChange={onMode}
+        options={[
+          { value: "entry", label: "Engagement", disabled: !hasHeats },
+          { value: "result", label: "Résultat", disabled: !hasResults },
+        ]}
+      />
+    </div>
+  );
+}
 
 /** Squelette de la vue d'épreuve : les deux bascules, puis une série de huit couloirs */
 function EventSkeleton() {
@@ -379,7 +407,8 @@ function EventSkeleton() {
   );
 }
 
-function LaneLine({
+/** Une ligne de série ou de classement : couloir (ou place), nageur, temps et écart */
+export function LaneLine({
   tint,
   medal,
   stripe,

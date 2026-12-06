@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ListRow, Notice, PageHeader } from "@/components/ui";
+import { ListRow, Notice, PageHeader, PageTitle } from "@/components/ui";
 import { getQualificationGrids } from "@/lib/qualification-grids";
 import { breadcrumbs, keywords, shareMetadata } from "@/lib/seo";
 import { absoluteUrl, JsonLd } from "@/lib/site";
@@ -51,11 +51,16 @@ export default async function QualificationsPage() {
         />
       )}
       <PageHeader back={{ href: "/", label: "Accueil" }}>
-        <h1 className="display-l mt-1 uppercase">Grilles de qualification</h1>
-        <p className="text-[0.9375rem] text-on-ink-secondary">
-          Les temps à réaliser pour les championnats de France
-          {season ? `, saison ${season - 1}-${season}` : ""}, d'après la FFN.
-        </p>
+        <PageTitle
+          sub={
+            <>
+              Les temps à réaliser pour les championnats de France
+              {season ? `, saison ${season - 1}-${season}` : ""}, d'après la FFN.
+            </>
+          }
+        >
+          Grilles de qualification
+        </PageTitle>
       </PageHeader>
       {grids.length === 0 ? (
         <div className="pt-5">

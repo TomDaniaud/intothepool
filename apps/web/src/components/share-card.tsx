@@ -1,9 +1,7 @@
 "use client";
 
 import { useState } from "react";
-
-const buttonClass =
-  "flex min-h-12 items-center justify-center gap-2 px-3 text-[0.9375rem] font-bold disabled:opacity-60";
+import { buttonClass } from "@/components/ui";
 
 /**
  * Partage de la carte de résultat : l'image elle-même quand le téléphone sait partager des
@@ -71,13 +69,8 @@ export function ShareCard({
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="grid grid-cols-[1.4fr_1fr] gap-0.5">
-        <button
-          type="button"
-          onClick={share}
-          disabled={busy}
-          className={`${buttonClass} bg-ink text-on-ink`}
-        >
+      <div className="grid grid-cols-[1.4fr_1fr] gap-2">
+        <button type="button" onClick={share} disabled={busy} className={buttonClass("primary")}>
           <svg
             width="18"
             height="18"
@@ -95,12 +88,7 @@ export function ShareCard({
           </svg>
           Partager
         </button>
-        <button
-          type="button"
-          onClick={save}
-          disabled={busy}
-          className={`${buttonClass} bg-tile-strong text-ink`}
-        >
+        <button type="button" onClick={save} disabled={busy} className={buttonClass("secondary")}>
           Enregistrer
         </button>
       </div>

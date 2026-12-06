@@ -5,7 +5,7 @@
  */
 import { type EventQualification, referenceGap } from "@intothepool/core/qualifications";
 import Link from "next/link";
-import { Chevron } from "@/components/ui";
+import { cardClass, ITEM_TITLE, ListRow, PoolBadge } from "@/components/ui";
 import { formatTime, shortRaceLabel as shortRace, strokeShort } from "@/lib/format";
 
 /** Écart sous lequel une épreuve est « à portée » (mise en avant dans la grille) */
@@ -84,15 +84,10 @@ export function QualificationTarget({
         ? { value: `+${formatTime(diffCs)}`, className: "text-worse-text" }
         : { value: `−${formatTime(-diffCs)}`, className: "text-better-text" };
   return (
-    <Link
-      href={href}
-      className={`mx-3 flex flex-col gap-3 rounded-md px-3.5 pt-3 pb-3.5 ${
-        q.qualified ? "bg-level-nat-tint" : "bg-tile"
-      }`}
-    >
+    <Link href={href} className={`mx-3 gap-3 ${cardClass(q.qualified ? "qualified" : "neutral")}`}>
       <span className="flex items-start justify-between gap-3">
         <span className="flex min-w-0 flex-col gap-1">
-          <span className="display-xs">{q.gridName}</span>
+          <span className={ITEM_TITLE}>{q.gridName}</span>
           <span className="text-[0.8125rem] font-semibold text-text-secondary">{shortRace(q)}</span>
         </span>
         <span className="flex flex-col items-end justify-between gap-2 self-stretch">
@@ -100,9 +95,7 @@ export function QualificationTarget({
             {q.qualified ? "Qualifié" : "Objectif"}
           </span>
           {/* Bassin en sigle, encadré, comme sur les moments */}
-          <span className="rounded border border-ink px-1 text-[0.6875rem] leading-4 font-semibold">
-            {q.poolSize} m
-          </span>
+          <PoolBadge size={q.poolSize} />
         </span>
       </span>
       <span className="grid grid-cols-3 gap-3 border-line-strong border-t pt-2.5">
@@ -202,19 +195,11 @@ export function QualificationGrids({ list, since }: { list: EventQualification[]
         const count = qualifiedCount(g.items);
         return (
           <section key={g.id} className="flex flex-col gap-0.5">
-            <Link
+            <ListRow
               href={`/qualifications/${g.id}`}
-              className="flex items-center justify-between gap-3 bg-tile px-4 py-3"
-            >
-              <span className="flex min-w-0 flex-col gap-0.5">
-                <span className="display-xs truncate uppercase">{g.name}</span>
-                <span className="text-xs text-text-muted">
-                  Bassin de {g.poolSize} m
-                  {count > 0 ? ` · ${count} qualif${count > 1 ? "s" : ""}` : ""}
-                </span>
-              </span>
-              <Chevron className="text-ink" />
-            </Link>
+              title={g.name}
+              meta={`Bassin de ${g.poolSize} m${count > 0 ? ` · ${count} qualif${count > 1 ? "s" : ""}` : ""}`}
+            />
             <div
               className="grid gap-0.5"
               style={{ gridTemplateColumns: `2.5rem repeat(${distances.length}, minmax(0, 1fr))` }}

@@ -1,58 +1,31 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { useState } from "react";
 import { type MomentItem, MomentTiles } from "@/components/swimmer-sections";
+import { Segmented } from "@/components/toggle";
+import { Notice, PageHeader } from "@/components/ui";
 
 type Kind = "all" | "podium" | "qualification";
 type Pool = "all" | "25" | "50";
 
-function Choice<T extends string>({
-  options,
-  value,
-  onChange,
-  label,
-}: {
-  options: Array<{ value: T; label: string; count?: number }>;
-  value: T;
-  onChange: (v: T) => void;
-  label: string;
-}) {
-  return (
-    <fieldset
-      aria-label={label}
-      className="m-0 grid min-w-0 gap-0.5 border-0 p-0"
-      style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}
-    >
-      {options.map((o) => (
-        <button
-          key={o.value}
-          type="button"
-          aria-pressed={value === o.value}
-          disabled={o.count === 0}
-          onClick={() => onChange(o.value)}
-          className={`min-h-11 px-1 text-sm disabled:opacity-40 ${
-            value === o.value
-              ? "bg-ink font-extrabold text-on-ink"
-              : "bg-tile-soft font-semibold text-text-secondary"
-          }`}
-        >
-          {o.label}
-          {o.count !== undefined && o.value !== "all" ? ` ${o.count}` : ""}
-        </button>
-      ))}
-    </fieldset>
-  );
-}
-
-/** Moments de la saison filtrés par type (médailles, qualifications) et par bassin */
+/**
+ * Page des moments : l'en-tête, avec les filtres par type (médailles, qualifications) et par
+ * bassin collés dessous, puis les moments retenus
+ */
 export function MomentsFilter({
   iuf,
   moments,
   gender,
+  back,
+  children,
 }: {
   iuf: string;
   moments: MomentItem[];
   gender: string | null;
+  back: { href: string; label: string };
+  /** Titre de l'en-tête */
+  children: ReactNode;
 }) {
   const [kind, setKind] = useState<Kind>("all");
   const [pool, setPool] = useState<Pool>("all");
@@ -62,34 +35,51 @@ export function MomentsFilter({
   const pools = new Set(moments.map((m) => m.race.poolSize));
 
   return (
-    <div className="flex flex-col gap-0.5">
-      <Choice
-        label="Type de moment"
-        value={kind}
-        onChange={setKind}
-        options={[
-          { value: "all", label: "Tous" },
-          { value: "podium", label: "Médailles", count: count("podium") },
-          { value: "qualification", label: "Qualifs", count: count("qualification") },
-        ]}
-      />
-      {pools.size > 1 && (
-        <Choice
-          label="Bassin"
-          value={pool}
-          onChange={setPool}
-          options={[
-            { value: "all", label: "Tous bassins" },
-            { value: "25", label: "25 m" },
-            { value: "50", label: "50 m" },
-          ]}
-        />
-      )}
-      {shown.length === 0 ? (
-        <p className="px-4 pt-4 text-[0.9375rem] text-text-muted">Aucun moment pour ce choix.</p>
-      ) : (
-        <MomentTiles iuf={iuf} moments={shown} gender={gender} />
-      )}
-    </div>
+    <>
+      <PageHeader
+        back={back}
+        tabs={
+          moments.length > 0 ? (
+            <div className="flex flex-col gap-0.5">
+              <Segmented
+                deep
+                label="Type de moment"
+                value={kind}
+                onChange={setKind}
+                options={[
+                  { value: "all", label: "Tous" },
+                  { value: "podium", label: "Médailles", count: count("podium") },
+                  { value: "qualification", label: "Qualifs", count: count("qualification") },
+                ]}
+              />
+              {pools.size > 1 && (
+                <Segmented
+                  deep
+                  label="Bassin"
+                  value={pool}
+                  onChange={setPool}
+                  options={[
+                    { value: "all", label: "Tous bassins" },
+                    { value: "25", label: "25 m" },
+                    { value: "50", label: "50 m" },
+                  ]}
+                />
+              )}
+            </div>
+          ) : undefined
+        }
+      >
+        {children}
+      </PageHeader>
+      <div className="pt-3">
+        {moments.length === 0 ? (
+          <Notice>Aucun moment cette saison pour l'instant.</Notice>
+        ) : shown.length === 0 ? (
+          <p className="px-4 pt-1 text-[0.9375rem] text-text-muted">Aucun moment pour ce choix.</p>
+        ) : (
+          <MomentTiles iuf={iuf} moments={shown} gender={gender} />
+        )}
+      </div>
+    </>
   );
 }

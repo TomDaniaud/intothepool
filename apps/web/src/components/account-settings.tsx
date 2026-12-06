@@ -3,39 +3,7 @@
 import type { AccountRole, SyncAlerts } from "@intothepool/core";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-
-function Choice<T extends string>({
-  options,
-  value,
-  onChange,
-  disabled,
-}: {
-  options: Array<{ value: T; label: string }>;
-  value: T;
-  onChange: (v: T) => void;
-  disabled?: boolean;
-}) {
-  return (
-    <div className="grid gap-0.5" style={{ gridTemplateColumns: `repeat(${options.length}, 1fr)` }}>
-      {options.map((o) => (
-        <button
-          key={o.value}
-          type="button"
-          aria-pressed={value === o.value}
-          disabled={disabled}
-          onClick={() => onChange(o.value)}
-          className={`min-h-11 px-1 text-sm disabled:opacity-50 ${
-            value === o.value
-              ? "bg-ink font-extrabold text-on-ink"
-              : "bg-tile-soft font-semibold text-text-secondary"
-          }`}
-        >
-          {o.label}
-        </button>
-      ))}
-    </div>
-  );
-}
+import { Segmented } from "@/components/toggle";
 
 /** Alertes de synchro (administrateurs) : aucune, en cas d'erreur, à chaque passage */
 export function SyncAlertsSetting({ initial }: { initial: SyncAlerts }) {
@@ -61,7 +29,8 @@ export function SyncAlertsSetting({ initial }: { initial: SyncAlerts }) {
           Une notification après chaque indexation, ou seulement quand elle échoue.
         </span>
       </span>
-      <Choice
+      <Segmented
+        label="Alertes de synchro"
         value={value}
         onChange={change}
         disabled={busy}
@@ -101,7 +70,8 @@ export function RoleSetting({ userId, initial }: { userId: string; initial: Acco
     router.refresh();
   };
   return (
-    <Choice
+    <Segmented
+      label="Niveau du compte"
       value={value}
       onChange={change}
       disabled={busy}

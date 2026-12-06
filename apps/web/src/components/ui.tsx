@@ -20,9 +20,9 @@ const placeCase = (text: string) =>
     : text;
 
 import { BackLink } from "./back-link";
-import { jointsBackground, SwapMark, ToggleLinks } from "./toggle";
+import { SegmentedLinks } from "./toggle";
 
-export { BackLink };
+export { BackLink, SegmentedLinks };
 
 // ---------------------------------------------------------------------------
 // Niveaux de compétition : une couleur par niveau, toujours accompagnée de son libellé
@@ -134,7 +134,10 @@ export function PageHeader({
           {aside ? <span className="text-xs text-on-ink-muted">{aside}</span> : null}
         </div>
       )}
-      <div className={`flex flex-col gap-1.5 ${tiles || tabs ? "" : "pb-5"}`}>{children}</div>
+      {/* Marge du bas réglée ici, jamais sur le titre : un peu d'air au-dessus des onglets ou des cases */}
+      <div className={`flex flex-col gap-1.5 ${tabs ? "pb-2" : tiles ? "pb-1" : "pb-5"}`}>
+        {children}
+      </div>
       {tiles ? <div className="-mx-1 mt-1 mb-3 overflow-hidden rounded-md">{tiles}</div> : null}
       {tabs ? (
         // Fond blanc (jointures, filet du bas) qui commence en marine sur 1 px, et ombre blanche
@@ -148,12 +151,27 @@ export function PageHeader({
   );
 }
 
+/** Titre d'une page dans son en-tête, et sa ligne d'explication facultative */
+export function PageTitle({ children, sub }: { children: ReactNode; sub?: ReactNode }) {
+  return (
+    <>
+      <h1 className="display-l mt-1 uppercase">{children}</h1>
+      {sub ? <p className="text-[0.9375rem] text-on-ink-secondary">{sub}</p> : null}
+    </>
+  );
+}
+
 /** Heure de passage d'une course (programme, frise) : chiffres Inter, gras */
 export const CLOCK = "text-[1.0625rem] font-bold tabular-nums";
 /** Temps réalisé ou d'engagement dans une liste (fiche d'épreuve, frise) */
 export const RESULT_TIME = "text-base font-semibold tabular-nums";
-/** Titre d'une course dans une liste (programme, frise) : casse normale, sans gras appuyé */
-export const RACE_TITLE = "text-base font-medium";
+/**
+ * Titre d'un élément de contenu (course, carte, ligne de liste, article) : casse normale, sans
+ * gras appuyé. Les capitales Montserrat sont réservées aux titres de section.
+ */
+export const ITEM_TITLE = "text-base font-medium";
+/** Titre d'un article ou d'un bloc de texte (Nouveautés, Découvrir) : gras, casse normale */
+export const ARTICLE_TITLE = "text-lg leading-snug font-bold";
 
 /** Trait épais entre le matin et l'après-midi d'une même journée (programme, frise) */
 export const THICK_RULE = "border-b-4 border-line-strong";
@@ -179,12 +197,16 @@ export const inputClass =
  * Bouton pleine hauteur (48 px) du nouveau style : coins de 6 px, gras modéré. À poser sur un
  * <button> ou un <Link> ; jamais recopier ces classes à la main.
  */
-export function buttonClass(tone: "primary" | "secondary" | "outline" | "danger" = "primary") {
+export type ButtonTone = "primary" | "secondary" | "outline" | "danger" | "accent" | "onInk";
+export function buttonClass(tone: ButtonTone = "primary") {
   const tones = {
     primary: "bg-ink text-on-ink",
     secondary: "bg-tile-soft text-ink",
     outline: "bg-surface text-ink shadow-[inset_0_0_0_1px_var(--color-line-strong)]",
     danger: "bg-danger text-white",
+    // Sur fond encre : l'action principale en couleur, la secondaire en encre relevée
+    accent: "bg-level-dep text-ink",
+    onInk: "bg-ink-raised text-on-ink",
   };
   return `flex min-h-12 items-center justify-center gap-2 rounded-md px-4 font-semibold disabled:opacity-60 ${tones[tone]}`;
 }
@@ -236,57 +258,79 @@ export function Tile({
   );
 }
 
-/** Choix exclusif en cases jointives, sous forme de liens (état dans l'URL) */
-export function SegmentedLinks({
-  options,
-}: {
-  options: Array<{ href: string; label: string; active: boolean }>;
-}) {
-  // Deux entrées : une bascule A ⇄ B, avec la double flèche sur la jointure
-  const [a, b, ...rest] = options;
-  if (a && b && rest.length === 0) return <ToggleLinks options={[a, b]} deep />;
+/** Fonds de carte : neutre, qualification (teinte nationale), médailles */
+const CARD_TONE = {
+  neutral: "bg-tile",
+  qualified: "bg-level-nat-tint",
+  gold: "bg-medal-gold",
+  silver: "bg-medal-silver",
+  bronze: "bg-medal-bronze",
+} as const;
+export type CardTone = keyof typeof CARD_TONE;
+
+/**
+ * Carte d'aperçu (fiche nageur : moments, progression, qualification) : coins de 6 px, marge
+ * intérieure commune. Les listes, elles, restent sans carte (ListRow).
+ */
+export const cardClass = (tone: CardTone = "neutral") =>
+  `flex min-w-0 flex-col rounded-md px-3.5 pt-3 pb-3.5 ${CARD_TONE[tone]}`;
+
+/** Bassin en sigle encadré : « 25 m » */
+export function PoolBadge({ size }: { size: number | string }) {
   return (
-    // Cases jointives séparées d'un filet blanc, double flèche sur chaque jointure
-    <div
-      className="relative grid gap-0.5"
-      style={{
-        gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))`,
-        backgroundImage: jointsBackground(options.length),
-      }}
-    >
-      {options.map((o) => (
-        <Link
-          key={o.href}
-          href={o.href}
-          // Onglets d'une même page : pas d'entrée d'historique, le retour quitte la page
-          replace
-          data-history="replace"
-          aria-current={o.active ? "true" : undefined}
-          className={`flex min-h-11 items-center justify-center whitespace-nowrap px-3.5 text-[0.8125rem] ${
-            o.active
-              ? "bg-ink-deep font-extrabold text-on-ink"
-              : "bg-tile-soft font-semibold text-text-secondary"
-          }`}
-        >
-          {o.label}
-        </Link>
-      ))}
-      {options.slice(1).map((o, i) => (
-        <SwapMark
-          key={o.href}
-          dim={false}
-          size="xs"
-          deep
-          left={`${((i + 1) * 100) / options.length}%`}
-        />
-      ))}
-    </div>
+    <span className="shrink-0 rounded border border-current px-1 text-[0.6875rem] leading-4 font-semibold">
+      {size} m
+    </span>
+  );
+}
+
+/** Petit bouton d'action dans une carte (« Créer un compte », « Voir ») */
+export const SMALL_ACTION =
+  "shrink-0 rounded-md bg-ink px-3 py-2 text-sm font-semibold text-on-ink";
+
+/**
+ * Carte d'aperçu sans accès : un exemple grisé (masqué aux lecteurs d'écran), l'invitation et
+ * son action. Toute la carte est le lien.
+ */
+export function LockedCard({
+  href,
+  sample,
+  text,
+  action,
+}: {
+  href: string;
+  sample: ReactNode;
+  text: ReactNode;
+  action: string;
+}) {
+  return (
+    <Link href={href} className={`mx-3 gap-2 ${cardClass()}`}>
+      <span className="text-text-disabled" aria-hidden="true">
+        {sample}
+      </span>
+      <span className="flex items-center justify-between gap-3">
+        <span className="text-[0.875rem] text-text-secondary">{text}</span>
+        <span className={SMALL_ACTION}>{action}</span>
+      </span>
+    </Link>
   );
 }
 
 // ---------------------------------------------------------------------------
 // Direct, sections, états
 // ---------------------------------------------------------------------------
+
+/**
+ * Point clignotant du direct, centré dans une case de la largeur du chevron : avec la même marge
+ * à droite (pr-4), il tombe à l'aplomb des chevrons des lignes et des cartes
+ */
+function LiveDot({ small = false }: { small?: boolean }) {
+  return (
+    <span className="grid w-[18px] shrink-0 place-items-center">
+      <span className={`live-dot ${small ? "scale-75" : ""}`} role="img" aria-label="En direct" />
+    </span>
+  );
+}
 
 /** Bandeau « en direct » : réservé à ce qui se passe maintenant */
 export function LiveBand({
@@ -302,21 +346,31 @@ export function LiveBand({
       className={`flex items-center justify-between bg-live px-4 text-ink ${compact ? "py-1.5" : "py-2.5"}`}
     >
       <span className={compact ? "eyebrow" : "label-band"}>{children}</span>
-      <span
-        className={`live-dot mr-1 ${compact ? "scale-75" : ""}`}
-        role="img"
-        aria-label="En direct"
-      />
+      <LiveDot small={compact} />
     </div>
   );
 }
 
-/** Bandeau « en direct » étroit, collé sous la ligne qu'il qualifie */
-export function LiveStrip({ children }: { children: ReactNode }) {
+/**
+ * Bandeau « en direct » étroit, collé sous la ligne qu'il qualifie ; point clignotant à droite,
+ * comme LiveBand. `scroll` fait défiler le texte en boucle (arrêté si l'animation est réduite).
+ */
+export function LiveStrip({ children, scroll = false }: { children: ReactNode; scroll?: boolean }) {
   return (
-    <div className="flex items-center gap-2 bg-live px-4 py-1 text-ink">
-      <span className="live-dot scale-75" role="img" aria-label="En direct" />
-      <span className="eyebrow">{children}</span>
+    // Texte en casse normale (nouvelle DA). En défilement, pas de marge à gauche : le texte file
+    // jusqu'au bord et passe sous ce qui borde le bandeau (case de niveau d'une carte)
+    <div className={`flex items-center gap-3 bg-live py-1 pr-4 text-ink ${scroll ? "" : "pl-4"}`}>
+      <span className="min-w-0 flex-1 overflow-hidden text-[0.8125rem] font-semibold">
+        {scroll ? (
+          <span className="marquee">
+            <span>{children}</span>
+            <span aria-hidden="true">{children}</span>
+          </span>
+        ) : (
+          <span className="block truncate">{children}</span>
+        )}
+      </span>
+      <LiveDot small />
     </div>
   );
 }
@@ -353,7 +407,29 @@ export const SkeletonLine = ({ className, dark }: { className: string; dark?: bo
   </Skeleton>
 );
 
-export function SectionTitle({ children, aside }: { children: ReactNode; aside?: ReactNode }) {
+/**
+ * Titre de section, en capitales. Avec `href`, toute la ligne ouvre la page complète de la
+ * section : l'info utile à droite (ou « Voir tout »), soulignée, et un chevron.
+ */
+export function SectionTitle({
+  children,
+  aside,
+  href,
+}: {
+  children: ReactNode;
+  aside?: ReactNode;
+  href?: string;
+}) {
+  if (href)
+    return (
+      <Link href={href} className="flex items-center justify-between gap-3 px-4 pt-5 pb-2.5">
+        <h2 className="display-s uppercase">{children}</h2>
+        <span className="flex shrink-0 items-center gap-1 text-[0.8125rem] font-bold text-ink">
+          <span className="underline underline-offset-2">{aside ?? "Voir tout"}</span>
+          <Chevron className="text-ink" />
+        </span>
+      </Link>
+    );
   return (
     <div className="flex items-baseline justify-between gap-3 px-4 pt-5 pb-2.5">
       <h2 className="display-s uppercase">{children}</h2>
@@ -366,12 +442,16 @@ export function SectionTitle({ children, aside }: { children: ReactNode; aside?:
 export function Notice({
   children,
   tone = "neutral",
+  role,
 }: {
   children: ReactNode;
   tone?: "neutral" | "warning";
+  /** Message qui apparaît en réponse à une action : annoncé aux lecteurs d'écran */
+  role?: "status" | "alert";
 }) {
   return (
     <p
+      role={role}
       className={`px-4 py-3 text-[0.9375rem] ${
         tone === "warning" ? "bg-level-int-tint text-ink" : "bg-surface-sunken text-text-secondary"
       }`}
@@ -400,44 +480,49 @@ export function Chevron({ className = "text-text-muted" }: { className?: string 
   );
 }
 
-/** Ligne de compétition : case de niveau à gauche, ville et nom, dates à droite */
-export function CompetitionRow({
+/**
+ * Compétition en carte : case de niveau à gauche, lieu et détail, dates et chevron à droite ;
+ * `live` (un LiveStrip) se colle dessous, à droite de la case de niveau. Pour les listes courtes d'un
+ * nageur ; les longues listes passent par CompetitionListRow.
+ */
+export function CompetitionCard({
   href,
   level,
   title,
   subtitle,
   dates,
-  striped,
+  live,
 }: {
   href: string;
   level: string;
   title: string;
   subtitle: string;
   dates: string;
-  striped: boolean;
+  /** Bandeau direct collé dessous (LiveStrip, ou un bandeau qui lit la prochaine course) */
+  live?: ReactNode;
 }) {
   const s = levelStyle(level);
   return (
+    // La case de niveau descend sur toute la hauteur, bandeau direct compris
     <Link
       href={href}
-      className={`grid grid-cols-[56px_minmax(0,1fr)_auto] overflow-hidden rounded-md ${striped ? "bg-surface-sunken" : "bg-surface-sunken"}`}
+      className="grid grid-cols-[56px_minmax(0,1fr)_auto] overflow-hidden rounded-md bg-surface-sunken"
     >
       <span
-        className={`grid place-items-center font-display text-[0.9375rem] font-extrabold uppercase tracking-wide ${s.solid}`}
+        className={`row-span-2 grid place-items-center font-display text-[0.9375rem] font-extrabold uppercase tracking-wide ${s.solid}`}
         title={s.label}
       >
         {s.short}
       </span>
       <span className="flex min-w-0 flex-col px-3 py-2.5">
-        <span className="truncate text-[1rem] font-medium">
-          {humanizeCategories(placeCase(title))}
-        </span>
+        <span className={`truncate ${ITEM_TITLE}`}>{humanizeCategories(placeCase(title))}</span>
         <span className="truncate text-xs text-text-muted">{humanizeCategories(subtitle)}</span>
       </span>
-      <span className="flex items-center gap-2 pr-3.5 text-[0.8125rem] font-semibold">
+      <span className="flex items-center gap-2 pr-4 text-[0.8125rem] font-semibold">
         {dates}
         <Chevron />
       </span>
+      {live ? <span className="col-span-2">{live}</span> : null}
     </Link>
   );
 }
@@ -470,7 +555,7 @@ export function ListRow({
     <>
       <span className="flex min-w-0 flex-col gap-0.5">
         {eyebrow}
-        <span className="truncate text-base font-medium">{title}</span>
+        <span className={`truncate ${ITEM_TITLE}`}>{title}</span>
         {meta ? <span className="truncate text-xs text-text-muted">{meta}</span> : null}
       </span>
       <span className="flex items-center gap-2 text-[0.8125rem] font-semibold text-text-secondary">

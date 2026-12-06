@@ -10,7 +10,15 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { RoleSetting, SyncAlertsSetting } from "@/components/account-settings";
-import { Notice, PageHeader, SectionTitle, StatusBadge, Tile, Tiles } from "@/components/ui";
+import {
+  Notice,
+  PageHeader,
+  PageTitle,
+  SectionTitle,
+  StatusBadge,
+  Tile,
+  Tiles,
+} from "@/components/ui";
 import { getUserAccount, isAdminAccount } from "@/lib/auth/admin";
 import { getCurrentUser } from "@/lib/auth/server";
 import { formatClock } from "@/lib/format";
@@ -159,8 +167,7 @@ export default async function AdminPage() {
           </Tiles>
         }
       >
-        <h1 className="display-l uppercase">Administration</h1>
-        <p className="text-[0.9375rem] text-on-ink-secondary">Synchro, index et comptes</p>
+        <PageTitle sub={<>Synchro, index et comptes</>}>Administration</PageTitle>
       </PageHeader>
 
       {/* Alertes de synchro de ce compte (déplacées depuis la page Compte) */}

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { DeleteAccount } from "@/components/delete-account";
 import { SettingsGroup, SettingsLink } from "@/components/settings-list";
-import { PageHeader, SectionTitle } from "@/components/ui";
+import { PageHeader, PageTitle, SectionTitle } from "@/components/ui";
 import { getCurrentUser } from "@/lib/auth/server";
 
 export const dynamic = "force-dynamic";
@@ -18,8 +18,7 @@ export default async function AccountDataPage() {
   return (
     <main className="pb-8">
       <PageHeader back={{ href: "/compte", label: "Compte" }}>
-        <h1 className="display-l mt-1 uppercase">Compte et données</h1>
-        <p className="text-[0.9375rem] text-on-ink-secondary">{user.email}</p>
+        <PageTitle sub={user.email}>Compte et données</PageTitle>
       </PageHeader>
       <SettingsGroup label="Confidentialité">
         <SettingsLink href="/confidentialite" label="Mentions légales et confidentialité" />
