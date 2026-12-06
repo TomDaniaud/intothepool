@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Notice, PageHeader } from "@/components/ui";
+import { Notice, PageHeader, PageTitle } from "@/components/ui";
 
 export const metadata: Metadata = { title: "Hors ligne", robots: { index: false } };
 
@@ -8,8 +8,7 @@ export default function OfflinePage() {
   return (
     <main>
       <PageHeader>
-        <h1 className="display-l uppercase">Hors ligne</h1>
-        <p className="text-[0.9375rem] text-on-ink-secondary">Pas de réseau pour l'instant.</p>
+        <PageTitle sub="Pas de réseau pour l'instant.">Hors ligne</PageTitle>
       </PageHeader>
       <Notice>
         Les pages déjà ouvertes aujourd'hui restent consultables. Celle-ci le sera dès le retour du
