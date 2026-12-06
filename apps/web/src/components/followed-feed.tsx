@@ -10,9 +10,11 @@ import { Carousel } from "@/components/carousel";
 import { type CardTone, cardClass, ITEM_TITLE, PoolBadge } from "@/components/ui";
 import {
   displayName,
+  formatClock,
   formatIsoDate,
   formatShortRange,
   formatTime,
+  formatWeekday,
   raceLabel,
   titleCase,
 } from "@/lib/format";
@@ -49,7 +51,9 @@ function countdown(days: number) {
 }
 
 function UpcomingCard({ item }: { item: Extract<FeedItem, { kind: "upcoming" }> }) {
-  const { competition: c, swimmers, days } = item;
+  const { competition: c, swimmers, days, entries } = item;
+  const first = entries?.first ?? null;
+  const firstName = (iuf: string) => swimmers.find((s) => s.iuf === iuf)?.firstName ?? "";
   return (
     <Link href={`/competition/${c.id}`} className={`w-full gap-1 ${cardClass("neutral")}`}>
       <span className="flex items-baseline justify-between gap-2">
@@ -59,14 +63,27 @@ function UpcomingCard({ item }: { item: Extract<FeedItem, { kind: "upcoming" }> 
         </span>
       </span>
       <span className="figure-m">{countdown(days)}</span>
-      <span className={`truncate ${ITEM_TITLE}`}>
-        {c.location ? titleCase(c.location) : c.name}
+      <span className="flex items-center justify-between gap-2">
+        {/* « Nora · Massy » : qui et où */}
+        <span className={`truncate ${ITEM_TITLE}`}>
+          {joinNames(swimmers.map((s) => s.firstName))} ·{" "}
+          {c.location ? titleCase(c.location) : c.name}
+        </span>
+        {c.poolSize ? <PoolBadge size={c.poolSize} /> : null}
       </span>
-      <span className="truncate text-xs text-text-muted">
-        {joinNames(swimmers.map((s) => s.firstName))}
-        {swimmers.length > 1 ? " y nagent" : " y nage"}
-        {c.location ? ` · ${c.name}` : ""}
-      </span>
+      {entries && entries.count > 0 ? (
+        <span className="truncate text-[0.8125rem] font-semibold">
+          {entries.count} {entries.count > 1 ? "courses" : "course"}
+          {first ? (
+            <>
+              {" · 1re : "}
+              {swimmers.length > 1 ? `${firstName(first.iuf)}, ` : ""}
+              {first.race} {formatWeekday(first.startsAt)} à {formatClock(first.startsAt)}
+            </>
+          ) : null}
+        </span>
+      ) : null}
+      {c.location ? <span className="truncate text-xs text-text-muted">{c.name}</span> : null}
     </Link>
   );
 }

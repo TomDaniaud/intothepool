@@ -43,6 +43,7 @@ export {
   FEED_DAYS,
   FEED_LIMIT,
   type FeedCompetition,
+  type FeedEntries,
   type FeedItem,
   type FeedSwimmer,
   recentHighlights,

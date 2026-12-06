@@ -6,6 +6,7 @@ import {
   type FeedItem,
   getStoredHistory,
   getSwimmerRaces,
+  parisDateTime,
   qualificationStatus,
   qualifyingSwims,
   recentHighlights,
@@ -13,8 +14,37 @@ import {
   seasonTimes,
   shiftDay,
 } from "@intothepool/core";
+import { unstable_cache } from "next/cache";
+import { shortRaceLabel } from "@/lib/format";
 import { getQualificationGrids } from "@/lib/qualification-grids";
-import { getDb } from "@/lib/server";
+import { getDb, getFfn } from "@/lib/server";
+
+/**
+ * Engagements d'un nageur à une compétition à venir, lus sur LiveFFN (la base ne les a qu'à la
+ * publication des séries) et gardés une heure : partagés par tous les comptes qui le suivent.
+ */
+const upcomingEntries = (competitionId: string, iuf: string, startDate: string) =>
+  unstable_cache(
+    async () => {
+      try {
+        const { entries } = await getFfn().liveffn.getSwimmerEntries(competitionId, iuf, {
+          year: Number(startDate.slice(0, 4)),
+        });
+        return entries.flatMap((e) => {
+          const at = parisDateTime(e.date, e.time);
+          if (!at) return [];
+          const race = e.race
+            ? `${e.race.relayLegs ? "Relais " : ""}${shortRaceLabel(e.race)}`
+            : e.label;
+          return [{ iuf, race, at: at.getTime() }];
+        });
+      } catch {
+        return [];
+      }
+    },
+    ["feed-upcoming-entries-1", competitionId, iuf],
+    { revalidate: 3600 },
+  )();
 
 interface Followed {
   iuf: string;
@@ -53,7 +83,23 @@ export async function loadFollowedFeed(followed: Followed[], today: string): Pro
         };
       }),
     );
-    return buildFeed(entries, today);
+    const feed = buildFeed(entries, today);
+    // Rendez-vous : courses engagées et la première, lues pour la seule compétition annoncée
+    const upcoming = feed[0]?.kind === "upcoming" ? feed[0] : null;
+    if (upcoming) {
+      const c = upcoming.competition;
+      const races = (
+        await Promise.all(upcoming.swimmers.map((s) => upcomingEntries(c.id, s.iuf, c.startDate)))
+      )
+        .flat()
+        .sort((a, b) => a.at - b.at);
+      const first = races[0];
+      upcoming.entries = {
+        count: races.length,
+        first: first ? { iuf: first.iuf, race: first.race, startsAt: new Date(first.at) } : null,
+      };
+    }
+    return feed;
   } catch (error) {
     console.error("Fil de Mes nageurs indisponible", error);
     return [];

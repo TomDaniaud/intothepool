@@ -29,6 +29,12 @@ const timeFormat = new Intl.DateTimeFormat("fr-FR", {
 
 export const formatDay = (d: Date) => dayFormat.format(d);
 export const formatClock = (d: Date) => timeFormat.format(d);
+const weekdayFormat = new Intl.DateTimeFormat("fr-FR", {
+  weekday: "long",
+  timeZone: "Europe/Paris",
+});
+/** « samedi » (heure de Paris) */
+export const formatWeekday = (d: Date) => weekdayFormat.format(d);
 
 /** "2026-11-27" → "27 nov. 2026" */
 export function formatIsoDate(iso: string): string {

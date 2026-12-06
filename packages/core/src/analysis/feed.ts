@@ -31,8 +31,17 @@ export interface FeedCompetition {
   id: string;
   name: string;
   location: string | null;
+  poolSize?: number | null;
   startDate: string;
   endDate: string | null;
+}
+
+/** Engagements des nageurs suivis à la compétition annoncée */
+export interface FeedEntries {
+  /** Courses engagées (relais compris), tous nageurs suivis confondus */
+  count: number;
+  /** La première, quand le programme est connu */
+  first: { iuf: string; race: string; startsAt: Date } | null;
 }
 
 export type FeedItem =
@@ -43,6 +52,8 @@ export type FeedItem =
       swimmers: FeedSwimmer[];
       /** Jours avant le début (0 = commence aujourd'hui ou en cours) */
       days: number;
+      /** Ajoutés après coup (lecture en base) ; absents si inconnus */
+      entries?: FeedEntries;
     }
   | { kind: "moment"; swimmer: FeedSwimmer; moment: Moment };
 

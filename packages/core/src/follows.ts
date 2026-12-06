@@ -123,6 +123,7 @@ export async function listFollowedSwimmers(
       id: competitions.id,
       name: competitions.name,
       location: competitions.location,
+      poolSize: competitions.poolSize,
       startDate: competitions.startDate,
       endDate: competitions.endDate,
     })
