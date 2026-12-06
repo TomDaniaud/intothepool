@@ -295,6 +295,36 @@ const STORIES: Story[] = [
   },
 ];
 
+/** Logo Instagram : carré arrondi au dégradé de la marque, appareil photo blanc */
+function InstagramLogo() {
+  return (
+    <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true" className="shrink-0">
+      <defs>
+        <radialGradient id="ig-grad" cx="0.3" cy="1.07" r="1.2">
+          <stop offset="0" stopColor="#fdf497" />
+          <stop offset="0.1" stopColor="#fdf497" />
+          <stop offset="0.5" stopColor="#fd5949" />
+          <stop offset="0.7" stopColor="#d6249f" />
+          <stop offset="1" stopColor="#285aeb" />
+        </radialGradient>
+      </defs>
+      <rect width="28" height="28" rx="7" fill="url(#ig-grad)" />
+      <rect
+        x="6.5"
+        y="6.5"
+        width="15"
+        height="15"
+        rx="4.5"
+        fill="none"
+        stroke="#fff"
+        strokeWidth="2"
+      />
+      <circle cx="14" cy="14" r="3.6" fill="none" stroke="#fff" strokeWidth="2" />
+      <circle cx="18.6" cy="9.4" r="1.1" fill="#fff" />
+    </svg>
+  );
+}
+
 export function Moments() {
   const [a, b, c] = STORIES as [Story, Story, Story];
   return (
@@ -312,6 +342,10 @@ export function Moments() {
         <StoryCard s={c} className="absolute translate-x-[88px] translate-y-3 rotate-[9deg]" />
         <StoryCard s={a} className="relative z-10 scale-105" />
       </div>
+      <p className="flex items-center justify-center gap-2.5 pt-2 text-[0.9375rem] font-semibold">
+        <InstagramLogo />
+        Au format story, prête pour Instagram et vos réseaux.
+      </p>
     </section>
   );
 }
