@@ -7,6 +7,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { DiscoverActions, SharePageButton } from "./actions";
 import { EventDemo } from "./event-demo";
+import { Typewriter } from "./typewriter";
 
 // ---------------------------------------------------------------------------
 // Motifs
@@ -334,7 +335,7 @@ export function Moments() {
       </div>
       <p className="flex items-center justify-center gap-2.5 pt-2 text-[0.9375rem] font-semibold">
         <InstagramLogo />
-        Vos records en story en un clic.
+        <Typewriter text="Vos records en story en un clic." />
       </p>
     </section>
   );
