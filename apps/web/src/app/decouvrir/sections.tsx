@@ -5,7 +5,7 @@
  */
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { DiscoverActions, SharePageButton } from "./actions";
+import { DiscoverActions } from "./actions";
 import { EventDemo } from "./event-demo";
 import { Typewriter } from "./typewriter";
 
@@ -519,11 +519,15 @@ export function Install() {
   return (
     <section
       aria-labelledby="installer"
-      className="flex flex-col gap-5 bg-surface-sunken px-4 pt-10 pb-11"
+      className="flex flex-col gap-5 bg-level-reg px-4 pt-10 pb-11 text-on-ink"
     >
-      <Title id="installer">Sans passer par un store</Title>
-      <Lead>
-        Elle s'installe depuis le navigateur. Sur iPhone, c'est ce qui active les notifications.
+      <Title id="installer" light>
+        Sans passer par un store
+      </Title>
+      <Lead light>
+        <span className="text-on-ink">
+          Elle s'installe depuis le navigateur. Sur iPhone, c'est ce qui active les notifications.
+        </span>
       </Lead>
       <div className="grid grid-cols-2 gap-2.5">
         {[
@@ -540,7 +544,7 @@ export function Install() {
             steps: ["Menu", "Installer l'application"],
           },
         ].map((d) => (
-          <div key={d.os} className="flex flex-col gap-3 rounded-lg bg-surface p-4">
+          <div key={d.os} className="flex flex-col gap-3 rounded-md bg-surface p-4 text-ink">
             <span className="flex items-center justify-between">
               <span className="flex flex-col">
                 <span className="text-base font-bold">{d.os}</span>
@@ -561,7 +565,10 @@ export function Install() {
           </div>
         ))}
       </div>
-      <DiscoverActions tone="light" withSearch={false} />
+      {/* Sur le bleu : boutons blancs, mention en blanc */}
+      <div className="[&_button]:bg-surface [&_button]:text-ink [&_p]:text-on-ink">
+        <DiscoverActions tone="dark" withSearch={false} />
+      </div>
     </section>
   );
 }
@@ -615,28 +622,6 @@ export function Trust() {
       >
         Mentions légales et confidentialité
       </Link>
-    </section>
-  );
-}
-
-export function Clubs() {
-  return (
-    <section
-      aria-labelledby="club"
-      className="flex flex-col gap-5 bg-level-reg px-4 pt-10 pb-11 text-on-ink"
-    >
-      <Title id="club" light>
-        Entraîneur, nageur ?
-      </Title>
-      <Lead light>
-        <span className="text-on-ink">
-          Envoyez cette app à vos proches avant la prochaine compétition, qu'ils la vivent avec
-          vous.
-        </span>
-      </Lead>
-      <div className="[&_button]:bg-surface [&_button]:text-ink">
-        <SharePageButton />
-      </div>
     </section>
   );
 }

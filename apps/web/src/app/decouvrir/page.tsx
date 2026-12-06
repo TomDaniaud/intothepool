@@ -6,7 +6,6 @@ import { breadcrumbs, keywords, ORGANIZATION_ID } from "@/lib/seo";
 import { absoluteUrl, JsonLd } from "@/lib/site";
 import { DiscoverActions } from "./actions";
 import {
-  Clubs,
   Figures,
   Install,
   LaneRope,
@@ -179,7 +178,6 @@ export default function DiscoverPage() {
       <Progression />
       <Install />
       <Trust />
-      <Clubs />
 
       {/* -------------------------------------------------------------- Dernier appel */}
       <section aria-labelledby="pret" className="relative bg-ink text-on-ink">

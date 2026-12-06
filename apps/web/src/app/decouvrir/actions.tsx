@@ -86,40 +86,13 @@ export function DiscoverActions({
         <p
           className={`text-[0.8125rem] ${tone === "dark" ? "text-on-ink-muted" : "text-text-muted"}`}
         >
-          Pour l'installer, ouvrez intothepool.fr sur votre téléphone.
+          Pour l'installer, ouvrez{" "}
+          <a href="https://intothepool.fr" className="underline underline-offset-2">
+            intothepool.fr
+          </a>{" "}
+          sur votre téléphone.
         </p>
       ) : null}
     </div>
-  );
-}
-
-/** Partager la page (feuille de partage du téléphone, sinon copie du lien) : pour les clubs */
-export function SharePageButton() {
-  const [copied, setCopied] = useState(false);
-
-  async function share() {
-    const url = `${location.origin}/decouvrir`;
-    const data = {
-      title: "Intothepool",
-      text: "Suivez vos nageurs en compétition : heure de passage, série, couloir et résultats en direct. Gratuit.",
-      url,
-    };
-    try {
-      if (navigator.share) {
-        await navigator.share(data);
-        return;
-      }
-      await navigator.clipboard.writeText(url);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2500);
-    } catch {
-      // Partage annulé : rien à faire
-    }
-  }
-
-  return (
-    <button type="button" onClick={share} className={`w-full ${buttonClass()}`} aria-live="polite">
-      {copied ? "Lien copié" : "Partager cette page"}
-    </button>
   );
 }
