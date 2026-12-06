@@ -425,7 +425,7 @@ export function Progression() {
       aria-labelledby="progression"
       className="flex flex-col gap-5 bg-surface px-4 pt-10 pb-11"
     >
-      <Title id="progression">Voir le chemin parcouru</Title>
+      <Title id="progression">Voir la progression et fixer ses objectifs</Title>
       <Lead>
         Tous ses temps depuis Extranat, et le jour où elle passe sous la grille des France.
       </Lead>
