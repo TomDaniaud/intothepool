@@ -11,11 +11,14 @@ import { Children, type ReactNode, useCallback, useEffect, useRef, useState } fr
 export function Carousel({
   label,
   interval = 5000,
+  onInk = false,
   children,
 }: {
   /** Nom du carrousel pour les lecteurs d'écran (« Actualité de mes nageurs ») */
   label: string;
   interval?: number;
+  /** Sur fond encre (en-tête) : points clairs, cartes alignées sur la marge de l'en-tête */
+  onInk?: boolean;
   children: ReactNode;
 }) {
   const slides = Children.toArray(children);
@@ -64,7 +67,7 @@ export function Carousel({
           <div
             // biome-ignore lint/suspicious/noArrayIndexKey: cartes dans un ordre fixe
             key={i}
-            className="flex w-full shrink-0 snap-center px-3"
+            className={`flex w-full shrink-0 snap-center ${onInk ? "px-4" : "px-3"}`}
           >
             {slide}
           </div>
@@ -87,7 +90,11 @@ export function Carousel({
               className="flex size-6 items-center justify-center"
             >
               <span
-                className={`block h-1.5 rounded-full transition-all ${i === index ? "w-4 bg-ink" : "w-1.5 bg-line-strong"}`}
+                className={`block h-1.5 rounded-full transition-all ${
+                  i === index
+                    ? `w-4 ${onInk ? "bg-on-ink" : "bg-ink"}`
+                    : `w-1.5 ${onInk ? "bg-on-ink/30" : "bg-line-strong"}`
+                }`}
               />
             </button>
           ))}

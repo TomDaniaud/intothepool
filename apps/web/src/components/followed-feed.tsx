@@ -22,23 +22,22 @@ const MEDAL = ["Médaille d'or", "Médaille d'argent", "Médaille de bronze"];
 // Reflet léger, comme les moments de la fiche nageur
 const SHEEN = "bg-[linear-gradient(135deg,rgb(255_255_255/0.45)_0%,rgb(255_255_255/0)_60%)]";
 
+/** À poser dans l'emplacement `feature` du PageHeader (fond encre) */
 export function FollowedFeed({ items }: { items: FeedItem[] }) {
   if (items.length === 0) return null;
   return (
-    <div className="pt-3">
-      <Carousel label="Actualité de mes nageurs">
-        {items.map((item) =>
-          item.kind === "upcoming" ? (
-            <UpcomingCard key={`up-${item.competition.id}`} item={item} />
-          ) : (
-            <MomentCard
-              key={`${item.swimmer.iuf}-${item.moment.race.resultId ?? item.moment.race.date}`}
-              item={item}
-            />
-          ),
-        )}
-      </Carousel>
-    </div>
+    <Carousel label="Actualité de mes nageurs" onInk>
+      {items.map((item) =>
+        item.kind === "upcoming" ? (
+          <UpcomingCard key={`up-${item.competition.id}`} item={item} />
+        ) : (
+          <MomentCard
+            key={`${item.swimmer.iuf}-${item.moment.race.resultId ?? item.moment.race.date}`}
+            item={item}
+          />
+        ),
+      )}
+    </Carousel>
   );
 }
 

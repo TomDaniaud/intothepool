@@ -19,7 +19,7 @@ export default async function MySwimmersPage() {
 
   return (
     <main className="pb-6">
-      <PageHeader>
+      <PageHeader feature={feed.length > 0 ? <FollowedFeed items={feed} /> : undefined}>
         <PageTitle
           sub={<>Leurs prochaines compétitions, et leur progression tenue à jour chaque semaine.</>}
         >
@@ -47,10 +47,7 @@ export default async function MySwimmersPage() {
           </Link>
         </div>
       ) : (
-        <>
-          <FollowedFeed items={feed} />
-          <MySwimmersList initial={swimmers} today={today} />
-        </>
+        <MySwimmersList initial={swimmers} today={today} />
       )}
       {user && (
         <p className="px-4 pt-4 text-xs text-text-muted">

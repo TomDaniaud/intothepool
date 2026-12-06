@@ -23,11 +23,11 @@ La page commerciale Découvrir (`app/decouvrir/`) peut s'écarter de la biblioth
 
 ### En-tête de page
 
-| Brique       | Usage                                                                                                                                                                                                                              |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `PageHeader` | En-tête sombre de chaque page : `back` (lien retour), `aside` (mention à droite), `tiles` (rangée de cases collée en bas), `tabs` (onglets collés en bas). La marge du bas se règle ici selon `tiles`/`tabs`, jamais sur le titre. |
-| `PageTitle`  | Le `<h1>` d'une page dans son `PageHeader`, avec `sub` (ligne d'explication). Seule façon de titrer une page.                                                                                                                      |
-| `LevelChip`  | Pastille du niveau d'une compétition, au-dessus du titre.                                                                                                                                                                          |
+| Brique       | Usage                                                                                                                                                                                                                                                                                                                      |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PageHeader` | En-tête sombre de chaque page : `back` (lien retour), `aside` (mention à droite), `tiles` (rangée de cases collée en bas), `tabs` (onglets collés en bas), `feature` (bloc mis en avant sous le titre, de bord à bord : carrousel de Mes nageurs). La marge du bas se règle ici selon `tiles`/`tabs`, jamais sur le titre. |
+| `PageTitle`  | Le `<h1>` d'une page dans son `PageHeader`, avec `sub` (ligne d'explication). Seule façon de titrer une page.                                                                                                                                                                                                              |
+| `LevelChip`  | Pastille du niveau d'une compétition, au-dessus du titre.                                                                                                                                                                                                                                                                  |
 
 ### Sections et listes
 
@@ -45,12 +45,12 @@ La page commerciale Découvrir (`app/decouvrir/`) peut s'écarter de la biblioth
 
 ### Cases et cartes
 
-| Brique            | Usage                                                                  |
-| ----------------- | ---------------------------------------------------------------------- |
-| `Tiles`, `Tile`   | Rangée de cases chiffrées (en-têtes, admin).                           |
-| `cardClass(tone)` | Carte de contenu (`neutral`, `qualified`, `gold`, `silver`, `bronze`). |
-| `PoolBadge`       | Taille du bassin (25 m / 50 m).                                        |
-| `LockedCard`      | Aperçu flouté d'une analyse réservée, avec son action.                 |
+| Brique            | Usage                                                                                                          |
+| ----------------- | -------------------------------------------------------------------------------------------------------------- |
+| `Tiles`, `Tile`   | Rangée de cases chiffrées (en-têtes, admin).                                                                   |
+| `cardClass(tone)` | Carte de contenu (`neutral`, `qualified`, `gold`, `silver`, `bronze`), texte encre même posée dans un en-tête. |
+| `PoolBadge`       | Taille du bassin (25 m / 50 m).                                                                                |
+| `LockedCard`      | Aperçu flouté d'une analyse réservée, avec son action.                                                         |
 
 ### Direct
 
@@ -89,9 +89,9 @@ La page commerciale Découvrir (`app/decouvrir/`) peut s'écarter de la biblioth
 
 ## `carousel.tsx` : carrousel
 
-| Brique     | Usage                                                                                                                                                                                                                                       |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Carousel` | Cartes une à une : défilement aimanté au doigt, points de pagination, avance automatique (5 s, en boucle) arrêtée au toucher, au survol, au clavier ou si l'animation est réduite. Utilisé par le fil de Mes nageurs (`followed-feed.tsx`). |
+| Brique     | Usage                                                                                                                                                                                                                                                                                                                                   |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Carousel` | Cartes une à une : défilement aimanté au doigt, points de pagination, avance automatique (5 s, en boucle) arrêtée au toucher, au survol, au clavier ou si l'animation est réduite. `onInk` sur fond encre (points clairs, marge de l'en-tête). Utilisé par le fil de Mes nageurs (`followed-feed.tsx`), posé dans `PageHeader feature`. |
 
 ## Épreuves et frise
 
