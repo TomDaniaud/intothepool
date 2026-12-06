@@ -43,7 +43,7 @@ export function EventDemo() {
 
   return (
     // Pleine largeur, comme la vraie fenêtre d'épreuve
-    <div className="-mx-4 overflow-hidden bg-surface pb-0.5">
+    <div className="bg-surface pb-2">
       <SheetHeader title="100 Dos Dames" subtitle="Séries · 10h42" />
       <EventToggles view={view} onView={setView} mode={mode} onMode={setMode} hasHeats hasResults />
       {view === "heats" ? <h3 className="display-s px-4 pt-4 pb-2 uppercase">Série 3</h3> : null}

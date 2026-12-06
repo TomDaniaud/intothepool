@@ -22,6 +22,33 @@ export function LaneRope({ className = "" }: { className?: string }) {
   );
 }
 
+/**
+ * Coque de téléphone : bordure épaisse, encoche, lueur turquoise. `open` coupe le bas (le
+ * téléphone sort du cadre, comme dans l'en-tête) ; `dark` met la barre d'état sur fond encre.
+ */
+export function PhoneFrame({
+  children,
+  open = false,
+  dark = false,
+  className = "",
+}: {
+  children: ReactNode;
+  open?: boolean;
+  dark?: boolean;
+  className?: string;
+}) {
+  return (
+    <div
+      className={`overflow-hidden border-[10px] border-ink-raised-3 bg-surface text-ink shadow-[0_-8px_60px_rgba(0,191,179,0.18)] ${open ? "rounded-t-[2.25rem] border-b-0" : "rounded-[2.25rem]"} ${className}`}
+    >
+      <div className={`flex justify-center pt-2 pb-1 ${dark ? "bg-ink" : "bg-surface"}`}>
+        <span className={`h-[18px] w-[86px] rounded-full ${dark ? "bg-black/60" : "bg-ink"}`} />
+      </div>
+      {children}
+    </div>
+  );
+}
+
 function Title({
   id,
   children,
@@ -83,22 +110,24 @@ export function Figures() {
 
 export function RaceDay() {
   return (
-    <section aria-labelledby="jour-j" className="flex flex-col gap-5 bg-surface px-4 pt-10 pb-11">
-      <Title id="jour-j">Le jour J, couloir par couloir</Title>
-      <Lead>Ses séries, son couloir, puis son temps et sa place. Touchez les bascules.</Lead>
-      <EventDemo />
-      <ul className="grid grid-cols-3 gap-3 pt-1">
-        {[
-          { big: "Heure", small: "et couloir de chaque course" },
-          { big: "Temps", small: "et place, à l'arrivée" },
-          { big: "Finales", small: "prévues dès le matin" },
-        ].map((p) => (
-          <li key={p.big} className="flex flex-col gap-0.5">
-            <span className="text-base font-bold">{p.big}</span>
-            <span className="text-[0.8125rem] leading-snug text-text-secondary">{p.small}</span>
-          </li>
-        ))}
-      </ul>
+    <section
+      aria-labelledby="jour-j"
+      className="flex flex-col gap-5 bg-surface-sunken px-4 pt-10 pb-11"
+    >
+      <Title id="jour-j">Toute sa série, couloir par couloir</Title>
+      <Lead>
+        Avant le départ, ses sept adversaires et leurs temps d'engagement. À la touche, son chrono
+        et sa place.
+      </Lead>
+      {/* Démo à l'échelle d'un écran de 375 px, réduite pour tenir dans la coque */}
+      <PhoneFrame dark className="mx-auto w-[320px]">
+        <div className="w-[375px] [zoom:0.8]">
+          <EventDemo />
+        </div>
+      </PhoneFrame>
+      <p className="text-center text-[0.8125rem] text-text-secondary">
+        Touchez Classement ou Engagement pour changer de vue.
+      </p>
     </section>
   );
 }
