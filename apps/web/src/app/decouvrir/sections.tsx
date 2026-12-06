@@ -264,8 +264,8 @@ function StoryCard({ s, className = "" }: { s: Story; className?: string }) {
 
 const STORIES: Story[] = [
   {
-    first: "Hugo",
-    last: "Lemoine",
+    first: "Titouan",
+    last: "Daniaud",
     race: "200 4 Nages",
     round: "Finale A · 15 ans",
     time: "2:21.06",
