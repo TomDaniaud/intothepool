@@ -123,8 +123,10 @@ export function RaceDay() {
       <div className="isolate overflow-hidden rounded-md border border-line bg-surface shadow-[0_12px_40px_rgba(14,31,51,0.12)] max-[420px]:[zoom:0.9]">
         <EventDemo />
       </div>
-      <p className="text-center text-[0.8125rem] text-text-secondary">
-        Touchez Séries ou Engagement pour changer de vue.
+      <p className="flex justify-center">
+        <span className="inline-block rounded-md bg-level-dep px-3 py-1 text-[0.8125rem] font-extrabold tracking-wider text-ink uppercase motion-safe:animate-[itp-shake_2.4s_ease-in-out_infinite]">
+          Interactive
+        </span>
       </p>
     </section>
   );
