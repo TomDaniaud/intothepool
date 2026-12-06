@@ -50,6 +50,19 @@ export function SwapMark({
   );
 }
 
+/**
+ * Jointures blanches de cases jointives (2 px) peintes en fond, de toute la hauteur des cases.
+ * Sous l'en-tête, le fond posé derrière les cases commence en marine (voir PageHeader) : sans
+ * cela, la jointure démarrerait un pixel plus bas que les cases.
+ */
+export function jointsBackground(count: number): string {
+  const stops = Array.from({ length: count - 1 }, (_, i) => {
+    const at = `calc(${i + 1} * (100% + 2px) / ${count})`;
+    return `transparent calc(${at} - 2px), var(--color-surface) calc(${at} - 2px) ${at}, transparent ${at}`;
+  });
+  return `linear-gradient(90deg, ${stops.join(", ")})`;
+}
+
 /** Classes d'une case : le texte s'écarte du rond posé sur la jointure */
 const tileClass = (active: boolean, side: 0 | 1, size: "sm" | "xs", deep = false) =>
   `flex min-h-11 items-center justify-center text-center ${
@@ -84,13 +97,8 @@ function Frame({
   return (
     <fieldset
       aria-label={label}
-      // Sous l'en-tête, la jointure blanche est peinte par la bascule elle-même, de toute sa
-      // hauteur : le fond posé derrière commence en marine pour masquer le liseré du haut
-      className={`relative m-0 grid min-w-0 grid-cols-2 gap-0.5 border-0 p-0 ${
-        deep
-          ? "bg-[linear-gradient(90deg,transparent_calc(50%-1px),var(--color-surface)_calc(50%-1px)_calc(50%+1px),transparent_calc(50%+1px))]"
-          : ""
-      }`}
+      className="relative m-0 grid min-w-0 grid-cols-2 gap-0.5 border-0 p-0"
+      style={deep ? { backgroundImage: jointsBackground(2) } : undefined}
     >
       {children}
       <SwapMark dim={dim} size={size} deep={deep} />
@@ -111,6 +119,7 @@ export function Toggle<T extends string | number>({
   onChange,
   label,
   size = "sm",
+  deep = false,
 }: {
   options: readonly [ToggleOption<T>, ToggleOption<T>];
   value: T;
@@ -118,9 +127,11 @@ export function Toggle<T extends string | number>({
   /** Nom du choix pour les lecteurs d'écran */
   label?: string;
   size?: "sm" | "xs";
+  /** Sous l'en-tête (PageHeader tabs) : case choisie et rond du bleu du bas du dégradé */
+  deep?: boolean;
 }) {
   return (
-    <Frame label={label} dim={options.some((o) => o.disabled)} size={size}>
+    <Frame label={label} dim={options.some((o) => o.disabled)} size={size} deep={deep}>
       {options.map((o, i) => (
         <button
           key={String(o.value)}
@@ -128,7 +139,7 @@ export function Toggle<T extends string | number>({
           aria-pressed={value === o.value}
           disabled={o.disabled}
           onClick={() => onChange(o.value)}
-          className={`${tileClass(value === o.value, i as 0 | 1, size)} disabled:opacity-40`}
+          className={`${tileClass(value === o.value, i as 0 | 1, size, deep)} disabled:opacity-40`}
         >
           {o.label}
         </button>

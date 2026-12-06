@@ -20,7 +20,7 @@ const placeCase = (text: string) =>
     : text;
 
 import { BackLink } from "./back-link";
-import { SwapMark, ToggleLinks } from "./toggle";
+import { jointsBackground, SwapMark, ToggleLinks } from "./toggle";
 
 export { BackLink };
 
@@ -112,7 +112,10 @@ export function PageHeader({
   children: ReactNode;
   /** Rangée de cases collée au bas de l'en-tête, de bord à bord */
   tiles?: ReactNode;
-  /** Onglets collés au bas de l'en-tête, pleine largeur, sans arrondi (design d'origine) */
+  /**
+   * Onglets collés au bas de l'en-tête, pleine largeur (SegmentedLinks, ou Toggle deep). Tout
+   * choix posé sous un en-tête passe par ici, pour la couleur et les jointures.
+   */
   tabs?: ReactNode;
 }) {
   return (
@@ -133,7 +136,14 @@ export function PageHeader({
       )}
       <div className={`flex flex-col gap-1.5 ${tiles || tabs ? "" : "pb-5"}`}>{children}</div>
       {tiles ? <div className="-mx-1 mt-1 mb-3 overflow-hidden rounded-md">{tiles}</div> : null}
-      {tabs ? <div className="-mx-4 mt-1">{tabs}</div> : null}
+      {tabs ? (
+        // Fond blanc (jointures, filet du bas) qui commence en marine sur 1 px, et ombre blanche
+        // d'un pixel : une hauteur d'en-tête non entière ne laisse ni liseré blanc en haut, ni
+        // liseré marine en bas
+        <div className="relative z-10 -mx-4 mt-1 bg-[linear-gradient(var(--color-ink-deep)_0_1px,var(--color-surface)_1px)] pb-0.5 shadow-[0_1px_0_var(--color-surface)]">
+          {tabs}
+        </div>
+      ) : null}
     </header>
   );
 }
@@ -187,7 +197,10 @@ export function SegmentedLinks({
     // Cases jointives séparées d'un filet blanc, double flèche sur chaque jointure
     <div
       className="relative grid gap-0.5"
-      style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}
+      style={{
+        gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))`,
+        backgroundImage: jointsBackground(options.length),
+      }}
     >
       {options.map((o) => (
         <Link
