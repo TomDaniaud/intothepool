@@ -115,7 +115,7 @@ export function RaceDay() {
       aria-labelledby="jour-j"
       className="flex flex-col gap-5 bg-surface-sunken px-4 pt-10 pb-11"
     >
-      <Title id="jour-j">Engagements et résultats, pensés pour les nageurs</Title>
+      <Title id="jour-j">Un affichage pensé pour les nageurs</Title>
       <Lead>
         Consultez vos engagements et basculez en un clic vers vos résultats, en toute simplicité.
       </Lead>
