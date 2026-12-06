@@ -208,7 +208,8 @@ export function Notifications() {
           </span>
         </div>
         <ol className="flex flex-col gap-2">
-          {NOTIFS.map((n) => (
+          {/* La plus récente en haut, comme sur un écran verrouillé */}
+          {[...NOTIFS].reverse().map((n) => (
             <li key={n.title}>
               <Notif {...n} />
             </li>
