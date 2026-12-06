@@ -95,7 +95,8 @@ const RANKED = [...SWIMMERS].sort((a, b) => a.rank - b.rank);
 export function EventDemo() {
   const [view, setView] = useState<View>("ranking");
   const [mode, setMode] = useState<Mode>("result");
-  const tint = levelStyle("NATIONAL").tint;
+  // Surlignage bleu, celui que les familles voient le plus dans l'app (compétitions régionales)
+  const tint = levelStyle("REGIONAL").tint;
   const result = mode === "result";
   const rows =
     view === "heats" ? SWIMMERS : result ? RANKED : [...SWIMMERS].sort((a, b) => a.entry - b.entry);
