@@ -427,7 +427,8 @@ export function Progression() {
     >
       <Title id="progression">Voir la progression et fixer ses objectifs</Title>
       <Lead>
-        Tous ses temps depuis Extranat, et le jour où elle passe sous la grille des France.
+        L'évolution de tous ses records, mise en parallèle avec les grilles de qualification de la
+        FFN, sur un même graphique.
       </Lead>
       <div className="flex flex-col gap-1">
         <span className="flex items-baseline justify-between gap-3">
