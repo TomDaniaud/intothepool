@@ -72,7 +72,7 @@ function RunRow({ run, now }: { run: SyncRunSummary; now: number }) {
   return (
     <li className="flex flex-col gap-1 border-b border-line px-4 py-3">
       <div className="flex items-center justify-between gap-3">
-        <span className="display-xs uppercase">{runDate.format(run.startedAt)}</span>
+        <span className="text-base font-medium">{runDate.format(run.startedAt)}</span>
         <RunStatus run={run} now={now} />
       </div>
       <p className="text-[0.8125rem] text-text-muted">
@@ -85,7 +85,7 @@ function RunRow({ run, now }: { run: SyncRunSummary; now: number }) {
           .map(([label, n], i) => (
             <span key={label} className={label === "erreurs" && n ? "text-danger" : ""}>
               {i > 0 ? " · " : ""}
-              <span className="font-bold">{fmt(n ?? 0)}</span> {label}
+              <span className="font-semibold">{fmt(n ?? 0)}</span> {label}
             </span>
           ))}
       </p>

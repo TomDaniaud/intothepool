@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { Chevron, Notice, PageHeader } from "@/components/ui";
+import { ListRow, Notice, PageHeader } from "@/components/ui";
 import { getQualificationGrids } from "@/lib/qualification-grids";
 import { breadcrumbs, keywords, shareMetadata } from "@/lib/seo";
 import { absoluteUrl, JsonLd } from "@/lib/site";
@@ -66,21 +65,15 @@ export default async function QualificationsPage() {
         <ul className="flex flex-col pt-2 pb-6">
           {grids.map((g) => (
             <li key={g.id}>
-              <Link
+              <ListRow
                 href={`/qualifications/${g.id}`}
-                className="flex items-center justify-between gap-3 border-b border-line py-3 pr-4 pl-4"
-              >
-                <span className="flex min-w-0 flex-col gap-0.5">
-                  <span className="truncate text-base font-medium">{g.name}</span>
-                  <span className="text-xs text-text-muted">
-                    {g.poolSize ? `Bassin de ${g.poolSize} m` : "Bassin non précisé"}
-                    {g.sections.every((s) => s.rows.every((r) => r.cells.every((c) => !c?.timeCs)))
-                      ? " · sélection au classement"
-                      : ""}
-                  </span>
-                </span>
-                <Chevron />
-              </Link>
+                title={g.name}
+                meta={`${g.poolSize ? `Bassin de ${g.poolSize} m` : "Bassin non précisé"}${
+                  g.sections.every((s) => s.rows.every((r) => r.cells.every((c) => !c?.timeCs)))
+                    ? " · sélection au classement"
+                    : ""
+                }`}
+              />
             </li>
           ))}
         </ul>

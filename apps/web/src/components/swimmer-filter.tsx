@@ -1,8 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { useId, useMemo, useState } from "react";
-import { Chevron } from "@/components/ui";
+import { inputClass, ListRow } from "@/components/ui";
 
 const norm = (v: string) =>
   v
@@ -44,7 +43,7 @@ export function SwimmerFilter({
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder={placeholder}
-          className="h-12 w-full rounded-md bg-surface-sunken px-3.5 text-base font-medium text-ink outline-offset-[-2px] placeholder:font-normal placeholder:text-text-muted"
+          className={inputClass}
         />
         <span className="px-1 text-xs text-text-muted" aria-live="polite">
           {shown.length} nageur{shown.length > 1 ? "s" : ""}
@@ -52,17 +51,8 @@ export function SwimmerFilter({
       </div>
       <ul className="flex flex-col pb-6">
         {shown.map((s) => (
-          <li key={s.iuf} className="border-b border-line">
-            <Link
-              href={`/nageur/${s.iuf}${suffix}`}
-              className="flex items-center gap-3 py-3 pr-3 pl-4"
-            >
-              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span className="display-xs truncate font-semibold">{s.name}</span>
-                <span className="truncate text-[0.8125rem] text-text-muted">{s.meta}</span>
-              </span>
-              <Chevron />
-            </Link>
+          <li key={s.iuf}>
+            <ListRow href={`/nageur/${s.iuf}${suffix}`} title={s.name} meta={s.meta} />
           </li>
         ))}
       </ul>

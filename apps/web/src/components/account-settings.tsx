@@ -56,8 +56,8 @@ export function SyncAlertsSetting({ initial }: { initial: SyncAlerts }) {
   return (
     <section className="flex flex-col gap-2 border-b border-line px-4 py-4">
       <span className="flex flex-col gap-0.5">
-        <span className="display-xs uppercase">Alertes de synchro</span>
-        <span className="text-[0.8125rem] text-text-muted">
+        <span className="text-base font-medium">Alertes de synchro</span>
+        <span className="text-xs text-text-muted">
           Une notification après chaque indexation, ou seulement quand elle échoue.
         </span>
       </span>

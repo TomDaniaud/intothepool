@@ -2,7 +2,7 @@ import { listFollowedSwimmers, MAX_FOLLOWS_PER_USER, todayInParis } from "@intot
 import type { Metadata } from "next";
 import Link from "next/link";
 import { HOME_SWIMMERS, MySwimmersList } from "@/components/my-swimmers-list";
-import { PageHeader } from "@/components/ui";
+import { buttonClass, PageHeader } from "@/components/ui";
 import { getCurrentUser } from "@/lib/auth/server";
 import { getDb } from "@/lib/server";
 
@@ -28,10 +28,7 @@ export default async function MySwimmersPage() {
           <p className="text-[0.9375rem] text-text-secondary">
             Connectez-vous pour retrouver les nageurs que vous suivez.
           </p>
-          <Link
-            href="/connexion?suite=/mes-nageurs"
-            className="flex min-h-12 items-center justify-center rounded-md bg-ink px-4 font-semibold text-on-ink"
-          >
+          <Link href="/connexion?suite=/mes-nageurs" className={buttonClass()}>
             Se connecter ou créer un compte
           </Link>
         </div>
@@ -41,10 +38,7 @@ export default async function MySwimmersPage() {
             Vous ne suivez encore personne. Cherchez un nageur, puis touchez « Suivre » sur sa
             fiche.
           </p>
-          <Link
-            href="/#recherche"
-            className="flex min-h-12 items-center justify-center rounded-md bg-ink px-4 font-semibold text-on-ink"
-          >
+          <Link href="/#recherche" className={buttonClass()}>
             Chercher un nageur
           </Link>
         </div>

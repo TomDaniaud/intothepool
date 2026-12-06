@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { openInstallGuide } from "@/components/install-guide";
+import { actionClass, RowContent, rowClass } from "@/components/settings-list";
 import { Skeleton, SkeletonLine } from "@/components/ui";
 
 type State = "loading" | "unsupported" | "ios-install" | "denied" | "off" | "on" | "busy";
@@ -89,54 +90,47 @@ export function PushToggle() {
   // Lecture de l'abonnement de l'appareil : la ligne garde sa place
   if (state === "loading")
     return (
-      <section aria-hidden="true" className="flex flex-col gap-2 border-b border-line px-4 py-4">
-        <div className="flex items-center justify-between gap-3">
-          <span className="flex flex-col gap-0.5">
-            <SkeletonLine className="display-xs w-40" />
-            <SkeletonLine className="w-52 text-[0.8125rem]" />
-          </span>
-          <Skeleton className="h-11 w-20 shrink-0" />
-        </div>
-      </section>
+      <div aria-hidden="true" className={rowClass}>
+        <span className="flex flex-col gap-0.5">
+          <SkeletonLine className="w-36 text-base" />
+          <SkeletonLine className="w-52 text-xs" />
+        </span>
+        <Skeleton className="h-11 w-20 shrink-0 rounded-md" />
+      </div>
     );
 
   return (
-    <section className="flex flex-col gap-2 border-b border-line px-4 py-4">
-      <div className="flex items-center justify-between gap-3">
-        <span className="flex flex-col gap-0.5">
-          <span className="display-xs uppercase">Sur cet appareil</span>
-          <span className="text-[0.8125rem] text-text-muted">
-            {state === "ios-install"
-              ? "Sur iPhone, elles n'arrivent qu'une fois l'app installée sur l'écran d'accueil."
-              : state === "denied"
-                ? "Bloquées dans les réglages du navigateur pour ce site."
-                : state === "on"
-                  ? "Vous les recevez ici."
-                  : "Activez-les pour les recevoir ici."}
-          </span>
-        </span>
-        {state === "on" || state === "off" || state === "busy" ? (
-          <button
-            type="button"
-            aria-pressed={state === "on"}
-            disabled={state === "busy"}
-            onClick={state === "on" ? disable : enable}
-            className={`min-h-11 shrink-0 px-4 text-sm font-extrabold disabled:opacity-50 ${
-              state === "on" ? "bg-ink text-on-ink" : "bg-tile-soft text-ink"
-            }`}
-          >
-            {state === "on" ? "Activées" : "Activer"}
-          </button>
-        ) : state === "ios-install" ? (
-          <button
-            type="button"
-            onClick={openInstallGuide}
-            className="min-h-11 shrink-0 bg-ink px-4 text-sm font-extrabold text-on-ink"
-          >
-            Installer
-          </button>
-        ) : null}
-      </div>
-    </section>
+    <div className={rowClass}>
+      <RowContent
+        label="Recevoir les notifications"
+        detail={
+          state === "ios-install"
+            ? "Sur iPhone, elles n'arrivent qu'une fois l'app installée sur l'écran d'accueil."
+            : state === "denied"
+              ? "Bloquées dans les réglages du navigateur pour ce site."
+              : state === "on"
+                ? "Vous les recevez ici."
+                : "Activez-les pour les recevoir ici."
+        }
+        chevron={false}
+        value={
+          state === "on" || state === "off" || state === "busy" ? (
+            <button
+              type="button"
+              aria-pressed={state === "on"}
+              disabled={state === "busy"}
+              onClick={state === "on" ? disable : enable}
+              className={actionClass(state === "on")}
+            >
+              {state === "on" ? "Activées" : "Activer"}
+            </button>
+          ) : state === "ios-install" ? (
+            <button type="button" onClick={openInstallGuide} className={actionClass()}>
+              Installer
+            </button>
+          ) : null
+        }
+      />
+    </div>
   );
 }

@@ -148,6 +148,24 @@ export function PageHeader({
   );
 }
 
+/** Champ de saisie du nouveau style (comme la recherche) : 48 px, coins de 6 px, fond gris */
+export const inputClass =
+  "h-12 w-full rounded-md bg-surface-sunken px-3.5 text-base font-medium text-ink outline-offset-[-2px] placeholder:font-normal placeholder:text-text-muted";
+
+/**
+ * Bouton pleine hauteur (48 px) du nouveau style : coins de 6 px, gras modéré. À poser sur un
+ * <button> ou un <Link> ; jamais recopier ces classes à la main.
+ */
+export function buttonClass(tone: "primary" | "secondary" | "outline" | "danger" = "primary") {
+  const tones = {
+    primary: "bg-ink text-on-ink",
+    secondary: "bg-tile-soft text-ink",
+    outline: "bg-surface text-ink shadow-[inset_0_0_0_1px_var(--color-line-strong)]",
+    danger: "bg-danger text-white",
+  };
+  return `flex min-h-12 items-center justify-center gap-2 rounded-md px-4 font-semibold disabled:opacity-60 ${tones[tone]}`;
+}
+
 // ---------------------------------------------------------------------------
 // Cases
 // ---------------------------------------------------------------------------
@@ -377,7 +395,55 @@ export function CompetitionRow({
   );
 }
 
-/** Compétition en ligne de liste, sans carte : niveau en couleur, lieu, détail, dates */
+/**
+ * Ligne de liste du nouveau style, sans carte : surtitre facultatif, titre en casse normale,
+ * détail en petit, valeur et chevron à droite, filet en dessous. Toutes les listes de liens
+ * passent par ici.
+ */
+export function ListRow({
+  href,
+  title,
+  meta,
+  eyebrow,
+  aside,
+  external = false,
+}: {
+  href: string;
+  title: ReactNode;
+  meta?: ReactNode;
+  eyebrow?: ReactNode;
+  /** Valeur à droite, avant le chevron (dates…) */
+  aside?: ReactNode;
+  /** Site extérieur, ouvert dans un nouvel onglet */
+  external?: boolean;
+}) {
+  const className =
+    "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 border-b border-line py-3 pr-4 pl-4";
+  const content = (
+    <>
+      <span className="flex min-w-0 flex-col gap-0.5">
+        {eyebrow}
+        <span className="truncate text-base font-medium">{title}</span>
+        {meta ? <span className="truncate text-xs text-text-muted">{meta}</span> : null}
+      </span>
+      <span className="flex items-center gap-2 text-[0.8125rem] font-semibold text-text-secondary">
+        {aside}
+        <Chevron />
+      </span>
+    </>
+  );
+  return external ? (
+    <a href={href} target="_blank" rel="noreferrer" className={className}>
+      {content}
+    </a>
+  ) : (
+    <Link href={href} className={className}>
+      {content}
+    </Link>
+  );
+}
+
+/** Compétition en ligne de liste : niveau en couleur, lieu, détail, dates */
 export function CompetitionListRow({
   href,
   level,
@@ -393,22 +459,13 @@ export function CompetitionListRow({
 }) {
   const s = levelStyle(level);
   return (
-    <Link
+    <ListRow
       href={href}
-      className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 border-b border-line py-3 pr-4 pl-4"
-    >
-      <span className="flex min-w-0 flex-col">
-        <span className={`eyebrow ${s.text}`}>{s.label}</span>
-        <span className="truncate text-base font-medium">
-          {humanizeCategories(placeCase(title))}
-        </span>
-        <span className="truncate text-xs text-text-muted">{humanizeCategories(subtitle)}</span>
-      </span>
-      <span className="flex items-center gap-2 text-[0.8125rem] font-semibold text-text-secondary">
-        {dates}
-        <Chevron />
-      </span>
-    </Link>
+      eyebrow={<span className={`eyebrow ${s.text}`}>{s.label}</span>}
+      title={humanizeCategories(placeCase(title))}
+      meta={humanizeCategories(subtitle)}
+      aside={dates}
+    />
   );
 }
 
