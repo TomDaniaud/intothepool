@@ -163,9 +163,9 @@ export default function DiscoverPage() {
             Ne ratez plus <span className="text-level-dep">une seule</span> course FFN
           </h1>
           <p className="text-[1.0625rem] leading-relaxed text-on-ink-secondary">
-            Heure, série, couloir, résultat en direct.
+            Nageur, compétition, club : tout au même endroit.
           </p>
-          <SiteSearch placeholder="Un nageur, une compétition…" />
+          <SiteSearch placeholder="Un nageur, une compétition…" hideLabel />
         </div>
         <div className="relative px-4">
           <PhoneMock />
