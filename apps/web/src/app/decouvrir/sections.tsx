@@ -184,9 +184,12 @@ export function Notifications() {
       />
       <div className="relative flex flex-col gap-5">
         <Title id="notifications" light>
-          Le téléphone vibre au bon moment
+          Les résultats viennent à vous
         </Title>
-        <Lead light>La veille, une heure avant, et juste après sa course.</Lead>
+        <Lead light>
+          Mais aussi les engagements, les séries et bien d'autres choses, pour être au jus de la
+          compétition.
+        </Lead>
         <div aria-hidden="true" className="flex flex-col items-center pt-3 pb-1">
           <span className="text-[0.9375rem] font-semibold text-on-ink-secondary">
             Dimanche 22 novembre
