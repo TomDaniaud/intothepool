@@ -331,12 +331,24 @@ export function LiveBand({
   );
 }
 
-/** Bandeau « en direct » étroit, collé sous la ligne qu'il qualifie */
-export function LiveStrip({ children }: { children: ReactNode }) {
+/**
+ * Bandeau « en direct » étroit, collé sous la ligne qu'il qualifie ; point clignotant à droite,
+ * comme LiveBand. `scroll` fait défiler le texte en boucle (arrêté si l'animation est réduite).
+ */
+export function LiveStrip({ children, scroll = false }: { children: ReactNode; scroll?: boolean }) {
   return (
-    <div className="flex items-center gap-2 bg-live px-4 py-1 text-ink">
-      <span className="live-dot scale-75" role="img" aria-label="En direct" />
-      <span className="eyebrow">{children}</span>
+    <div className="flex items-center gap-3 bg-live px-4 py-1 text-ink">
+      <span className="eyebrow min-w-0 flex-1 overflow-hidden">
+        {scroll ? (
+          <span className="marquee [animation-duration:14s]">
+            <span>{children}</span>
+            <span aria-hidden="true">{children}</span>
+          </span>
+        ) : (
+          <span className="block truncate">{children}</span>
+        )}
+      </span>
+      <span className="live-dot mr-1 scale-75" role="img" aria-label="En direct" />
     </div>
   );
 }
@@ -444,7 +456,7 @@ export function Chevron({ className = "text-text-muted" }: { className?: string 
 
 /**
  * Compétition en carte : case de niveau à gauche, lieu et détail, dates et chevron à droite ;
- * `live` colle le bandeau direct dessous, à droite de la case de niveau. Pour les listes courtes d'un
+ * `live` (un LiveStrip) se colle dessous, à droite de la case de niveau. Pour les listes courtes d'un
  * nageur ; les longues listes passent par CompetitionListRow.
  */
 export function CompetitionCard({
@@ -460,7 +472,7 @@ export function CompetitionCard({
   title: string;
   subtitle: string;
   dates: string;
-  /** Texte du bandeau direct (« En compétition ») */
+  /** Bandeau direct collé dessous (LiveStrip, ou un bandeau qui lit la prochaine course) */
   live?: ReactNode;
 }) {
   const s = levelStyle(level);
@@ -488,9 +500,7 @@ export function CompetitionCard({
       </span>
       {live ? (
         // Bandeau aligné sur le titre de la carte
-        <span className="col-span-2 [&>div]:px-3">
-          <LiveStrip>{live}</LiveStrip>
-        </span>
+        <span className="col-span-2 [&>div]:px-3">{live}</span>
       ) : null}
     </Link>
   );

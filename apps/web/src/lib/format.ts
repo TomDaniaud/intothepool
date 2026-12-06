@@ -206,3 +206,12 @@ export function humanizeCategories(text: string): string {
     (match) => categoryLabel(match) ?? match,
   );
 }
+
+/** « dans 6 h 17 », « dans 23 min » */
+export function waitLabel(at: Date, now: Date): string {
+  const minutes = Math.max(0, Math.round((at.getTime() - now.getTime()) / 60000));
+  if (minutes < 60) return `dans ${minutes} min`;
+  const h = Math.floor(minutes / 60);
+  if (h >= 24) return `dans ${Math.floor(h / 24)} j`;
+  return `dans ${h} h ${String(minutes % 60).padStart(2, "0")}`;
+}

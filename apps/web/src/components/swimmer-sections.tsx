@@ -4,6 +4,7 @@
  * composant client (filtres des moments).
  */
 import type { MomentKind, MomentRace } from "@intothepool/core/moments";
+import { NextRaceStrip } from "@/components/next-race-strip";
 import { OwnCardTile } from "@/components/own-swimmer";
 import { type CardTone, CompetitionCard, cardClass, PoolBadge, RACE_TITLE } from "@/components/ui";
 import {
@@ -44,7 +45,7 @@ export function CompetitionRows({
           title={c.location ?? c.name}
           subtitle={[c.name, c.poolSize ? `${c.poolSize} m` : null].filter(Boolean).join(" · ")}
           dates={formatShortRange(c.startDate, c.endDate)}
-          live={live ? "En compétition" : undefined}
+          live={live ? <NextRaceStrip competitionId={c.id} iuf={iuf} /> : undefined}
         />
       ))}
     </div>

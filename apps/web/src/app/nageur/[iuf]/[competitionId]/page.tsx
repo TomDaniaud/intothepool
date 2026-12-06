@@ -24,7 +24,7 @@ import { AutoRefresh } from "@/components/auto-refresh";
 import { ShareCardLink } from "@/components/own-swimmer";
 import { PotentialRow } from "@/components/potential-row";
 import { RaceCard, RoundAccess, type RoundData, type SwimmerRef } from "@/components/race-card";
-import { sessionStarts, Timeline, type TimelineItem, waitLabel } from "@/components/timeline";
+import { sessionStarts, Timeline, type TimelineItem } from "@/components/timeline";
 import {
   LevelChip,
   ListRow,
@@ -43,6 +43,7 @@ import {
   formatTime,
   humanizeCategories,
   statusLabel,
+  waitLabel,
 } from "@/lib/format";
 import { getQualificationGrids } from "@/lib/qualification-grids";
 import { getDb, getFfn } from "@/lib/server";
