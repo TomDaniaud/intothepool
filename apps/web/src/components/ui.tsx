@@ -339,7 +339,7 @@ export function LiveStrip({ children, scroll = false }: { children: ReactNode; s
   return (
     // Texte en casse normale (nouvelle DA). En défilement, pas de marge à gauche : le texte file
     // jusqu'au bord et passe sous ce qui borde le bandeau (case de niveau d'une carte)
-    <div className={`flex items-center gap-3 bg-live py-1 pr-4 text-ink ${scroll ? "" : "pl-4"}`}>
+    <div className={`flex items-center gap-5 bg-live py-1 pr-5 text-ink ${scroll ? "" : "pl-4"}`}>
       <span className="min-w-0 flex-1 overflow-hidden text-[0.8125rem] font-semibold">
         {scroll ? (
           <span className="marquee [animation-duration:14s]">

@@ -37,9 +37,10 @@ export function NextRaceStrip({ competitionId, iuf }: { competitionId: string; i
   }, [competitionId, iuf]);
 
   const at = next?.startsAt ? new Date(next.startsAt) : null;
-  const text =
-    next && at && at > now
-      ? `En compétition · ${shortRaceLabel(next)} ${waitLabel(at, now)}`
-      : "En compétition";
-  return <LiveStrip scroll>{text}</LiveStrip>;
+  return (
+    <LiveStrip scroll>
+      <span className="uppercase">En compétition</span>
+      {next && at && at > now ? ` · ${shortRaceLabel(next)} ${waitLabel(at, now)}` : null}
+    </LiveStrip>
+  );
 }
