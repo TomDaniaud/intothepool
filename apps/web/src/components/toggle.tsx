@@ -139,9 +139,10 @@ export function Toggle<T extends string | number>({
           aria-pressed={value === o.value}
           disabled={o.disabled}
           onClick={() => onChange(o.value)}
-          className={`${tileClass(value === o.value, i as 0 | 1, size, deep)} disabled:opacity-40`}
+          className={`${tileClass(value === o.value, i as 0 | 1, size, deep)} min-w-0 disabled:opacity-40`}
         >
-          {o.label}
+          {/* Libellé trop long pour sa case (ex. « Engagement » en gras) : rogné, « Engagem… » */}
+          <span className="min-w-0 truncate">{o.label}</span>
         </button>
       ))}
     </Frame>
@@ -172,9 +173,9 @@ export function ToggleLinks({
           replace
           data-history="replace"
           aria-current={o.active ? "true" : undefined}
-          className={tileClass(o.active, i as 0 | 1, "sm", deep)}
+          className={`${tileClass(o.active, i as 0 | 1, "sm", deep)} min-w-0`}
         >
-          {o.label}
+          <span className="min-w-0 truncate">{o.label}</span>
         </Link>
       ))}
     </Frame>
