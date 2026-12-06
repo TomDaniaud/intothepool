@@ -33,8 +33,8 @@ export function SwimmerFilter({
 
   return (
     <div className="flex flex-col">
-      <div className="flex flex-col gap-2 px-4 pt-4 pb-3">
-        <label htmlFor={id} className="text-sm font-bold text-text-secondary">
+      <div className="flex flex-col gap-2 px-3 pt-4 pb-3">
+        <label htmlFor={id} className="px-1 text-sm font-semibold text-text-secondary">
           {label}
         </label>
         <input
@@ -44,18 +44,21 @@ export function SwimmerFilter({
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder={placeholder}
-          className="h-14 w-full bg-surface-sunken px-4 text-[1.0625rem] font-semibold text-ink shadow-[inset_0_-3px_0_var(--color-line-strong)] focus:shadow-[inset_0_-3px_0_var(--color-ink)]"
+          className="h-12 w-full rounded-md bg-surface-sunken px-3.5 text-base font-medium text-ink outline-offset-[-2px] placeholder:font-normal placeholder:text-text-muted"
         />
-        <span className="text-xs text-text-muted" aria-live="polite">
+        <span className="px-1 text-xs text-text-muted" aria-live="polite">
           {shown.length} nageur{shown.length > 1 ? "s" : ""}
         </span>
       </div>
-      <ul className="flex flex-col">
+      <ul className="flex flex-col pb-6">
         {shown.map((s) => (
           <li key={s.iuf} className="border-b border-line">
-            <Link href={`/nageur/${s.iuf}${suffix}`} className="flex items-center gap-3 px-4 py-3">
+            <Link
+              href={`/nageur/${s.iuf}${suffix}`}
+              className="flex items-center gap-3 py-3 pr-3 pl-4"
+            >
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span className="display-xs truncate uppercase">{s.name}</span>
+                <span className="display-xs truncate font-semibold">{s.name}</span>
                 <span className="truncate text-[0.8125rem] text-text-muted">{s.meta}</span>
               </span>
               <Chevron />

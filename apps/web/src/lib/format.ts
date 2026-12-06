@@ -76,11 +76,8 @@ export function accord(
   return gender === "F" ? feminine : masculine;
 }
 
-/** Libellé d'un statut de résultat, accordé selon le genre */
-export function statusLabel(status: string, gender: string | null | undefined): string {
-  if (status === "DSQ") return accord(gender, "Disqualifié", "Disqualifiée");
-  if (status === "DNS") return "Forfait";
-  if (status === "DNF") return "Abandon";
+/** Libellé d'un statut de résultat : codes courts DSQ (disqualifié), DNS (forfait), DNF (abandon) */
+export function statusLabel(status: string): string {
   return status;
 }
 
@@ -156,14 +153,46 @@ const LINK_WORDS = new Set([
   "lez",
 ]);
 
-/** « CHERBOURG-EN-COTENTIN » → « Cherbourg-en-Cotentin » (lieux écrits en capitales par LiveFFN) */
+/**
+ * Sigles de clubs qui ont une voyelle (les autres, sans voyelle, sont reconnus d'office, sauf
+ * « St ») ; « EN » seulement en tête, ailleurs c'est la préposition.
+ */
+const ACRONYMS = new Set([
+  "en",
+  "cmo",
+  "asd",
+  "as",
+  "us",
+  "es",
+  "ac",
+  "asc",
+  "asm",
+  "asptt",
+  "usm",
+  "uso",
+  "ec",
+  "ea",
+  "ol",
+  "cnoa",
+]);
+
+/**
+ * « CHERBOURG-EN-COTENTIN » → « Cherbourg-en-Cotentin » (lieux écrits en capitales par LiveFFN).
+ * Les sigles restent en capitales : « CN MARSEILLE » → « CN Marseille ».
+ */
 export function titleCase(value: string): string {
   return value
     .toLowerCase()
     .split(/([\s'-]+)/)
-    .map((part, i) =>
-      i > 0 && LINK_WORDS.has(part) ? part : part.charAt(0).toUpperCase() + part.slice(1),
-    )
+    .map((part, i) => {
+      if (i > 0 && LINK_WORDS.has(part)) return part;
+      const acronym =
+        part.length >= 2 &&
+        part !== "st" &&
+        (!/[aeiouyàâäéèêëîïôöùûü]/.test(part) ||
+          (ACRONYMS.has(part) && (part !== "en" || i === 0)));
+      return acronym ? part.toUpperCase() : part.charAt(0).toUpperCase() + part.slice(1);
+    })
     .join("");
 }
 

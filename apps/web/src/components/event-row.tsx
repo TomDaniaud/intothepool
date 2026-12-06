@@ -11,7 +11,7 @@ export function EventRow({
   subtitle,
   badge,
   muted,
-  border = true,
+  thick = false,
   event,
 }: {
   time: string;
@@ -19,8 +19,8 @@ export function EventRow({
   subtitle: string;
   badge?: ReactNode;
   muted: boolean;
-  /** Filet en bas (retiré avant un séparateur de demi-journée) */
-  border?: boolean;
+  /** Filet épais en bas : fin d'une demi-journée */
+  thick?: boolean;
   event: {
     id: string;
     swum: boolean;
@@ -36,11 +36,13 @@ export function EventRow({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className={`grid w-full grid-cols-[56px_minmax(0,1fr)_auto] items-center gap-x-3 py-3 ${border ? "border-b border-line" : ""} pr-4 pl-1.5 text-left`}
+        className={`grid w-full grid-cols-[48px_minmax(0,1fr)_auto] items-center gap-x-3 py-3 pr-4 pl-4 text-left ${
+          thick ? "border-b-4 border-line-strong" : "border-b border-line"
+        }`}
       >
-        {/* Style allégé : heure en chiffres condensés (donnée), épreuve en texte normal */}
+        {/* Heure en chiffres tabulaires, épreuve en texte normal */}
         <span
-          className={`text-right font-display text-[1.125rem] font-bold tabular-nums ${muted ? "text-text-secondary" : "text-ink"}`}
+          className={`text-[1.0625rem] font-bold tabular-nums ${muted ? "text-text-secondary" : "text-ink"}`}
         >
           {time}
         </span>
@@ -61,7 +63,6 @@ export function EventRow({
           eventId={event.id}
           swum={event.swum}
           heatsPublished={event.heatsPublished}
-          gender={event.gender}
           isRelay={event.isRelay}
           level={event.level}
         />

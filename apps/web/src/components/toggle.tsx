@@ -12,11 +12,24 @@ import type { ReactNode } from "react";
  * Rond encre, liseré blanc et double flèche blanche (dessin « arrows-exchange » de Tabler
  * Icons, licence MIT), centré sur la jointure : le liseré le détache de la case encre.
  */
-function SwapMark({ dim, size }: { dim: boolean; size: "sm" | "xs" }) {
+export function SwapMark({
+  dim,
+  size,
+  left = "50%",
+  deep = false,
+}: {
+  dim: boolean;
+  size: "sm" | "xs";
+  /** Bleu du bas du dégradé, quand la bascule est posée sous l'en-tête */
+  deep?: boolean;
+  /** Position de la jointure (milieu par défaut) */
+  left?: string;
+}) {
   return (
     <span
       aria-hidden="true"
-      className={`pointer-events-none absolute top-1/2 left-1/2 grid -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-2 border-surface bg-ink text-on-ink ${
+      style={{ left }}
+      className={`pointer-events-none absolute top-1/2 grid -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-2 border-surface text-on-ink ${deep ? "bg-ink-deep" : "bg-ink"} ${
         size === "sm" ? "size-7" : "size-6"
       } ${dim ? "opacity-40" : ""}`}
     >
@@ -38,7 +51,7 @@ function SwapMark({ dim, size }: { dim: boolean; size: "sm" | "xs" }) {
 }
 
 /** Classes d'une case : le texte s'écarte du rond posé sur la jointure */
-const tileClass = (active: boolean, side: 0 | 1, size: "sm" | "xs") =>
+const tileClass = (active: boolean, side: 0 | 1, size: "sm" | "xs", deep = false) =>
   `flex min-h-11 items-center justify-center text-center ${
     size === "sm" ? "text-sm" : "text-[0.8125rem]"
   } ${
@@ -50,18 +63,22 @@ const tileClass = (active: boolean, side: 0 | 1, size: "sm" | "xs") =>
         ? "pr-4 pl-0.5"
         : "pr-0.5 pl-4"
   } ${
-    active ? "bg-ink font-extrabold text-on-ink" : "bg-tile-soft font-semibold text-text-secondary"
+    active
+      ? `${deep ? "bg-ink-deep" : "bg-ink"} font-extrabold text-on-ink`
+      : "bg-tile-soft font-semibold text-text-secondary"
   }`;
 
 function Frame({
   label,
   dim,
   size = "sm",
+  deep = false,
   children,
 }: {
   label?: string;
   dim: boolean;
   size?: "sm" | "xs";
+  deep?: boolean;
   children: ReactNode;
 }) {
   return (
@@ -70,7 +87,7 @@ function Frame({
       className="relative m-0 grid min-w-0 grid-cols-2 gap-0.5 border-0 p-0"
     >
       {children}
-      <SwapMark dim={dim} size={size} />
+      <SwapMark dim={dim} size={size} deep={deep} />
     </fieldset>
   );
 }
@@ -118,15 +135,18 @@ export function Toggle<T extends string | number>({
 export function ToggleLinks({
   options,
   label,
+  deep = false,
 }: {
   options: readonly [
     { href: string; label: string; active: boolean },
     { href: string; label: string; active: boolean },
   ];
   label?: string;
+  /** Sous l'en-tête : case choisie et rond du bleu du bas du dégradé */
+  deep?: boolean;
 }) {
   return (
-    <Frame label={label} dim={false}>
+    <Frame label={label} dim={false} deep={deep}>
       {options.map((o, i) => (
         <Link
           key={o.href}
@@ -135,7 +155,7 @@ export function ToggleLinks({
           replace
           data-history="replace"
           aria-current={o.active ? "true" : undefined}
-          className={tileClass(o.active, i as 0 | 1, "sm")}
+          className={tileClass(o.active, i as 0 | 1, "sm", deep)}
         >
           {o.label}
         </Link>

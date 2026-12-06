@@ -264,9 +264,7 @@ function rankLine(r: SwimmerResult) {
 }
 
 function shownTime(r: SwimmerResult) {
-  return r.status === "OK"
-    ? formatTime(r.isRelay ? r.legTimeCs : r.timeCs)
-    : statusLabel(r.status, r.gender);
+  return r.status === "OK" ? formatTime(r.isRelay ? r.legTimeCs : r.timeCs) : statusLabel(r.status);
 }
 
 /**

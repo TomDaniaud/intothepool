@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { SwimmerFilter } from "@/components/swimmer-filter";
 import { Notice } from "@/components/ui";
+import { titleCase } from "@/lib/format";
 import { clubMetadata, clubPath } from "@/lib/seo-club";
 import { getDb } from "@/lib/server";
 import { ClubHeader, clubIdFrom } from "../header";
@@ -50,7 +51,7 @@ export default async function ClubSwimmersPage({ params }: { params: Promise<{ i
           placeholder="Ex. Martin"
           swimmers={swimmers.map((s) => ({
             iuf: s.iuf,
-            name: `${s.lastName} ${s.firstName}`,
+            name: titleCase(`${s.lastName} ${s.firstName}`),
             meta: s.birthYear ? String(s.birthYear) : "",
           }))}
         />

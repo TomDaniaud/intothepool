@@ -10,6 +10,8 @@
 @theme {
   --color-ink: #0e1f33;
   --color-ink-raised: #17304d;
+  /* Bas du dégradé de l'en-tête : onglet choisi */
+  --color-ink-deep: #1a3763;
   --color-ink-raised-2: #1d3a5c;
   --color-ink-raised-3: #22406a;
   --color-on-ink: #ffffff;

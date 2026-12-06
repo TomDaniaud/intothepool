@@ -89,22 +89,9 @@ export default async function CompetitionPage({ params }: { params: Promise<{ id
     const next = following ? slot(following.startsAt) : null;
     if (!previous || previous.day !== here.day) {
       rows.push(
-        <div
-          key={`day-${e.id}`}
-          className="flex items-baseline justify-between bg-tile-soft px-4 pt-2.5 pb-2"
-        >
-          <span className="label-band">{here.day}</span>
-          <span className="text-xs font-bold text-text-secondary">{here.half}</span>
-        </div>,
-      );
-    } else if (previous.half !== here.half) {
-      rows.push(
-        <div key={`half-${e.id}`} className="flex items-center gap-3 px-4 py-2">
-          <span className="flex-1 border-t-2 border-dashed border-line-strong" />
-          <span className="text-[0.8125rem] font-semibold tracking-wider text-text-secondary uppercase">
-            {here.half}
-          </span>
-          <span className="flex-1 border-t-2 border-dashed border-line-strong" />
+        <div key={`day-${e.id}`} className="flex items-baseline justify-between px-4 pt-5 pb-2">
+          <span className="display-s uppercase">{here.day}</span>
+          <span className="text-xs font-semibold text-text-secondary">{here.half}</span>
         </div>,
       );
     }
@@ -117,8 +104,8 @@ export default async function CompetitionPage({ params }: { params: Promise<{ id
         subtitle={[e.round, categoryLabel(e.category)].filter(Boolean).join(" · ")}
         badge={phase ? <PhaseBadge phase={phase} quiet /> : undefined}
         muted={phase === null}
-        // Pas de filet juste avant le séparateur pointillé de la demi-journée
-        border={!next || next.day !== here.day || next.half === here.half}
+        // Filet épais entre le matin et l'après-midi d'un même jour
+        thick={next !== null && next.day === here.day && next.half !== here.half}
         event={{
           id: e.id,
           swum: phase !== null,
@@ -159,7 +146,7 @@ export default async function CompetitionPage({ params }: { params: Promise<{ id
       {events.length === 0 ? (
         <Notice>Le programme n'est pas encore publié sur LiveFFN.</Notice>
       ) : (
-        <div className="flex flex-col">{rows}</div>
+        <div className="flex flex-col pb-6">{rows}</div>
       )}
     </main>
   );

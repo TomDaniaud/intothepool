@@ -19,8 +19,10 @@ export function CompetitionHeader({
     <PageHeader
       back={{ href: "/", label: "Accueil" }}
       aside={competition.status === "frozen" ? "résultats définitifs" : undefined}
-      tiles={
-        <div className="bg-surface pb-0.5">
+      tabs={
+        // Ombre blanche d'un pixel : recouvre le liseré marine laissé par une hauteur d'en-tête
+        // non entière (arrondi des écrans haute densité)
+        <div className="relative z-10 bg-surface pb-0.5 shadow-[0_1px_0_var(--color-surface)]">
           <SegmentedLinks
             options={[
               { href: base, label: "Programme", active: view === "programme" },

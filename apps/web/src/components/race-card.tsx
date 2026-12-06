@@ -174,7 +174,7 @@ export function RaceCard({ root, swimmer, level, reference }: CardProps) {
         <div className="flex flex-col gap-1">
           <div className="flex items-end justify-between gap-3">
             <ResultTime
-              text={r.status === "OK" ? formatTime(r.timeCs) : statusLabel(r.status, root.gender)}
+              text={r.status === "OK" ? formatTime(r.timeCs) : statusLabel(r.status)}
               tone={delta === null ? "neutral" : delta <= 0 ? "better" : "worse"}
             />
             <span className="pb-1 text-right text-[0.8125rem] font-semibold text-text-secondary">
@@ -265,7 +265,6 @@ export function RoundAccess({
           eventId={root.eventId}
           swum={root.swum}
           heatsPublished={root.heatsPublished}
-          gender={root.gender}
           isRelay={root.isRelay}
           level={level}
           highlight={{

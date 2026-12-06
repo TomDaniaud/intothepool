@@ -85,7 +85,6 @@ export default async function EventPage({
           eventId={event.id}
           swum={swum}
           heatsPublished={event.heatsPublished}
-          gender={event.gender}
           isRelay={event.isRelay}
           level={competition.level}
         />

@@ -20,7 +20,7 @@ const placeCase = (text: string) =>
     : text;
 
 import { BackLink } from "./back-link";
-import { ToggleLinks } from "./toggle";
+import { SwapMark, ToggleLinks } from "./toggle";
 
 export { BackLink };
 
@@ -105,23 +105,35 @@ export function PageHeader({
   aside,
   children,
   tiles,
+  tabs,
 }: {
   back?: { href: string; label: string };
   aside?: ReactNode;
   children: ReactNode;
   /** Rangée de cases collée au bas de l'en-tête, de bord à bord */
   tiles?: ReactNode;
+  /** Onglets collés au bas de l'en-tête, pleine largeur, sans arrondi (design d'origine) */
+  tabs?: ReactNode;
 }) {
   return (
-    <header className="flex flex-col gap-3 bg-ink bg-[linear-gradient(180deg,var(--color-ink)_0%,#1a3763_100%)] px-4 pt-3.5 text-on-ink">
+    <header
+      className={`flex flex-col gap-3 bg-ink px-4 pt-3.5 text-on-ink ${
+        // Avec des onglets, le dégradé s'arrête juste au-dessus d'eux : l'onglet choisi, du bleu
+        // du bas du dégradé, prolonge l'en-tête sans démarcation
+        tabs
+          ? "bg-[linear-gradient(180deg,var(--color-ink)_0%,var(--color-ink-deep)_calc(100%-50px),var(--color-ink-deep)_100%)]"
+          : "bg-[linear-gradient(180deg,var(--color-ink)_0%,var(--color-ink-deep)_100%)]"
+      }`}
+    >
       {(back || aside) && (
         <div className="flex items-center justify-between gap-3">
           {back ? <BackLink {...back} /> : <span />}
           {aside ? <span className="text-xs text-on-ink-muted">{aside}</span> : null}
         </div>
       )}
-      <div className={`flex flex-col gap-1.5 ${tiles ? "" : "pb-5"}`}>{children}</div>
+      <div className={`flex flex-col gap-1.5 ${tiles || tabs ? "" : "pb-5"}`}>{children}</div>
       {tiles ? <div className="-mx-1 mt-1 mb-3 overflow-hidden rounded-md">{tiles}</div> : null}
+      {tabs ? <div className="-mx-4 mt-1">{tabs}</div> : null}
     </header>
   );
 }
@@ -170,10 +182,11 @@ export function SegmentedLinks({
 }) {
   // Deux entrées : une bascule A ⇄ B, avec la double flèche sur la jointure
   const [a, b, ...rest] = options;
-  if (a && b && rest.length === 0) return <ToggleLinks options={[a, b]} />;
+  if (a && b && rest.length === 0) return <ToggleLinks options={[a, b]} deep />;
   return (
+    // Cases jointives séparées d'un filet blanc, double flèche sur chaque jointure
     <div
-      className="grid gap-0.5"
+      className="relative grid gap-0.5"
       style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}
     >
       {options.map((o) => (
@@ -184,14 +197,23 @@ export function SegmentedLinks({
           replace
           data-history="replace"
           aria-current={o.active ? "true" : undefined}
-          className={`flex min-h-11 items-center justify-center px-2 text-sm ${
+          className={`flex min-h-11 items-center justify-center whitespace-nowrap px-3.5 text-[0.8125rem] ${
             o.active
-              ? "bg-ink font-extrabold text-on-ink"
+              ? "bg-ink-deep font-extrabold text-on-ink"
               : "bg-tile-soft font-semibold text-text-secondary"
           }`}
         >
           {o.label}
         </Link>
+      ))}
+      {options.slice(1).map((o, i) => (
+        <SwapMark
+          key={o.href}
+          dim={false}
+          size="xs"
+          deep
+          left={`${((i + 1) * 100) / options.length}%`}
+        />
       ))}
     </div>
   );
