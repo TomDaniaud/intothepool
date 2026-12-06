@@ -323,9 +323,9 @@ export function Moments() {
       aria-labelledby="moments"
       className="flex flex-col gap-5 overflow-hidden bg-level-dep px-4 pt-10 pb-12 text-ink"
     >
-      <Title id="moments">Ses exploits, prêts à partager</Title>
+      <Title id="moments">Des moments exceptionnels, pour toujours</Title>
       <p className="text-[1.0625rem] leading-relaxed">
-        Médailles, records, qualifications : l'app les repère et en fait une carte story.
+        Médaille, record, qualification : un exploit mérite d'être partagé, et de rester.
       </p>
       {/* Éventail : la carte du milieu devant, les deux autres inclinées derrière */}
       <div className="relative flex h-[300px] items-center justify-center pt-2">
