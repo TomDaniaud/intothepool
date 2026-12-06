@@ -42,7 +42,7 @@ export function NextRaceStrip({ competitionId, iuf }: { competitionId: string; i
       <span className="uppercase">En compétition</span>
       {next && at && at > now ? (
         <>
-          <span className="mx-2">·</span>
+          <span className="mx-6">·</span>
           {shortRaceLabel(next)} {waitLabel(at, now)}
         </>
       ) : null}
