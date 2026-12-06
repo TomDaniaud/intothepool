@@ -87,6 +87,12 @@ La page commerciale Découvrir (`app/decouvrir/`) peut s'écarter de la biblioth
 | `Segmented` / `SegmentedLinks` | Choix de 3 options et plus (2 options donnent un `Toggle`). Sous un en-tête, passer par `PageHeader tabs`.                         |
 | `SwapMark`                     | Rond « ⇄ » sur les jointures.                                                                                                      |
 
+## `carousel.tsx` : carrousel
+
+| Brique     | Usage                                                                                                                                                                                                                                       |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Carousel` | Cartes une à une : défilement aimanté au doigt, points de pagination, avance automatique (5 s, en boucle) arrêtée au toucher, au survol, au clavier ou si l'animation est réduite. Utilisé par le fil de Mes nageurs (`followed-feed.tsx`). |
+
 ## Épreuves et frise
 
 | Brique                                            | Fichier               | Usage                                                                                                    |

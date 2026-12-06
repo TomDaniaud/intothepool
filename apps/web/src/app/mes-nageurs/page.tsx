@@ -1,9 +1,11 @@
 import { listFollowedSwimmers, MAX_FOLLOWS_PER_USER, todayInParis } from "@intothepool/core";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { FollowedFeed } from "@/components/followed-feed";
 import { HOME_SWIMMERS, MySwimmersList } from "@/components/my-swimmers-list";
 import { buttonClass, PageHeader, PageTitle } from "@/components/ui";
 import { getCurrentUser } from "@/lib/auth/server";
+import { loadFollowedFeed } from "@/lib/followed-feed";
 import { getDb } from "@/lib/server";
 
 export const dynamic = "force-dynamic";
@@ -11,8 +13,9 @@ export const metadata: Metadata = { title: "Mes nageurs", robots: { index: false
 
 export default async function MySwimmersPage() {
   const user = await getCurrentUser();
-  const swimmers = user ? await listFollowedSwimmers(getDb(), user.id, todayInParis()) : [];
   const today = todayInParis();
+  const swimmers = user ? await listFollowedSwimmers(getDb(), user.id, today) : [];
+  const feed = await loadFollowedFeed(swimmers, today);
 
   return (
     <main className="pb-6">
@@ -44,7 +47,10 @@ export default async function MySwimmersPage() {
           </Link>
         </div>
       ) : (
-        <MySwimmersList initial={swimmers} today={today} />
+        <>
+          <FollowedFeed items={feed} />
+          <MySwimmersList initial={swimmers} today={today} />
+        </>
       )}
       {user && (
         <p className="px-4 pt-4 text-xs text-text-muted">

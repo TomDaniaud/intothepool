@@ -105,6 +105,7 @@ export async function listFollowedSwimmers(
       lastName: swimmers.lastName,
       firstName: swimmers.firstName,
       birthYear: swimmers.birthYear,
+      gender: swimmers.gender,
       clubName: structures.name,
       muted: follows.muted,
     })
