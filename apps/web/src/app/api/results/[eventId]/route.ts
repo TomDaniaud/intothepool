@@ -1,15 +1,16 @@
 import {
+  findRoundGap,
   getArchivedEventResults,
   getCompetition,
   getEventResultsRef,
   roundKey,
   storeResultGroups,
 } from "@intothepool/core";
-import { isFfnError } from "@intothepool/ffn";
+import { isFfnError, liveffnUrls } from "@intothepool/ffn";
 import { after } from "next/server";
 import { type LiveRoundResults, slimResult } from "@/lib/live-results";
 import { rateLimit } from "@/lib/rate-limit";
-import { getDb, getFfn } from "@/lib/server";
+import { getDb, getFfn, recordFfnIssue } from "@/lib/server";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const notYet = () =>
@@ -63,7 +64,17 @@ export async function GET(request: Request, { params }: { params: Promise<{ even
       rankedCount: g.results.filter((r) => r.rank !== null).length,
       results: g.results.map(slimResult),
     });
-    if (!group?.results.length && categories.length === 0) return notYet();
+    if (!group?.results.length && categories.length === 0) {
+      // « Pas encore publié » alors que le tour est passé depuis longtemps : échec silencieux,
+      // signalé à l'administration
+      const gap = findRoundGap(
+        event,
+        page.groups,
+        liveffnUrls.results(event.competitionId, event.ffnEventId),
+      );
+      if (gap) recordFfnIssue(gap);
+      return notYet();
+    }
 
     const body: LiveRoundResults = {
       ...(group ? toRound(group) : { label: event.label, rankedCount: 0, results: [] }),

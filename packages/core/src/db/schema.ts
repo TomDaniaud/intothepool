@@ -413,6 +413,39 @@ export const syncRuns = pgTable(
   (t) => [index("sync_runs_started").on(t.startedAt)],
 );
 
+/**
+ * Journal des lectures FFN ratées (LiveFFN, Extranat) : erreurs du client et des parseurs,
+ * et « échecs silencieux » (données présentes à la source mais pas exploitées).
+ * Une ligne par (source, type, ressource) : les répétitions incrémentent `count`.
+ */
+export const ffnIssues = pgTable(
+  "ffn_issues",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    /** "liveffn" ou "extranat" */
+    source: text("source").notNull(),
+    /** Code FfnError (NETWORK, HTTP, SOURCE_CHANGED…) ou échec silencieux (ROUND_MISMATCH…) */
+    kind: text("kind").notNull(),
+    /** Ressource concernée, le plus souvent l'URL lue */
+    resource: text("resource").notNull(),
+    /** Opération du client ("getResults") ou étape métier ("archive") */
+    operation: text("operation"),
+    /** Dernier contexte : "sync" (cron) ou "web" (lecture en direct) */
+    context: text("context").notNull(),
+    /** Dernier message, statut HTTP et détails */
+    message: text("message").notNull(),
+    status: integer("status"),
+    details: jsonb("details"),
+    count: integer("count").notNull().default(1),
+    firstSeenAt: timestamp("first_seen_at", { withTimezone: true }).notNull().defaultNow(),
+    lastSeenAt: timestamp("last_seen_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("ffn_issues_key").on(t.source, t.kind, t.resource),
+    index("ffn_issues_last_seen").on(t.lastSeenAt),
+  ],
+);
+
 // ---------------------------------------------------------------------------
 // Notifications push
 // ---------------------------------------------------------------------------

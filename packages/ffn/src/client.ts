@@ -13,5 +13,9 @@ export interface FfnClient {
  */
 export function createFfnClient(options: HttpClientOptions = {}): FfnClient {
   const http = createHttpClient(options);
-  return { liveffn: createLiveFfnClient({ http }), extranat: createExtranatClient(http) };
+  const { onError } = options;
+  return {
+    liveffn: createLiveFfnClient({ http, onError }),
+    extranat: createExtranatClient(http, { onError }),
+  };
 }

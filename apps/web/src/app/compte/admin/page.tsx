@@ -3,6 +3,7 @@ import {
   getIndexStats,
   getSyncHealth,
   listAccounts,
+  listFfnIssues,
   listRecentSyncRuns,
   todayInParis,
 } from "@intothepool/core";
@@ -17,6 +18,7 @@ import {
   FreshnessRow,
   fmt,
   healthSentence,
+  IssueRow,
   PREVIEW,
   RunRow,
   requireAdmin,
@@ -38,12 +40,13 @@ export const metadata: Metadata = {
 export default async function AdminPage() {
   const { user, account, superadmin } = await requireAdmin();
   const db = getDb();
-  const [runs, index, accounts, accountList, health] = await Promise.all([
+  const [runs, index, accounts, accountList, health, issues] = await Promise.all([
     listRecentSyncRuns(db, PREVIEW),
     getIndexStats(db, todayInParis()),
     getAccountStats(db),
     listAccounts(db),
     getSyncHealth(db, todayInParis()),
+    listFfnIssues(db, PREVIEW),
   ]);
   const now = new Date();
   const last = runs.find((r) => r.finishedAt);
@@ -110,6 +113,17 @@ export default async function AdminPage() {
             .slice(0, PREVIEW)
             // biome-ignore lint/suspicious/noArrayIndexKey: liste figée, sans identifiant propre
             .map((e, i) => <ErrorRow key={i} e={e} />)
+        )}
+      </section>
+
+      <section>
+        <SectionTitle href="/compte/admin/sources" aside="30 derniers jours">
+          Lectures FFN ratées
+        </SectionTitle>
+        {issues.length === 0 ? (
+          <Notice>Aucune lecture LiveFFN ou Extranat ratée.</Notice>
+        ) : (
+          issues.map((issue) => <IssueRow key={issue.id} issue={issue} now={now} />)
         )}
       </section>
 

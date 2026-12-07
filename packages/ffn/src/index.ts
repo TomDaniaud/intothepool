@@ -1,6 +1,11 @@
 export { createFfnClient, type FfnClient } from "./client";
 export { FfnError, type FfnErrorCode, isFfnError } from "./errors";
-export { createExtranatClient, type ExtranatClient, extranatUrls } from "./extranat/client";
+export {
+  createExtranatClient,
+  type ExtranatClient,
+  type ExtranatClientOptions,
+  extranatUrls,
+} from "./extranat/client";
 export { parsePerformances, parseSwimmerSearch } from "./extranat/parsers";
 export {
   parseQualificationColumn,
@@ -10,6 +15,7 @@ export {
 export {
   createHttpClient,
   DEFAULT_USER_AGENT,
+  type FfnErrorEvent,
   type HttpClient,
   type HttpClientOptions,
   type RequestEvent,

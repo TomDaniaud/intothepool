@@ -30,6 +30,47 @@ export interface HttpClientOptions {
    * pas les refus immédiats du disjoncteur) : permet de mesurer la charge imposée aux sources.
    */
   onRequest?: (event: RequestEvent) => void;
+  /**
+   * Appelé quand une lecture d'une source échoue (réseau, HTTP, blocage, ressource absente,
+   * page que le parseur ne reconnaît plus), une fois les nouvelles tentatives épuisées.
+   * Ne doit pas lever : une exception y est ignorée. L'erreur est ensuite levée comme d'habitude.
+   */
+  onError?: (event: FfnErrorEvent) => void;
+}
+
+/** Une lecture d'une source qui a échoué */
+export interface FfnErrorEvent {
+  source: "liveffn" | "extranat";
+  /** Méthode du client appelée, ex. "getResults" */
+  operation: string;
+  /** URL lue, ou undefined si elle n'a pas pu être construite (identifiant invalide) */
+  url: string | undefined;
+  /** Le plus souvent une FfnError ; toute autre exception est transmise telle quelle */
+  error: unknown;
+}
+
+/**
+ * Exécute une lecture et signale son échec à `onError` sans jamais en changer l'issue.
+ * Partagé par les clients de chaque source.
+ */
+export async function reportingErrors<T>(
+  onError: ((event: FfnErrorEvent) => void) | undefined,
+  context: { source: FfnErrorEvent["source"]; operation: string },
+  buildUrl: () => string,
+  read: (url: string) => Promise<T>,
+): Promise<T> {
+  let url: string | undefined;
+  try {
+    url = buildUrl();
+    return await read(url);
+  } catch (error) {
+    try {
+      onError?.({ ...context, url, error });
+    } catch {
+      // Le crochet ne doit jamais masquer l'erreur d'origine
+    }
+    throw error;
+  }
 }
 
 /** Une requête envoyée à une source */

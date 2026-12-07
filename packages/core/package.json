@@ -17,6 +17,7 @@
     "db:migrate": "drizzle-kit migrate",
     "db:studio": "drizzle-kit studio",
     "sync": "tsx scripts/sync.ts",
+    "issues": "tsx scripts/issues.ts",
     "announce": "tsx scripts/announce.ts",
     "hide-swimmer": "tsx scripts/hide-swimmer.ts"
   },

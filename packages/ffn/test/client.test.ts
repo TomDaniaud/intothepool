@@ -1,4 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
+import { createFfnClient } from "../src/client";
+import { FfnError } from "../src/errors";
 import type { HttpClient } from "../src/http/client";
 import { createLiveFfnClient, liveffnUrls } from "../src/liveffn/client";
 import { fixture } from "./helpers";
@@ -45,5 +47,86 @@ describe("createLiveFfnClient", () => {
   it("refuse un identifiant non numérique (pas d'injection dans l'URL)", async () => {
     const client = createLiveFfnClient({ http: fakeHttp([]) });
     await expect(client.getParticipants("95053&x=1")).rejects.toMatchObject({ code: "NOT_FOUND" });
+  });
+});
+
+describe("onError", () => {
+  it("signale l'échec d'une requête puis lève l'erreur d'origine", async () => {
+    const onError = vi.fn();
+    const http: HttpClient = {
+      getText: async (url) => {
+        throw new FfnError("HTTP", "Réponse HTTP 500", { url, status: 500 });
+      },
+    };
+    const client = createLiveFfnClient({ http, onError });
+    await expect(client.getResults("95411", "12")).rejects.toMatchObject({ code: "HTTP" });
+    expect(onError).toHaveBeenCalledOnce();
+    expect(onError.mock.calls[0]?.[0]).toMatchObject({
+      source: "liveffn",
+      operation: "getResults",
+      url: liveffnUrls.results("95411", "12"),
+      error: { code: "HTTP", status: 500 },
+    });
+  });
+
+  it("signale une page que le parseur ne reconnaît plus", async () => {
+    const onError = vi.fn();
+    const client = createLiveFfnClient({
+      http: {
+        getText: async () =>
+          '<ul id="myList"><li class="survol"><span class="nageur"><a href="#"></a></span></li></ul>',
+      },
+      onError,
+    });
+    await expect(client.getParticipants("95411")).rejects.toMatchObject({
+      code: "SOURCE_CHANGED",
+    });
+    expect(onError).toHaveBeenCalledOnce();
+    expect(onError.mock.calls[0]?.[0]).toMatchObject({
+      operation: "getParticipants",
+      error: { code: "SOURCE_CHANGED" },
+    });
+  });
+
+  it("signale un identifiant invalide sans URL", async () => {
+    const onError = vi.fn();
+    const client = createLiveFfnClient({ http: fakeHttp([]), onError });
+    await expect(client.getParticipants("x")).rejects.toMatchObject({ code: "NOT_FOUND" });
+    expect(onError.mock.calls[0]?.[0]).toMatchObject({
+      url: undefined,
+      operation: "getParticipants",
+    });
+  });
+
+  it("n'est pas appelé en cas de succès, et un crochet qui lève ne change rien", async () => {
+    const onError = vi.fn(() => {
+      throw new Error("crochet cassé");
+    });
+    const ok = createLiveFfnClient({
+      http: fakeHttp([[/liste_live\.php$/, "competitions-live.html"]]),
+      onError,
+    });
+    expect(await ok.listCompetitions()).toHaveLength(130);
+    expect(onError).not.toHaveBeenCalled();
+    const ko = createLiveFfnClient({ http: fakeHttp([]), onError });
+    await expect(ko.listCompetitions()).rejects.toThrow("URL non prévue");
+    expect(onError).toHaveBeenCalledOnce();
+  });
+
+  it("est relayé à Extranat par createFfnClient", async () => {
+    const onError = vi.fn();
+    const ffn = createFfnClient({
+      fetch: async () => new Response("", { status: 404 }),
+      minIntervalMs: 0,
+      retries: 0,
+      onError,
+    });
+    await expect(ffn.extranat.getPerformances("1285053", 50)).rejects.toMatchObject({
+      code: "NOT_FOUND",
+    });
+    expect(onError.mock.calls[0]?.[0]).toMatchObject({
+      source: "extranat",
+      operation: "getPerformances",
+    });
   });
 });
