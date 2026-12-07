@@ -636,7 +636,6 @@ export async function notifyFollowers(
             db,
             pair.competitionId,
             page.groups.map((group) => ({ eventId: page?.eventId ?? "", group })),
-            "groups",
           ).catch(() => undefined);
           races = null;
         }

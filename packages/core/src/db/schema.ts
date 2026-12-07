@@ -398,6 +398,26 @@ export const follows = pgTable(
 // Journal des passages de synchronisation
 // ---------------------------------------------------------------------------
 
+/**
+ * Archivage reprenable : épreuves LiveFFN (pages de résultats) déjà archivées d'une compétition
+ * terminée. Un passage reprend là où le précédent s'est arrêté faute de budget ; les lignes sont
+ * effacées au gel. `ffn_event_id = '-'` note une archive terminée sans aucun résultat (retentée
+ * plus tard plutôt que figée vide).
+ */
+export const archivePages = pgTable(
+  "archive_pages",
+  {
+    competitionId: text("competition_id")
+      .notNull()
+      .references(() => competitions.id, { onDelete: "cascade" }),
+    ffnEventId: text("ffn_event_id").notNull(),
+    /** Résultats lus sur la page (0 : page vide ou introuvable) */
+    results: integer("results").notNull().default(0),
+    archivedAt: timestamp("archived_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.competitionId, t.ffnEventId] })],
+);
+
 /** Un passage de synchro : sert à éviter les doublons et, plus tard, aux alertes */
 export const syncRuns = pgTable(
   "sync_runs",

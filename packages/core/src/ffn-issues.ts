@@ -26,7 +26,9 @@ export type SilentIssueKind =
   /** Résultats individuels écartés à l'archivage : ni IUF ni nageur reconnu */
   | "UNMATCHED_RESULTS"
   /** Tours de résultats sans tour correspondant en base : non enregistrés */
-  | "GROUP_DROPPED";
+  | "GROUP_DROPPED"
+  /** Archive terminée sans aucun résultat en base : compétition non figée, retentée */
+  | "EMPTY_ARCHIVE";
 
 export type FfnIssueKind = FfnErrorCode | SilentIssueKind | "UNKNOWN";
 
@@ -59,6 +61,7 @@ export const FFN_ISSUE_KINDS: Record<FfnIssueKind, { label: string; expected: bo
   ROUND_MISSING: { label: "Tour absent des résultats", expected: false },
   UNMATCHED_RESULTS: { label: "Résultats sans nageur", expected: false },
   GROUP_DROPPED: { label: "Tours non enregistrés", expected: false },
+  EMPTY_ARCHIVE: { label: "Archive sans résultat", expected: false },
 };
 
 /** Purge : entrées sans nouvelle occurrence depuis ce délai */
