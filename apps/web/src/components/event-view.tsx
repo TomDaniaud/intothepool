@@ -16,7 +16,12 @@ import {
   StatusBadge,
 } from "@/components/ui";
 import { formatTime, statusLabel, titleCase } from "@/lib/format";
-import type { LiveResult, LiveRoundResults } from "@/lib/live-results";
+import {
+  allRoundResults,
+  type LiveResult,
+  type LiveRoundResults,
+  roundContaining,
+} from "@/lib/live-results";
 
 export type View = "heats" | "ranking";
 export type Mode = "entry" | "result";
@@ -84,7 +89,7 @@ export function EventView({
         setResults(r);
         setState("ready");
         const lanes = h?.heats.reduce((n, x) => n + x.lanes.length, 0) ?? 0;
-        if (r && lanes > 0 && r.results.length >= lanes) setComplete(true);
+        if (r && lanes > 0 && allRoundResults(r).length >= lanes) setComplete(true);
       })
       .catch(() => {
         // Une relecture ratée garde ce qui est affiché
@@ -93,7 +98,22 @@ export function EventView({
     return () => controller.abort();
   }, [eventId, swum, heatsPublished, tick]);
 
-  const hasResults = (results?.results.length ?? 0) > 0;
+  // Toutes catégories d'âge confondues : en Maîtres, une série mêle plusieurs catégories
+  const everyResult = useMemo(() => allRoundResults(results), [results]);
+  const hasResults = everyResult.length > 0;
+  // Classement montré : la catégorie du nageur suivi quand LiveFFN en sépare plusieurs
+  const ranking = useMemo(() => {
+    const isHighlight = (s: LiveResult["swimmer"]) =>
+      highlight !== null &&
+      s.lastName === highlight.lastName &&
+      s.firstName === highlight.firstName;
+    return roundContaining(
+      results,
+      highlight
+        ? (r) => isHighlight(r.swimmer) || r.relayLegs.some((l) => isHighlight(l.swimmer))
+        : null,
+    );
+  }, [results, highlight]);
   const shownMode: Mode = mode ?? (hasResults ? "result" : "entry");
   // Sans composition des séries (non publiée ou illisible), seul le classement se montre
   const shownView: View = heats ? view : "ranking";
@@ -112,7 +132,7 @@ export function EventView({
             structureName: l.structureName,
             isRelay,
           },
-          results?.results ?? [],
+          everyResult,
           identity,
           used,
         );
@@ -132,7 +152,7 @@ export function EventView({
         return { lane: l, result, mine };
       }),
     }));
-  }, [heats, results, isRelay, highlight]);
+  }, [heats, everyResult, isRelay, highlight]);
 
   // Temps d'engagement de chaque résultat (le classement n'en porte pas)
   const entryOf = useMemo(() => {
@@ -143,7 +163,7 @@ export function EventView({
   }, [rows]);
 
   const totalLanes = rows.reduce((n, h) => n + h.lanes.length, 0);
-  const partial = hasResults && results !== null && results.results.length < totalLanes;
+  const partial = hasResults && everyResult.length < totalLanes;
   const myHeat = rows.find((h) => h.lanes.some((l) => l.mine))?.number ?? focusHeat;
 
   // Centrée sur la série du nageur une fois les données chargées
@@ -235,8 +255,8 @@ export function EventView({
 
       {shownView === "ranking" && (
         <div className="flex flex-col gap-0.5">
-          {shownMode === "result" && results
-            ? results.results.map((r, i) => {
+          {shownMode === "result" && ranking
+            ? ranking.results.map((r, i) => {
                 const relay = r.relayLegs.length > 0;
                 return (
                   <LaneLine

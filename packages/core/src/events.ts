@@ -3,6 +3,7 @@
  */
 import {
   type AgeCategory,
+  categoryIncludesAge,
   laterRounds,
   parseCategory,
   parseRound,
@@ -62,6 +63,8 @@ export interface EntryToMatch {
   race: { distance: number; stroke: string; gender: string; relayLegs: number | null } | null;
   /** Heure de la série du nageur */
   at: Date | null;
+  /** Âge du nageur dans l'année de la compétition (départage les catégories d'un même départ) */
+  age?: number | null;
 }
 
 /**
@@ -86,8 +89,17 @@ export function matchEntryToEvent<E extends EventSummary>(
       sameDay(e.startsAt) &&
       e.startsAt.getTime() <= at,
   );
+  const latest = Math.max(...candidates.map((e) => e.startsAt?.getTime() ?? 0));
+  const tied = candidates.filter((e) => e.startsAt?.getTime() === latest);
+  if (tied.length <= 1) return tied[0] ?? null;
+  // Plusieurs catégories d'âge au même départ (Maîtres : le programme a une ligne par épreuve,
+  // les résultats une par catégorie) : la catégorie de l'âge du nageur si on la connaît, sinon
+  // le tour sans catégorie plutôt qu'une catégorie prise au hasard
+  const age = entry.race.relayLegs === null ? (entry.age ?? null) : null;
   return (
-    candidates.sort((a, b) => (b.startsAt?.getTime() ?? 0) - (a.startsAt?.getTime() ?? 0))[0] ??
+    tied.find((e) => categoryIncludesAge(e.categoryInfo, age) === true) ??
+    tied.find((e) => !e.category) ??
+    tied[0] ??
     null
   );
 }

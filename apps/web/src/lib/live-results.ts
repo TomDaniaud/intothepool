@@ -24,6 +24,35 @@ export interface LiveRoundResults {
   label: string;
   rankedCount: number;
   results: LiveResult[];
+  /**
+   * Classements du même tour par catégorie d'âge, quand LiveFFN les sépare (Maîtres : C1, C2…,
+   * relais R1, R2…) alors que le programme et les engagements n'ont qu'une ligne par épreuve.
+   * Le tour demandé peut alors être vide ou porter une autre catégorie que celle du nageur.
+   */
+  categories?: LiveRoundResults[];
+}
+
+/** Tous les résultats du tour, toutes catégories confondues (rapprochement des couloirs) */
+export function allRoundResults(round: LiveRoundResults | null): LiveResult[] {
+  if (!round) return [];
+  if (!round.categories?.length) return round.results;
+  return round.categories.flatMap((c) => c.results);
+}
+
+/**
+ * Classement à montrer : celui qui contient le nageur cherché (tour demandé d'abord, puis les
+ * autres catégories), sinon le tour demandé s'il a des résultats, sinon la première catégorie.
+ */
+export function roundContaining(
+  round: LiveRoundResults | null,
+  contains: ((r: LiveResult) => boolean) | null,
+): LiveRoundResults | null {
+  if (!round) return null;
+  const groups = [round, ...(round.categories ?? [])];
+  const found = contains ? groups.find((g) => g.results.some(contains)) : undefined;
+  if (found) return found;
+  if (round.results.length > 0) return round;
+  return round.categories?.[0] ?? null;
 }
 
 const person = (s: Result["swimmer"]) => ({

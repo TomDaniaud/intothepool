@@ -77,6 +77,34 @@ describe("matchEntryToEvent", () => {
     expect(matchEntryToEvent({ race: null, at: new Date() }, list)).toBeNull();
     expect(matchEntryToEvent({ race, at: null }, list)).toBeNull();
   });
+
+  describe("catégories d'âge au même départ (Maîtres)", () => {
+    const at = "2026-12-05T14:39:00Z";
+    // L'ordre en base met les catégories créées depuis les résultats avant la ligne du programme
+    const masters = [
+      ev("c5", "100 Brasse Messieurs Séries C5", at, { category: "C5" }),
+      ev("u15", "100 Brasse Messieurs Séries U15", at, { category: "U15" }),
+      ev("programme", "100 Brasse Messieurs Séries", at),
+    ];
+    const swimmerAt = new Date("2026-12-05T15:10:00Z");
+
+    it("préfère le tour sans catégorie à une catégorie prise au hasard", () => {
+      expect(matchEntryToEvent({ race, at: swimmerAt }, masters)?.id).toBe("programme");
+    });
+
+    it("choisit la catégorie qui contient l'âge du nageur quand elle est connue", () => {
+      expect(matchEntryToEvent({ race, at: swimmerAt, age: 14 }, masters)?.id).toBe("u15");
+      expect(matchEntryToEvent({ race, at: swimmerAt, age: 25 }, masters)?.id).toBe("programme");
+    });
+
+    it("relais : l'âge du nageur ne dit rien de la catégorie de l'équipe", () => {
+      const relay = { ...race, relayLegs: 4 };
+      const relays = masters.map((e) => ({ ...e, isRelay: true }));
+      expect(matchEntryToEvent({ race: relay, at: swimmerAt, age: 14 }, relays)?.id).toBe(
+        "programme",
+      );
+    });
+  });
 });
 
 describe("enchaînement des tours", () => {
