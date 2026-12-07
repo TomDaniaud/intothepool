@@ -6,7 +6,13 @@
  * - archivage : programme et résultats complets d'une compétition terminée, puis gel définitif.
  */
 import { randomUUID } from "node:crypto";
-import { type ExtranatClient, isFfnError, type LiveFfnClient, type Result } from "@intothepool/ffn";
+import {
+  type ExtranatClient,
+  isFfnError,
+  type LiveFfnClient,
+  liveffnUrls,
+  type Result,
+} from "@intothepool/ffn";
 import { and, eq, inArray, notInArray, sql } from "drizzle-orm";
 import type { Database } from "../db/client";
 import {
@@ -19,6 +25,7 @@ import {
   splits,
   swimmers,
 } from "../db/schema";
+import { type FfnIssue, purgeFfnIssues } from "../ffn-issues";
 import { listFollowedNeedingHistory } from "../follows";
 import { getSwimmerHistory, HISTORY_MAX_AGE_MS } from "../history";
 import { purgeRateLimits } from "../rate-limit";
@@ -46,6 +53,8 @@ export interface SyncDeps {
    * Sans lui, le budget de requêtes ne s'applique pas : seuls les plafonds par nombre comptent.
    */
   requestCounts?: () => RequestCounts;
+  /** Journal des échecs silencieux (résultats écartés à l'archivage…), voir ffn-issues */
+  issues?: (issue: FfnIssue) => void;
 }
 
 export interface RequestCounts {
@@ -227,6 +236,8 @@ export interface ArchiveReport {
   relayTeams: number;
   /** Résultats ignorés faute d'IUF et de correspondance fiable */
   unmatched: number;
+  /** Libellés des tours de résultats sans tour correspondant en base (non enregistrés) */
+  dropped: string[];
 }
 
 export async function archiveCompetition(
@@ -251,8 +262,34 @@ export async function archiveCompetition(
     page.groups.map((group) => ({ eventId: page.eventId, group })),
   );
 
-  return storeResultGroups(db, competitionId, groups, "competition");
+  const report = await storeResultGroups(db, competitionId, groups, "competition");
+  // Données publiées mais perdues en route : signalées à l'administration
+  const resource = liveffnResultsResource(competitionId);
+  if (report.unmatched > 0) {
+    deps.issues?.({
+      source: "liveffn",
+      kind: "UNMATCHED_RESULTS",
+      resource,
+      operation: "archive",
+      message: `${report.unmatched} résultat${report.unmatched > 1 ? "s" : ""} individuel${report.unmatched > 1 ? "s" : ""} sans IUF ni nageur reconnu, non archivé${report.unmatched > 1 ? "s" : ""} (sur ${report.results})`,
+      details: { competitionId, unmatched: report.unmatched, results: report.results },
+    });
+  }
+  if (report.dropped.length > 0) {
+    deps.issues?.({
+      source: "liveffn",
+      kind: "GROUP_DROPPED",
+      resource,
+      operation: "archive",
+      message: `${report.dropped.length} tour${report.dropped.length > 1 ? "s" : ""} de résultats sans tour en base : ${report.dropped.slice(0, 5).join(", ")}${report.dropped.length > 5 ? "…" : ""}`,
+      details: { competitionId, dropped: report.dropped.slice(0, 50) },
+    });
+  }
+  return report;
 }
+
+/** Ressource d'un échec d'archivage : la page d'index des résultats de la compétition */
+const liveffnResultsResource = (competitionId: string) => liveffnUrls.resultsIndex(competitionId);
 
 /** Une page de résultats LiveFFN : tous les tours d'une épreuve */
 type ResultsPage = Awaited<ReturnType<LiveFfnClient["getResults"]>>;
@@ -367,12 +404,16 @@ export async function storeResultGroups(
   const teamRows: (typeof relayTeams.$inferInsert)[] = [];
   const legRows: (typeof relayLegs.$inferInsert)[] = [];
   let unmatched = 0;
+  const dropped = new Set<string>();
 
   for (const { group } of groups) {
     const eventId = eventIdByKey.get(
       roundKey(group.race, group.round, group.category, group.label),
     );
-    if (!eventId) continue;
+    if (!eventId) {
+      if (group.results.length > 0) dropped.add(group.label);
+      continue;
+    }
     for (const r of group.results) {
       const id = randomUUID();
       const base = baseResult(id, eventId, r);
@@ -468,6 +509,7 @@ export async function storeResultGroups(
     results: uniqueResults.length,
     relayTeams: teamRows.length,
     unmatched,
+    dropped: [...dropped],
   };
 }
 
@@ -534,7 +576,8 @@ export interface SyncOptions {
 export interface SyncReport {
   list: CompetitionListReport;
   indexed: Array<{ id: string; swimmers: number }>;
-  archived: Array<{ id: string } & ArchiveReport>;
+  /** `dropped` : nombre de tours non enregistrés (le détail est dans le journal FFN) */
+  archived: Array<{ id: string; dropped: number } & Omit<ArchiveReport, "dropped">>;
   histories: number;
   errors: Array<{ id: string; step: string; message: string }>;
   /** La source a refusé l'accès : le passage s'est arrêté pour ne pas aggraver le blocage */
@@ -699,7 +742,8 @@ export async function runSync(deps: SyncDeps, options: SyncOptions = {}): Promis
       await indexCompetition(deps, id, { withClubs: false });
       const archived = await archiveCompetition(deps, id);
       await freezeCompetition(deps.db, id);
-      report.archived.push({ id, ...archived });
+      const { dropped, ...counts } = archived;
+      report.archived.push({ id, ...counts, dropped: dropped.length });
       log(
         `archivée ${id} : ${archived.results} résultats, ${archived.unmatched} sans correspondance`,
       );
@@ -745,6 +789,7 @@ export async function runSync(deps: SyncDeps, options: SyncOptions = {}): Promis
 
   // Ménage : compteurs de limitation de débit de plus d'un jour
   await purgeRateLimits(deps.db).catch(() => undefined);
+  await purgeFfnIssues(deps.db).catch(() => undefined);
   return done();
 }
 

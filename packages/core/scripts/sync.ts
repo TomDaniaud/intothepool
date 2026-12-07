@@ -17,6 +17,7 @@ import { createFfnClient, EXTRANAT_ORIGIN, LIVEFFN_ORIGIN } from "@intothepool/f
 import webpush from "web-push";
 import { listSyncAlertRecipients } from "../src/accounts";
 import { createDb } from "../src/db/client";
+import { createFfnIssueRecorder, issueFromError } from "../src/ffn-issues";
 import { type PushSender, pushOnce } from "../src/push";
 import {
   archiveCompetition,
@@ -60,14 +61,26 @@ const log = (message: string) => console.log(`[sync] ${message}`);
 const db = createDb();
 // Requêtes réellement envoyées, par source : budget du passage et seuil de blocage de LiveFFN
 const counts: RequestCounts = { liveffn: 0, extranat: 0 };
+// Lectures FFN ratées : regroupées en mémoire, écrites en fin de passage (journal de l'admin)
+const issues = createFfnIssueRecorder(db, "sync", (error) =>
+  log(`journal FFN non enregistré : ${String(error)}`),
+);
 const { liveffn, extranat } = createFfnClient({
   ...(process.env.FFN_USER_AGENT ? { userAgent: process.env.FFN_USER_AGENT } : {}),
   onRequest: ({ url }) => {
     if (url.startsWith(LIVEFFN_ORIGIN)) counts.liveffn++;
     else if (url.startsWith(EXTRANAT_ORIGIN)) counts.extranat++;
   },
+  onError: (event) => issues.record(issueFromError(event)),
 });
-const deps = { db, liveffn, extranat, log, requestCounts: () => ({ ...counts }) };
+const deps = {
+  db,
+  liveffn,
+  extranat,
+  log,
+  requestCounts: () => ({ ...counts }),
+  issues: issues.record,
+};
 const started = Date.now();
 
 if (values["notify-preview"]) {
@@ -175,4 +188,5 @@ if (values["notify-preview"]) {
   }
   if (report.errors.length > 0) process.exitCode = 1;
 }
+await issues.flush();
 log(`terminé en ${((Date.now() - started) / 1000).toFixed(1)} s`);

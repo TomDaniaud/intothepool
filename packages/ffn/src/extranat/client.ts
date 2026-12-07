@@ -1,5 +1,5 @@
 import { FfnError } from "../errors";
-import type { HttpClient } from "../http/client";
+import { type FfnErrorEvent, type HttpClient, reportingErrors } from "../http/client";
 import type {
   ExtranatSwimmer,
   QualificationGrid,
@@ -42,25 +42,43 @@ export interface ExtranatClient {
   getQualificationGrid(season: number, id: string): Promise<QualificationGrid>;
 }
 
-export function createExtranatClient(http: HttpClient): ExtranatClient {
-  async function get<T>(
+export interface ExtranatClientOptions {
+  /** Échecs de lecture (requête ou parseur), voir `HttpClientOptions.onError` */
+  onError?: (event: FfnErrorEvent) => void;
+}
+
+export function createExtranatClient(
+  http: HttpClient,
+  options: ExtranatClientOptions = {},
+): ExtranatClient {
+  function get<T>(
+    operation: keyof ExtranatClient,
     buildUrl: () => string,
     parse: (body: string, url: string) => T,
   ): Promise<T> {
-    const url = buildUrl();
-    return parse(await http.getText(url), url);
+    return reportingErrors(
+      options.onError,
+      { source: "extranat", operation },
+      buildUrl,
+      async (url) => parse(await http.getText(url), url),
+    );
   }
   return {
     searchSwimmers: async (query) => {
       if (query.trim().length < 4) return [];
-      return get(() => extranatUrls.search(query.trim()), parseSwimmerSearch);
+      return get("searchSwimmers", () => extranatUrls.search(query.trim()), parseSwimmerSearch);
     },
     getPerformances: (id, poolSize) =>
-      get(() => extranatUrls.performances(id, poolSize), parsePerformances),
+      get("getPerformances", () => extranatUrls.performances(id, poolSize), parsePerformances),
     getQualificationGrids: (season) =>
-      get(() => extranatUrls.qualificationGrids(season), parseQualificationGridList),
+      get(
+        "getQualificationGrids",
+        () => extranatUrls.qualificationGrids(season),
+        parseQualificationGridList,
+      ),
     getQualificationGrid: (season, id) =>
       get(
+        "getQualificationGrid",
         () => extranatUrls.qualificationGrid(season, id),
         (body, url) => parseQualificationGrid(body, { id, season }, url),
       ),

@@ -113,6 +113,21 @@ export {
   sameRaceSameDay,
 } from "./events";
 export {
+  createFfnIssueRecorder,
+  FFN_ISSUE_KINDS,
+  FFN_ISSUES_RETENTION_MS,
+  type FfnIssue,
+  type FfnIssueContext,
+  type FfnIssueKind,
+  type FfnIssueRecorder,
+  type FfnIssueRow,
+  findRoundGap,
+  issueFromError,
+  listFfnIssues,
+  purgeFfnIssues,
+  upsertFfnIssues,
+} from "./ffn-issues";
+export {
   countFollowers,
   FollowLimitError,
   followSwimmer,

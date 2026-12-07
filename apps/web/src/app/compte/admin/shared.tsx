@@ -3,12 +3,15 @@
  * de chaque section (passages, compétitions en cours, erreurs, comptes).
  */
 import "server-only";
-import type {
-  AccountRow,
-  CompetitionFreshness,
-  SyncErrorEntry,
-  SyncHealth,
-  SyncRunSummary,
+import {
+  type AccountRow,
+  type CompetitionFreshness,
+  FFN_ISSUE_KINDS,
+  type FfnIssueKind,
+  type FfnIssueRow,
+  type SyncErrorEntry,
+  type SyncHealth,
+  type SyncRunSummary,
 } from "@intothepool/core";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
@@ -172,6 +175,77 @@ export function ErrorRow({ e }: { e: SyncErrorEntry }) {
 }
 export const errorText = (e: SyncErrorEntry) =>
   [runDate.format(e.at), e.step, e.id, e.message].filter(Boolean).join(" ");
+
+// ---------------------------------------------------------------------------
+// Journal des lectures FFN ratées
+// ---------------------------------------------------------------------------
+
+const SOURCE_LABELS: Record<string, string> = { liveffn: "LiveFFN", extranat: "Extranat" };
+const kindInfo = (kind: string) =>
+  FFN_ISSUE_KINDS[kind as FfnIssueKind] ?? { label: kind, expected: false };
+
+/** URL lue sans l'origine ni les paramètres répétés, pour tenir sur une ligne */
+function shortResource(resource: string): string {
+  return resource
+    .replace(/^https?:\/\/[^/]+(\/cgi-bin|\/webffn)?\//, "")
+    .replace(/&langue=fra/, "");
+}
+
+export function IssueRow({ issue, now }: { issue: FfnIssueRow; now: Date }) {
+  const info = kindInfo(issue.kind);
+  const isUrl = /^https?:\/\//.test(issue.resource);
+  return (
+    <div className="flex flex-col gap-0.5 border-b border-line px-4 py-3">
+      <div className="flex items-center justify-between gap-3">
+        <span className="flex min-w-0 items-center gap-2">
+          <StatusBadge tone={info.expected ? "done" : "partial"}>{info.label}</StatusBadge>
+          <span className="truncate text-[0.8125rem] text-text-muted">
+            {[SOURCE_LABELS[issue.source] ?? issue.source, issue.operation, issue.status]
+              .filter(Boolean)
+              .join(" · ")}
+          </span>
+        </span>
+        <span className="shrink-0 text-[0.8125rem] font-semibold">
+          {issue.count > 1 ? `×${fmt(issue.count)}` : null}
+        </span>
+      </div>
+      <span
+        className={`truncate text-[0.8125rem] ${info.expected ? "text-text-secondary" : "text-danger"}`}
+        title={issue.message}
+      >
+        {issue.message}
+      </span>
+      <span className="truncate text-xs text-text-muted" title={issue.resource}>
+        {isUrl ? (
+          <a href={issue.resource} target="_blank" rel="noreferrer" className="underline">
+            {shortResource(issue.resource)}
+          </a>
+        ) : (
+          issue.resource
+        )}
+      </span>
+      <span className="text-xs text-text-muted">
+        {issue.context === "sync" ? "Synchro" : "Lecture en direct"} · dernière fois{" "}
+        {agoLabel(issue.lastSeenAt, now)}
+        {issue.count > 1 ? ` · depuis le ${runDate.format(issue.firstSeenAt)}` : ""}
+      </span>
+    </div>
+  );
+}
+export const issueText = (issue: FfnIssueRow) =>
+  [
+    issue.source,
+    SOURCE_LABELS[issue.source],
+    issue.kind,
+    kindInfo(issue.kind).label,
+    issue.operation,
+    issue.status,
+    issue.context,
+    issue.message,
+    issue.resource,
+  ]
+    .filter(Boolean)
+    .join(" ");
 
 /** État d'un passage : libellé cherchable et sigle affiché */
 function runStatus(run: SyncRunSummary, now: number): { label: string; badge: ReactNode } {

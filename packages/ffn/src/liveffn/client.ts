@@ -1,5 +1,10 @@
 import { FfnError } from "../errors";
-import { createHttpClient, type HttpClient, type HttpClientOptions } from "../http/client";
+import {
+  createHttpClient,
+  type HttpClient,
+  type HttpClientOptions,
+  reportingErrors,
+} from "../http/client";
 import type {
   CompetitionSummary,
   HeatsPage,
@@ -75,31 +80,42 @@ export function createLiveFfnClient(options: LiveFfnClientOptions = {}): LiveFfn
   const { http: provided, ...httpOptions } = options;
   const http = provided ?? createHttpClient(httpOptions);
 
-  // L'URL est construite dans la fonction asynchrone : un identifiant invalide devient une promesse rejetée
-  async function get<T>(
+  // L'URL est construite dans la fonction asynchrone : un identifiant invalide devient une promesse rejetée.
+  // Échec de requête ou de parseur : signalé à `onError`, puis levé.
+  function get<T>(
+    operation: keyof LiveFfnClient,
     buildUrl: () => string,
     parse: (html: string, url: string) => T,
   ): Promise<T> {
-    const url = buildUrl();
-    return parse(await http.getText(url), url);
+    return reportingErrors(
+      options.onError,
+      { source: "liveffn", operation },
+      buildUrl,
+      async (url) => parse(await http.getText(url), url),
+    );
   }
 
   return {
-    listCompetitions: () => get(() => liveffnUrls.competitions(), parseCompetitions),
+    listCompetitions: () =>
+      get("listCompetitions", () => liveffnUrls.competitions(), parseCompetitions),
     listFinishedCompetitions: () =>
-      get(() => liveffnUrls.finishedCompetitions(), parseCompetitions),
-    getParticipants: (c) => get(() => liveffnUrls.participants(c), parseParticipants),
-    getStructures: (c) => get(() => liveffnUrls.structures(c), parseStructures),
-    getProgramme: (c) => get(() => liveffnUrls.programme(c), parseProgramme),
-    getHeats: (c, ref) => get(() => liveffnUrls.heats(c, ref), parseHeats),
+      get("listFinishedCompetitions", () => liveffnUrls.finishedCompetitions(), parseCompetitions),
+    getParticipants: (c) =>
+      get("getParticipants", () => liveffnUrls.participants(c), parseParticipants),
+    getStructures: (c) => get("getStructures", () => liveffnUrls.structures(c), parseStructures),
+    getProgramme: (c) => get("getProgramme", () => liveffnUrls.programme(c), parseProgramme),
+    getHeats: (c, ref) => get("getHeats", () => liveffnUrls.heats(c, ref), parseHeats),
     getSwimmerEntries: (c, iuf, opts = {}) =>
       get(
+        "getSwimmerEntries",
         () => liveffnUrls.swimmerEntries(c, iuf),
         (html, url) => parseSwimmerEntries(html, opts, url),
       ),
-    getResultsIndex: (c) => get(() => liveffnUrls.resultsIndex(c), parseResultsIndex),
+    getResultsIndex: (c) =>
+      get("getResultsIndex", () => liveffnUrls.resultsIndex(c), parseResultsIndex),
     getResults: (c, eventId) =>
       get(
+        "getResults",
         () => liveffnUrls.results(c, eventId),
         (html, url) => parseResults(html, eventId, url),
       ),
