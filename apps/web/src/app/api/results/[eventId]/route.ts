@@ -110,7 +110,6 @@ async function keepResults(
       db,
       competitionId,
       page.groups.map((group) => ({ eventId: page.eventId, group })),
-      "groups",
     );
   } catch (error) {
     console.error(`Résultats ${competitionId}/${page.eventId} non enregistrés`, error);

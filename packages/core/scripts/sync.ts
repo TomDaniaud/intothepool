@@ -4,7 +4,7 @@
  *   pnpm --filter @intothepool/core sync                 passage complet (liste, archivage, index)
  *   pnpm --filter @intothepool/core sync --list          liste des compétitions seulement
  *   pnpm --filter @intothepool/core sync --index 95053   indexe une compétition
- *   pnpm --filter @intothepool/core sync --archive 95039 archive et fige une compétition
+ *   pnpm --filter @intothepool/core sync --archive 95039 archive (reprenable) puis fige une compétition
  *
  * Options : --max-requests N (budget LiveFFN, défaut 120), --max-index N, --max-archive N,
  * --force (ignore la garde des 45 min et la pause après blocage), --trigger nom.
@@ -21,8 +21,9 @@ import { createFfnIssueRecorder, issueFromError } from "../src/ffn-issues";
 import { type PushSender, pushOnce } from "../src/push";
 import {
   archiveCompetition,
+  completeArchive,
+  DEFAULT_MAX_REQUESTS,
   finishRun,
-  freezeCompetition,
   indexCompetition,
   lastFinishedRuns,
   MIN_INTERVAL_BETWEEN_RUNS_MS,
@@ -98,10 +99,16 @@ if (values["notify-preview"]) {
   log(`${await indexCompetition(deps, values.index)} nageurs indexés`);
   log(`${await syncProgramme(deps, values.index)} tours du programme enregistrés`);
 } else if (values.archive) {
-  await indexCompetition(deps, values.archive);
-  const report = await archiveCompetition(deps, values.archive);
-  await freezeCompetition(db, values.archive);
+  // Reprenable : relancer la commande poursuit l'archive là où le budget l'a arrêtée
+  const budget = Number(values["max-requests"] ?? DEFAULT_MAX_REQUESTS);
+  const report = await archiveCompetition(deps, values.archive, {
+    canRead: (n) => counts.liveffn + n <= budget,
+  });
   console.log(report);
+  if (!report.complete)
+    log(`archive incomplète (${report.pagesDone}/${report.pagesTotal}) : relancez pour reprendre`);
+  else if (await completeArchive(deps, values.archive)) log("compétition figée");
+  else log("aucun résultat en base : compétition non figée");
 } else {
   // Un passage a démarré il y a moins de 45 min (autre déclencheur) : on ne double pas la charge
   const recent = await recentRun(db, new Date(Date.now() - MIN_INTERVAL_BETWEEN_RUNS_MS));

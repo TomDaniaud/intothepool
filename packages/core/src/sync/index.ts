@@ -10,8 +10,10 @@ export {
   startRun,
 } from "./runs";
 export {
+  type ArchiveProgress,
   type ArchiveReport,
   archiveCompetition,
+  completeArchive,
   DEFAULT_MAX_REQUESTS,
   freezeCompetition,
   type IndexCandidate,

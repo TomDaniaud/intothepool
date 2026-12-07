@@ -13,9 +13,10 @@ import {
   liveffnUrls,
   type Result,
 } from "@intothepool/ffn";
-import { and, eq, inArray, notInArray, sql } from "drizzle-orm";
+import { and, eq, inArray, ne, notInArray, or, sql } from "drizzle-orm";
 import type { Database } from "../db/client";
 import {
+  archivePages,
   competitionSwimmers,
   competitions,
   events,
@@ -84,26 +85,45 @@ export async function syncCompetitionList({
   ]);
   await upsertCompetitions(db, [...finished, ...live]);
 
+  // Archive entamée : la compétition reste à finir, même sortie de la liste « récemment terminé »
+  const started = sql`exists (select 1 from "archive_pages" as ap where ap.competition_id = "competitions"."id" and ap.ffn_event_id <> ${EMPTY_ARCHIVE_MARK})`;
+
   // Disparue de LiveFFN sans avoir été figée : marquée retirée (ses données restent)
   const seen = [...new Set([...live, ...finished].map((c) => c.id))];
   const removed = await db
     .update(competitions)
     .set({ status: "removed", updatedAt: sql`now()` })
-    .where(and(eq(competitions.status, "active"), notInArray(competitions.id, seen)))
+    .where(
+      and(
+        eq(competitions.status, "active"),
+        notInArray(competitions.id, seen),
+        sql`not ${started}`,
+      ),
+    )
     .returning({ id: competitions.id });
 
   const today = todayInParis();
   const finishedIds = finished.filter((c) => c.endDate < today).map((c) => c.id);
-  const notFrozen =
-    finishedIds.length === 0
-      ? []
-      : await db
-          .select({ id: competitions.id })
-          .from(competitions)
-          .where(and(inArray(competitions.id, finishedIds), eq(competitions.status, "active")))
-          // Moins récemment tentées d'abord : une archive en échec passe en fin de file
-          // au lieu de bloquer les suivantes à chaque passage
-          .orderBy(sql`${competitions.lastSyncedAt} asc nulls first`, competitions.endDate);
+  // Archive terminée vide il y a moins d'un jour : pas retentée tout de suite
+  const recentlyEmpty = sql`exists (select 1 from "archive_pages" as ap where ap.competition_id = "competitions"."id" and ap.ffn_event_id = ${EMPTY_ARCHIVE_MARK} and ap.archived_at > now() - interval '24 hours')`;
+  const notFrozen = await db
+    .select({ id: competitions.id })
+    .from(competitions)
+    .where(
+      and(
+        eq(competitions.status, "active"),
+        or(finishedIds.length > 0 ? inArray(competitions.id, finishedIds) : sql`false`, started),
+        sql`not ${recentlyEmpty}`,
+      ),
+    )
+    .orderBy(
+      // Archives entamées d'abord : on finit une compétition avant d'en commencer une autre
+      sql`${started} desc`,
+      // Puis les moins récemment tentées : une archive en échec passe en fin de file
+      // au lieu de bloquer les suivantes à chaque passage
+      sql`${competitions.lastSyncedAt} asc nulls first`,
+      competitions.endDate,
+    );
 
   return {
     live: live.length,
@@ -240,10 +260,37 @@ export interface ArchiveReport {
   dropped: string[];
 }
 
+/** Ligne de `archive_pages` qui note une archive terminée sans aucun résultat */
+export const EMPTY_ARCHIVE_MARK = "-";
+
+/** Requêtes pour entamer une archive : inscrits, programme, index des résultats */
+export const ARCHIVE_START_COST = 3;
+/** Requêtes pour reprendre une archive entamée : index des résultats */
+export const ARCHIVE_RESUME_COST = 1;
+
+/** Où en est l'archive d'une compétition après ce passage */
+export interface ArchiveProgress {
+  /** Pages de résultats lues pendant ce passage */
+  pages: number;
+  /** Pages archivées au total (ce passage et les précédents) */
+  pagesDone: number;
+  /** Pages de l'index des résultats LiveFFN */
+  pagesTotal: number;
+  /** Toutes les pages sont archivées : la compétition peut être figée */
+  complete: boolean;
+}
+
+/**
+ * Archivage reprenable d'une compétition terminée : chaque page de résultats (une épreuve LiveFFN,
+ * tous ses tours) est enregistrée dès sa lecture et notée dans `archive_pages`. Le passage suivant
+ * reprend aux pages restantes. `canRead(n)` dit si `n` requêtes de plus tiennent dans le budget :
+ * l'archive s'arrête proprement dès qu'il manque. Le gel est l'affaire de `completeArchive`.
+ */
 export async function archiveCompetition(
   deps: SyncDeps,
   competitionId: string,
-): Promise<ArchiveReport> {
+  { canRead = () => true }: { canRead?: (requests: number) => boolean } = {},
+): Promise<ArchiveReport & ArchiveProgress> {
   const { db, liveffn } = deps;
   const [competition] = await db
     .select()
@@ -251,19 +298,82 @@ export async function archiveCompetition(
     .where(eq(competitions.id, competitionId));
   if (!competition) throw new Error(`Compétition ${competitionId} inconnue en base`);
 
-  // 1. Tours du programme
-  await syncProgramme(deps, competitionId);
-
-  // 2. Résultats de toutes les épreuves
-  const index = await liveffn.getResultsIndex(competitionId);
-  const pages = [];
-  for (const entry of index) pages.push(await liveffn.getResults(competitionId, entry.eventId));
-  const groups = pages.flatMap((page) =>
-    page.groups.map((group) => ({ eventId: page.eventId, group })),
+  const progress: ArchiveReport & ArchiveProgress = {
+    events: 0,
+    results: 0,
+    relayTeams: 0,
+    unmatched: 0,
+    dropped: [],
+    pages: 0,
+    pagesDone: 0,
+    pagesTotal: 0,
+    complete: false,
+  };
+  const done = new Set(
+    (
+      await db
+        .select({ ffnEventId: archivePages.ffnEventId })
+        .from(archivePages)
+        .where(
+          and(
+            eq(archivePages.competitionId, competitionId),
+            ne(archivePages.ffnEventId, EMPTY_ARCHIVE_MARK),
+          ),
+        )
+    ).map((r) => r.ffnEventId),
   );
 
-  const report = await storeResultGroups(db, competitionId, groups, "competition");
+  if (done.size === 0) {
+    if (!canRead(ARCHIVE_START_COST)) return progress;
+    // 1. Inscrits (rapprochement des résultats sans IUF) et tours du programme
+    await indexCompetition(deps, competitionId, { withClubs: false });
+    await syncProgramme(deps, competitionId);
+  } else if (!canRead(ARCHIVE_RESUME_COST)) {
+    return progress;
+  }
+
+  // 2. Pages de résultats pas encore archivées, une par une, tant que le budget le permet
+  const index = await liveffn.getResultsIndex(competitionId);
+  const ids = [...new Set(index.map((entry) => entry.eventId))];
+  progress.pagesTotal = ids.length;
+  const dropped = new Set<string>();
+  for (const ffnEventId of ids) {
+    if (done.has(ffnEventId)) continue;
+    if (!canRead(1)) break;
+    let results = 0;
+    try {
+      const page = await liveffn.getResults(competitionId, ffnEventId);
+      const stored = await storeResultGroups(
+        db,
+        competitionId,
+        page.groups.map((group) => ({ eventId: page.eventId, group })),
+      );
+      results = page.groups.reduce((n, g) => n + g.results.length, 0);
+      progress.events += stored.events;
+      progress.results += stored.results;
+      progress.relayTeams += stored.relayTeams;
+      progress.unmatched += stored.unmatched;
+      for (const label of stored.dropped) dropped.add(label);
+    } catch (error) {
+      // Page listée mais introuvable (déjà journalisée par le client) : rien à archiver ici
+      if (!(isFfnError(error) && error.code === "NOT_FOUND")) throw error;
+    }
+    await db
+      .insert(archivePages)
+      .values({ competitionId, ffnEventId, results })
+      .onConflictDoUpdate({
+        target: [archivePages.competitionId, archivePages.ffnEventId],
+        set: { results, archivedAt: sql`now()` },
+      });
+    done.add(ffnEventId);
+    progress.pages++;
+  }
+  progress.dropped = [...dropped];
+  progress.pagesDone = ids.filter((id) => done.has(id)).length;
+  progress.complete = progress.pagesDone === ids.length;
+
   // Données publiées mais perdues en route : signalées à l'administration
+  const report = progress;
   const resource = liveffnResultsResource(competitionId);
   if (report.unmatched > 0) {
     deps.issues?.({
@@ -288,6 +398,54 @@ export async function archiveCompetition(
   return report;
 }
 
+/** Au-delà de ce délai après la fin, une archive toujours vide est figée telle quelle */
+export const EMPTY_ARCHIVE_GIVE_UP_DAYS = 30;
+
+/**
+ * Archive complète : gèle la compétition, sauf si aucun résultat n'est en base. Une page d'index
+ * vide ou que le parseur ne lit plus ne doit pas figer à jamais une compétition sans résultats :
+ * elle est notée (journal FFN, marque « vide ») et retentée un jour plus tard, puis figée vide
+ * seulement 30 jours après sa fin. Renvoie true si la compétition est figée.
+ */
+export async function completeArchive(
+  deps: SyncDeps,
+  competitionId: string,
+  { today = todayInParis() }: { today?: string } = {},
+): Promise<boolean> {
+  const { db } = deps;
+  const [[stored], [competition]] = await Promise.all([
+    db
+      .select({ n: sql<number>`count(*)::int` })
+      .from(results)
+      .innerJoin(events, eq(events.id, results.eventId))
+      .where(eq(events.competitionId, competitionId)),
+    db
+      .select({ endDate: competitions.endDate, startDate: competitions.startDate })
+      .from(competitions)
+      .where(eq(competitions.id, competitionId)),
+  ]);
+  const end = competition?.endDate ?? competition?.startDate ?? today;
+  const givenUp = end < addDays(today, -EMPTY_ARCHIVE_GIVE_UP_DAYS);
+  if ((stored?.n ?? 0) === 0 && !givenUp) {
+    deps.issues?.({
+      source: "liveffn",
+      kind: "EMPTY_ARCHIVE",
+      resource: liveffnResultsResource(competitionId),
+      operation: "archive",
+      message: `Archive terminée sans aucun résultat : compétition non figée, retentée dans 24 h`,
+      details: { competitionId },
+    });
+    // Pages relues à la prochaine tentative ; la marque retarde celle-ci d'un jour
+    await db.delete(archivePages).where(eq(archivePages.competitionId, competitionId));
+    await db
+      .insert(archivePages)
+      .values({ competitionId, ffnEventId: EMPTY_ARCHIVE_MARK, results: 0 });
+    return false;
+  }
+  await freezeCompetition(db, competitionId);
+  return true;
+}
+
 /** Ressource d'un échec d'archivage : la page d'index des résultats de la compétition */
 const liveffnResultsResource = (competitionId: string) => liveffnUrls.resultsIndex(competitionId);
 
@@ -296,19 +454,17 @@ type ResultsPage = Awaited<ReturnType<LiveFfnClient["getResults"]>>;
 export type ResultGroupInput = { eventId: string; group: ResultsPage["groups"][number] };
 
 /**
- * Enregistre les classements lus sur LiveFFN, en remplaçant ceux déjà en base.
- * - "competition" (archivage) : remplace les résultats de tous les tours de la compétition ;
- * - "groups" (lecture en direct) : remplace seulement les tours présents dans `groups`.
- * Avant l'archivage, ces résultats sont provisoires : l'archive les réécrit tous à la fin.
+ * Enregistre les classements lus sur LiveFFN : remplace ceux des tours présents dans `groups`,
+ * jamais les autres. Un tour sans résultat n'efface rien (pas encore publié, ou page mal lue) :
+ * une lecture ratée ne peut pas vider une compétition. En direct ces résultats sont provisoires ;
+ * l'archive relit chaque page après la compétition.
  */
 export async function storeResultGroups(
   db: Database,
   competitionId: string,
   groups: ResultGroupInput[],
-  scope: "competition" | "groups",
 ): Promise<ArchiveReport> {
-  // En direct, un tour sans résultat publié n'efface rien
-  if (scope === "groups") groups = groups.filter(({ group }) => group.results.length > 0);
+  groups = groups.filter(({ group }) => group.results.length > 0);
   // 3. Tours absents du programme (hors-concours…) créés à partir des résultats
   const existing = await db.select().from(events).where(eq(events.competitionId, competitionId));
   const eventIdByKey = new Map(
@@ -387,7 +543,7 @@ export async function storeResultGroups(
     const id = eventIdByKey.get(roundKey(group.race, group.round, group.category, group.label));
     return id ? [id] : [];
   });
-  const eventIds = [...new Set(scope === "competition" ? eventIdByKey.values() : touched)];
+  const eventIds = [...new Set(touched)];
   const existingIds = new Map<string, string>();
   if (eventIds.length > 0) {
     await db.delete(relayTeams).where(inArray(relayTeams.eventId, eventIds));
@@ -519,6 +675,8 @@ export async function freezeCompetition(db: Database, competitionId: string) {
     .update(competitions)
     .set({ status: "frozen", frozenAt: new Date(), updatedAt: sql`now()` })
     .where(eq(competitions.id, competitionId));
+  // Progression de l'archive : inutile une fois figée
+  await db.delete(archivePages).where(eq(archivePages.competitionId, competitionId));
 }
 
 function raceOf(e: typeof events.$inferSelect): RaceFields {
@@ -562,7 +720,11 @@ export interface SyncOptions {
   maxRequests?: number;
   /** Plafond de compétitions indexées par passage */
   maxIndex?: number;
-  /** Compétitions archivées par passage (une archive coûte 4 requêtes + 1 par épreuve) */
+  /**
+   * Compétitions archivées (entamées ou reprises) au plus par passage. L'archive est reprenable :
+   * elle avance tant que le budget le permet (3 requêtes pour l'entamer, 1 pour la reprendre,
+   * puis 1 par épreuve) et reprend au passage suivant.
+   */
   maxArchive?: number;
   /**
    * Délai avant réindexation d'une compétition active, selon son urgence :
@@ -576,8 +738,13 @@ export interface SyncOptions {
 export interface SyncReport {
   list: CompetitionListReport;
   indexed: Array<{ id: string; swimmers: number }>;
-  /** `dropped` : nombre de tours non enregistrés (le détail est dans le journal FFN) */
-  archived: Array<{ id: string; dropped: number } & Omit<ArchiveReport, "dropped">>;
+  /**
+   * Compétitions archivées et figées pendant ce passage (comptes de ce passage seulement).
+   * `dropped` : nombre de tours non enregistrés (le détail est dans le journal FFN)
+   */
+  archived: Array<ArchiveEntry>;
+  /** Archives avancées mais pas terminées (reprises au passage suivant) */
+  archiving?: Array<ArchiveEntry>;
   histories: number;
   errors: Array<{ id: string; step: string; message: string }>;
   /** La source a refusé l'accès : le passage s'est arrêté pour ne pas aggraver le blocage */
@@ -590,7 +757,12 @@ export interface SyncReport {
   deferred: number;
   /** Compétitions fermées sur LiveFFN : ignorées, ce n'est pas une erreur */
   closed: string[];
+  /** Archives terminées sans aucun résultat : non figées, retentées un jour plus tard */
+  emptyArchives?: string[];
 }
+
+export type ArchiveEntry = { id: string; dropped: number } & Omit<ArchiveReport, "dropped"> &
+  Omit<ArchiveProgress, "complete">;
 
 const isBlocked = (error: unknown) => isFfnError(error) && error.code === "BLOCKED";
 
@@ -605,8 +777,11 @@ export const DEFAULT_REINDEX_AFTER_MS = {
 
 export const DEFAULT_MAX_REQUESTS = 120;
 
-/** Budget minimal restant pour entamer une archive (une compétition compte souvent 30 à 80 épreuves) */
-const ARCHIVE_MIN_BUDGET = 40;
+/**
+ * Budget gardé pour indexer les compétitions à venir après l'archivage (au plus ce qu'elles
+ * coûtent) : l'archive prend le reste.
+ */
+const INDEX_RESERVE_AFTER_ARCHIVE = 30;
 
 /** Urgence d'une compétition active : 0 en cours, 1 dans la semaine, 2 plus tard */
 export type Urgency = 0 | 1 | 2;
@@ -637,7 +812,7 @@ export async function runSync(deps: SyncDeps, options: SyncOptions = {}): Promis
   const {
     maxRequests = DEFAULT_MAX_REQUESTS,
     maxIndex = 60,
-    maxArchive = 1,
+    maxArchive = 20,
     reindexAfterMs = DEFAULT_REINDEX_AFTER_MS,
     maxHistory = 10,
   } = options;
@@ -735,18 +910,44 @@ export async function runSync(deps: SyncDeps, options: SyncOptions = {}): Promis
   // 1. Compétitions en cours : ce que les visiteurs consultent en ce moment
   if (!(await indexAll(candidates.filter((c) => c.urgency === 0)))) return done();
 
-  // 2. Archivage : les compétitions terminées ne bougeront plus, mais une archive coûte cher
+  // 2. Archivage, tant que le budget le permet : une compétition terminée ne bouge plus, et
+  // l'archive reprend au passage suivant là où celui-ci s'arrête
+  const upcoming = candidates.filter((c) => c.urgency > 0);
+  const reserve = Math.min(
+    INDEX_RESERVE_AFTER_ARCHIVE,
+    upcoming.reduce((n, c) => n + indexPlan(c).cost, 0),
+  );
+  const canRead = (requests: number) => remaining() - requests >= reserve;
   for (const id of report.list.toArchive.slice(0, maxArchive)) {
-    if (remaining() < ARCHIVE_MIN_BUDGET) break;
+    if (!canRead(ARCHIVE_RESUME_COST)) break;
     try {
-      await indexCompetition(deps, id, { withClubs: false });
-      const archived = await archiveCompetition(deps, id);
-      await freezeCompetition(deps.db, id);
-      const { dropped, ...counts } = archived;
-      report.archived.push({ id, ...counts, dropped: dropped.length });
-      log(
-        `archivée ${id} : ${archived.results} résultats, ${archived.unmatched} sans correspondance`,
-      );
+      const archived = await archiveCompetition(deps, id, { canRead });
+      const { dropped, complete, ...counts } = archived;
+      const entry: ArchiveEntry = { id, ...counts, dropped: dropped.length };
+      if (!complete) {
+        if (archived.pages > 0) {
+          report.archiving = [...(report.archiving ?? []), entry];
+          log(
+            `archive ${id} en cours : ${archived.pagesDone}/${archived.pagesTotal} épreuves, ${archived.results} résultats ce passage`,
+          );
+        }
+        // Budget épuisé : la suite au prochain passage
+        break;
+      }
+      if (await completeArchive(deps, id, { today: todayInParis() })) {
+        report.archived.push(entry);
+        log(
+          `archivée ${id} : ${archived.pagesTotal} épreuves, ${archived.results} résultats ce passage, ${archived.unmatched} sans correspondance`,
+        );
+      } else {
+        report.emptyArchives = [...(report.emptyArchives ?? []), id];
+        log(`archive ${id} sans aucun résultat : non figée, retentée dans 24 h`);
+        // Retentée après les autres
+        await deps.db
+          .update(competitions)
+          .set({ lastSyncedAt: new Date() })
+          .where(eq(competitions.id, id));
+      }
     } catch (error) {
       if (isFfnError(error) && error.code === "COMPETITION_CLOSED") report.closed.push(id);
       else if (failed(id, "archive", error)) return done();
@@ -761,7 +962,7 @@ export async function runSync(deps: SyncDeps, options: SyncOptions = {}): Promis
   // 3. Compétitions à venir, avec le budget restant
   if (!(await indexAll(candidates.filter((c) => c.urgency > 0)))) return done();
   log(
-    `indexées : ${report.indexed.length}, reportées : ${report.deferred}, fermées : ${report.closed.length}, erreurs : ${report.errors.length}, archives en attente : ${report.list.toArchive.length - report.archived.length}`,
+    `indexées : ${report.indexed.length}, reportées : ${report.deferred}, fermées : ${report.closed.length}, erreurs : ${report.errors.length}, archives en attente : ${report.list.toArchive.length - report.archived.length}, en cours : ${report.archiving?.length ?? 0}`,
   );
 
   // Historique Extranat des nageurs suivis, au plus une fois par semaine chacun

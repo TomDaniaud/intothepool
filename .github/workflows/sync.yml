@@ -16,8 +16,8 @@ on:
         description: "Compétitions indexées au maximum"
         default: "60"
       max_archive:
-        description: "Compétitions archivées au maximum"
-        default: "1"
+        description: "Compétitions archivées (entamées ou reprises) au maximum, dans la limite du budget"
+        default: "20"
       force:
         description: "Passer outre la garde des 45 minutes et la pause après blocage"
         type: boolean
@@ -46,7 +46,7 @@ jobs:
           pnpm --filter @intothepool/core sync
           --max-requests ${{ inputs.max_requests || '120' }}
           --max-index ${{ inputs.max_index || '60' }}
-          --max-archive ${{ inputs.max_archive || '1' }}
+          --max-archive ${{ inputs.max_archive || '20' }}
           --trigger ${{ github.event_name }}
           ${{ inputs.force && '--force' || '' }}
         env:
