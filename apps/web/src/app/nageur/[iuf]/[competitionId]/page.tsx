@@ -296,6 +296,18 @@ function engagementOf(r: SwimmerResult, entries: ArchivedEntry[]): ArchivedEntry
   return same[0] ?? null;
 }
 
+/**
+ * Heure de la série du nageur (lue sur sa fiche d'engagements) plutôt que celle du début de
+ * l'épreuve : retenue seulement si elle tombe dans les heures qui suivent ce début, sinon
+ * l'engagement trouvé est celui d'un autre tour.
+ */
+function heatStart(r: SwimmerResult, entries: ArchivedEntry[]): Date | null {
+  const at = engagementOf(r, entries)?.at ?? null;
+  const start = r.startsAt?.getTime() ?? null;
+  if (at === null || start === null) return r.startsAt;
+  return at >= start && at - start < 4 * 3600 * 1000 ? new Date(at) : r.startsAt;
+}
+
 const entryFor = (r: SwimmerResult, entries: ArchivedEntry[]) =>
   engagementOf(
     r,
@@ -316,7 +328,7 @@ function archivedItems(
     const event = byId.get(r.eventId);
     return {
       key: `${r.eventLabel}|${r.relayLeg ?? 0}`,
-      startsAt: r.startsAt,
+      startsAt: heatStart(r, entries),
       title: [raceName(r.distance, r.stroke, r.isRelay, true), r.round].filter(Boolean).join(" · "),
       detail:
         [
@@ -459,7 +471,8 @@ async function loadLive(
   let nextFound = false;
 
   const items = cards.map(({ entry: e, event }): LiveItem => {
-    const startsAt = event?.startsAt ?? parisDateTime(e.date, e.time);
+    // Heure de la série du nageur (fiche d'engagements LiveFFN), sinon celle de l'épreuve
+    const startsAt = parisDateTime(e.date, e.time) ?? event?.startsAt ?? null;
     const started = startsAt !== null && startsAt.getTime() <= now;
     let state: LiveItem["state"] = started ? "done" : "later";
     if (!started && !nextFound) {
