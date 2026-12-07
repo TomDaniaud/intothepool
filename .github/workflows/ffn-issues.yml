@@ -1,0 +1,35 @@
+name: Journal FFN
+
+# À lancer à la main (Actions → Journal FFN → Run workflow, ou `gh workflow run ffn-issues.yml`) :
+# affiche dans les logs les lectures LiveFFN / Extranat ratées de la base de production.
+# Le contenu (URL et libellés LiveFFN, messages d'erreur) est public : aucune donnée de compte.
+# Requiert le secret DATABASE_URL (production), comme la synchro.
+on:
+  workflow_dispatch:
+    inputs:
+      hours:
+        description: "Fenêtre en heures"
+        required: true
+        default: "24"
+      all:
+        description: "Inclure les types courants (introuvable, compétition fermée)"
+        type: boolean
+        default: false
+
+jobs:
+  issues:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Journal
+        run: pnpm --filter @intothepool/core issues --hours "$HOURS" ${{ inputs.all && '--all' || '' }}
+        env:
+          HOURS: ${{ inputs.hours }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
