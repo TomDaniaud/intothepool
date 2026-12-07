@@ -207,7 +207,10 @@
     font-family: var(--font-body);
     font-variant-numeric: tabular-nums;
     color: var(--color-ink);
-    background: var(--color-surface);
+    /* Encre : Safari iOS 26 ignore theme-color et teinte le voile de la barre d'état
+       avec ce fond ; en blanc il faisait un fondu gris sur l'en-tête. body et la colonne
+       gardent leurs propres fonds, celui-ci ne se voit qu'en tirant la page aux bords. */
+    background: var(--color-ink);
   }
   /* Focus clavier visible partout, contour plein de 3 px */
   :focus-visible {
