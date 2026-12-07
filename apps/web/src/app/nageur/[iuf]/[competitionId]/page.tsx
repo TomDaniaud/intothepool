@@ -458,7 +458,11 @@ async function loadLive(
     .map((entry) => ({
       entry,
       event: matchEntryToEvent(
-        { race: entry.race, at: parisDateTime(entry.date, entry.time) },
+        {
+          race: entry.race,
+          at: parisDateTime(entry.date, entry.time),
+          age: swimmer.birthYear ? year - swimmer.birthYear : null,
+        },
         events,
       ),
     }))

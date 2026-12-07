@@ -51,12 +51,25 @@ export async function GET(request: Request, { params }: { params: Promise<{ even
     const group = page.groups.find(
       (g) => g.race && roundKey(g.race, g.round, g.category, g.label) === key,
     );
-    if (!group || group.results.length === 0) return notYet();
+    // Même tour dans toutes les catégories d'âge (Maîtres : le programme dit « 100 NL Séries »,
+    // les résultats « 100 NL Séries C1 », « … C2 »…) : le nageur peut être dans une autre
+    const roundOnly = roundKey(event.race, event.round, null, event.label);
+    const categories = page.groups.filter(
+      (g) =>
+        g.race && g.results.length > 0 && roundKey(g.race, g.round, null, g.label) === roundOnly,
+    );
+    const toRound = (g: (typeof page.groups)[number]): LiveRoundResults => ({
+      label: g.label,
+      rankedCount: g.results.filter((r) => r.rank !== null).length,
+      results: g.results.map(slimResult),
+    });
+    if (!group?.results.length && categories.length === 0) return notYet();
 
     const body: LiveRoundResults = {
-      label: group.label,
-      rankedCount: group.results.filter((r) => r.rank !== null).length,
-      results: group.results.map(slimResult),
+      ...(group ? toRound(group) : { label: event.label, rankedCount: 0, results: [] }),
+      ...(categories.length > 1 || (categories.length === 1 && categories[0] !== group)
+        ? { categories: categories.map(toRound) }
+        : {}),
     };
     return Response.json(body, {
       headers: { "Cache-Control": "public, s-maxage=120, stale-while-revalidate=600" },
