@@ -13,6 +13,7 @@ import {
 import { TimelineRow } from "@/components/timeline-row";
 import { levelStyle } from "@/components/ui";
 import { accord, categoryLabel } from "@/lib/format";
+import { allRoundResults } from "@/lib/live-results";
 
 const STAGE_LABEL: Record<string, string> = {
   final: "Finale",
@@ -104,7 +105,7 @@ export function PotentialRow({
   // Résultats publiés sans qualification pour ce tour : grisé
   // (un nageur qualifié pour une autre étape, ex. la demi-finale, reste en attente)
   const otherStage = Boolean(mine?.result.qualification);
-  const out = source.swum && results !== null && results.results.length > 0 && !otherStage;
+  const out = source.swum && allRoundResults(results).length > 0 && !otherStage;
   return (
     <TimelineRow
       time={time}

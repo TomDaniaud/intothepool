@@ -13,7 +13,7 @@ import { Sheet } from "@/components/sheet";
 import { ResultTime } from "@/components/timeline-row";
 import { SkeletonLine } from "@/components/ui";
 import { categoryLabel, formatTime, raceLabel, statusLabel } from "@/lib/format";
-import type { LiveResult, LiveRoundResults } from "@/lib/live-results";
+import { type LiveResult, type LiveRoundResults, roundContaining } from "@/lib/live-results";
 
 /** Un tour d'épreuve, sérialisable (dates en ISO) */
 export interface RoundData {
@@ -101,15 +101,19 @@ export function findMine(round: LiveRoundResults | null, swimmer: SwimmerRef) {
       (x) => ({ ...x, structureName: null }),
       new Set(),
     ) !== null;
-  for (const result of round.results) {
-    if (result.relayLegs.length > 0) {
-      const leg = result.relayLegs.find((l) => isMe(l.swimmer));
-      if (leg) return { result, leg: leg.order as number | null, legTimeCs: leg.legTimeCs };
-    } else if (isMe(result.swimmer)) {
-      return { result, leg: null as number | null, legTimeCs: null as number | null };
-    }
-  }
-  return null;
+  const mine = (r: LiveResult) =>
+    r.relayLegs.length > 0 ? r.relayLegs.some((l) => isMe(l.swimmer)) : isMe(r.swimmer);
+  // Classement de sa catégorie d'âge quand LiveFFN en sépare plusieurs (Maîtres)
+  const group = roundContaining(round, mine);
+  const result = group?.results.find(mine);
+  if (!group || !result) return null;
+  const leg = result.relayLegs.find((l) => isMe(l.swimmer));
+  return {
+    result,
+    leg: leg ? (leg.order as number | null) : null,
+    legTimeCs: leg ? leg.legTimeCs : null,
+    rankedCount: group.rankedCount,
+  };
 }
 
 /** Un tour reste « en direct » 4 h après son départ : ses résultats sont relus chaque minute */
@@ -152,7 +156,7 @@ export function RaceCard({ root, swimmer, level, reference }: CardProps) {
     ? r.horsConcours
       ? "hors concours"
       : r.rank
-        ? `${ordinal(r.rank, root.gender)} / ${results?.rankedCount ?? "?"}`
+        ? `${ordinal(r.rank, root.gender)} / ${mine.rankedCount}`
         : null
     : null;
   const time = r && r.status === "OK" ? r.timeCs : null;
