@@ -59,7 +59,7 @@ import { parisDateTime } from "./dates";
 import { roundKey } from "./rounds";
 import { storeResultGroups } from "./sync";
 
-/** Fenêtre de « nage bientôt » : un peu plus qu'un intervalle entre deux passages */
+/** Fenêtre de « nage bientôt » : un peu plus qu'un intervalle entre deux passages horaires */
 export const SOON_WINDOW_MS = 75 * 60 * 1000;
 /** Un résultat n'est plus annoncé au-delà de 3 h après le départ */
 const RESULT_WINDOW_MS = 3 * 60 * 60 * 1000;
@@ -183,8 +183,14 @@ export async function notifyFollowers(
     now = new Date(),
     dryRun = false,
     everyType = false,
+    liveOnly = false,
   }: {
     maxRequests?: number;
+    /**
+     * Passage du direct (toutes les 5 min) : seulement les compétitions en cours (séries, nage
+     * bientôt, résultats, finales, bilan) ; sans nageur suivi en compétition, aucune requête.
+     */
+    liveOnly?: boolean;
     now?: Date;
     /** Aperçu sans envoi : tous les comptes qui suivent, abonnés ou non, rien n'est marqué */
     dryRun?: boolean;
@@ -245,13 +251,15 @@ export async function notifyFollowers(
         or(
           and(
             eq(competitions.status, "active"),
-            lte(competitions.startDate, addDays(today, UPCOMING_DAYS)),
+            lte(competitions.startDate, liveOnly ? today : addDays(today, UPCOMING_DAYS)),
             gte(sql`coalesce(${competitions.endDate}, ${competitions.startDate})`, today),
           ),
-          and(
-            eq(competitions.status, "frozen"),
-            gte(competitions.frozenAt, new Date(now.getTime() - OFFICIAL_WINDOW_MS)),
-          ),
+          liveOnly
+            ? sql`false`
+            : and(
+                eq(competitions.status, "frozen"),
+                gte(competitions.frozenAt, new Date(now.getTime() - OFFICIAL_WINDOW_MS)),
+              ),
         ),
       ),
     );
@@ -278,7 +286,10 @@ export async function notifyFollowers(
     pair.users.push({ id: r.userId, since: r.followedAt });
     pairs.set(key, pair);
   }
-  if (pairs.size === 0) return report;
+  if (pairs.size === 0) {
+    deps.log?.("notifications : aucun nageur suivi concerné, aucune requête");
+    return report;
+  }
 
   const allUsers = [...new Set(rows.map((r) => r.userId))];
   const settings = await getNotificationSettings(db, allUsers);
@@ -339,7 +350,10 @@ export async function notifyFollowers(
   const ongoing = (p: Pair) => p.startDate <= today && (p.endDate ?? p.startDate) >= today;
   const order = (p: Pair) =>
     p.status === "frozen" ? 0 : ongoing(p) ? 1 : p.startDate === tomorrow ? 2 : 3;
-  const sorted = [...pairs.values()].sort((a, b) => order(a) - order(b));
+  // Direct : budget serré, ordre tiré au sort pour que tous les nageurs passent à leur tour
+  const sorted = liveOnly
+    ? [...pairs.values()].sort(() => Math.random() - 0.5)
+    : [...pairs.values()].sort((a, b) => order(a) - order(b));
 
   for (const pair of sorted) {
     const swimmerUrl = `/nageur/${pair.iuf}/${pair.competitionId}`;
@@ -389,10 +403,13 @@ export async function notifyFollowers(
       continue;
     }
 
+    // Direct : l'engagement, le programme et la veille restent au passage horaire
+    if (liveOnly && !ongoing(pair)) continue;
+
     // Engagé : la ligne d'index vient d'apparaître, après le début du suivi
     const recent = now.getTime() - pair.engagedAt.getTime() <= ENGAGED_WINDOW_MS;
     const engagedUsers = pair.users
-      .filter((u) => recent && pair.engagedAt >= u.since && pair.startDate >= today)
+      .filter((u) => !liveOnly && recent && pair.engagedAt >= u.since && pair.startDate >= today)
       .map((u) => u.id);
     if (engagedUsers.length > 0) {
       const dates = dateRange(pair.startDate, pair.endDate);
@@ -621,27 +638,31 @@ export async function notifyFollowers(
 
       // Résultat, puis qualification
       if (wait > 0 || -wait > RESULT_WINDOW_MS || !event || entry.relayLeg) continue;
-      let page = pageByEvent.get(event.id);
-      if (page === undefined) {
-        if (!budgetLeft()) continue;
-        report.requests++;
-        page = await loadResults(db, liveffn, event).catch((error) => {
-          if (isFfnError(error) && error.code === "BLOCKED") throw error;
-          return null;
-        });
-        pageByEvent.set(event.id, page);
-        // Les résultats lus sont gardés en base (provisoires jusqu'à l'archivage)
-        if (page) {
-          await storeResultGroups(
-            db,
-            pair.competitionId,
-            page.groups.map((group) => ({ eventId: page?.eventId ?? "", group })),
-          ).catch(() => undefined);
-          races = null;
+      // Résultat déjà en base (lu par un visiteur ou un passage précédent) : aucune requête
+      let mine: StoredResult | null = await storedResult(db, event.id, pair.iuf);
+      if (!mine) {
+        let page = pageByEvent.get(event.id);
+        if (page === undefined) {
+          if (!budgetLeft()) continue;
+          report.requests++;
+          page = await loadResults(db, liveffn, event).catch((error) => {
+            if (isFfnError(error) && error.code === "BLOCKED") throw error;
+            return null;
+          });
+          pageByEvent.set(event.id, page);
+          // Les résultats lus sont gardés en base (provisoires jusqu'à l'archivage)
+          if (page) {
+            await storeResultGroups(
+              db,
+              pair.competitionId,
+              page.groups.map((group) => ({ eventId: page?.eventId ?? "", group })),
+            ).catch(() => undefined);
+            races = null;
+          }
         }
+        const group = page ? findGroup(page, event) : null;
+        mine = group?.results.find((r) => r.swimmer.iuf === pair.iuf) ?? null;
       }
-      const group = page ? findGroup(page, event) : null;
-      const mine = group?.results.find((r) => r.swimmer.iuf === pair.iuf);
       if (!mine) continue;
       const result = await describeResult(
         db,
@@ -771,6 +792,32 @@ async function loadResults(
   }
 }
 
+/** Ce qu'un message de résultat lit d'un classement */
+type StoredResult = Pick<
+  Result,
+  "status" | "statusDetail" | "timeCs" | "rank" | "points" | "qualification"
+>;
+
+/** Résultat du nageur déjà en base pour ce tour, s'il y en a un */
+async function storedResult(
+  db: Database,
+  eventId: string,
+  iuf: string,
+): Promise<StoredResult | null> {
+  const [row] = await db
+    .select({
+      status: results.status,
+      statusDetail: results.statusDetail,
+      timeCs: results.timeCs,
+      rank: results.rank,
+      points: results.points,
+      qualification: results.qualification,
+    })
+    .from(results)
+    .where(and(eq(results.eventId, eventId), eq(results.swimmerIuf, iuf)));
+  return row ?? null;
+}
+
 /** Le groupe de la page qui correspond au tour (même épreuve, tour et catégorie) */
 function findGroup(page: ResultsPage, event: EventSummary) {
   const legs = event.isRelay ? event.label.match(/^(\d+)\s*x/i)?.[1] : undefined;
@@ -805,7 +852,7 @@ async function describeResult(
   pair: Pair,
   l: Line,
   label: string,
-  mine: Result,
+  mine: StoredResult,
   compEvents: EventSummary[],
   races: RaceRecord[],
 ): Promise<{ self: Text; followed: Text; url: string }> {

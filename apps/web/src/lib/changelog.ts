@@ -18,6 +18,14 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: "2026-12-12",
+    title: "Des notifications bien plus rapides pendant les compétitions",
+    changes: [
+      "Pendant une compétition, les nageurs que vous suivez sont vérifiés toutes les 5 minutes au lieu d'une fois par heure.",
+      "Résultat, qualification en finale, séries publiées : vous êtes prévenu quelques minutes après LiveFFN.",
+    ],
+  },
+  {
     date: "2026-12-06",
     title: "Vous savez quand le programme a été mis à jour",
     changes: [

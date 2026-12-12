@@ -5,8 +5,10 @@
  *   pnpm --filter @intothepool/core sync --list          liste des compétitions seulement
  *   pnpm --filter @intothepool/core sync --index 95053   indexe une compétition
  *   pnpm --filter @intothepool/core sync --archive 95039 archive (reprenable) puis fige une compétition
+ *   pnpm --filter @intothepool/core sync --live          direct : notifications des compétitions en cours
+ *                                    (avec --notify-preview N : aperçu du direct, rien n'est envoyé)
  *
- * Options : --max-requests N (budget LiveFFN, défaut 120), --max-index N, --max-archive N,
+ * Options : --max-requests N (budget LiveFFN, défaut 120 ; 10 en direct), --max-index N, --max-archive N,
  * --force (ignore la garde des 45 min et la pause après blocage), --trigger nom.
  * Variables : DATABASE_URL, FFN_USER_AGENT.
  */
@@ -45,6 +47,8 @@ const { values } = parseArgs({
     list: { type: "boolean" },
     index: { type: "string" },
     archive: { type: "string" },
+    /** Passage du direct, toutes les 5 min : séries, nage bientôt, résultats des nageurs suivis */
+    live: { type: "boolean" },
     "max-requests": { type: "string" },
     "max-index": { type: "string" },
     "max-archive": { type: "string" },
@@ -59,6 +63,10 @@ const { values } = parseArgs({
 });
 
 const log = (message: string) => console.log(`[sync] ${message}`);
+/** Direct : budget par passage (toutes les 5 min, loin du seuil de blocage vers 150) */
+const LIVE_MAX_REQUESTS = 10;
+/** Un passage horaire démarré depuis moins longtemps et pas terminé : le direct s'efface */
+const LIVE_OVERLAP_MS = 20 * 60 * 1000;
 const db = createDb();
 // Requêtes réellement envoyées, par source : budget du passage et seuil de blocage de LiveFFN
 const counts: RequestCounts = { liveffn: 0, extranat: 0 };
@@ -84,15 +92,45 @@ const deps = {
 };
 const started = Date.now();
 
+// Notifications push (clés VAPID configurées) : nageurs suivis, alerte aux administrateurs
+const vapid =
+  process.env.VAPID_PRIVATE_KEY && process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY
+    ? {
+        publicKey: process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY,
+        privateKey: process.env.VAPID_PRIVATE_KEY,
+      }
+    : null;
+let send: PushSender | null = null;
+if (vapid) {
+  webpush.setVapidDetails(
+    process.env.VAPID_SUBJECT ?? "https://intothepool.vercel.app",
+    vapid.publicKey,
+    vapid.privateKey,
+  );
+  send = async (subscription, message) => {
+    try {
+      await webpush.sendNotification(subscription, JSON.stringify(message), { TTL: 3600 });
+      return "ok";
+    } catch (error) {
+      const status = (error as { statusCode?: number }).statusCode;
+      if (status === 404 || status === 410) return "gone";
+      throw error;
+    }
+  };
+}
+
 if (values["notify-preview"]) {
   const report = await notifyFollowers(deps, async () => "ok", {
     dryRun: true,
     everyType: true,
+    liveOnly: values.live === true,
     maxRequests: Number(values["notify-preview"]) || 10,
     ...(values.at ? { now: new Date(values.at) } : {}),
   });
   for (const m of report.preview ?? []) console.log(`\n— ${m.title}\n${m.body}\n→ ${m.url}`);
   log(`${report.preview?.length ?? 0} messages, ${report.requests} requêtes LiveFFN`);
+} else if (values.live) {
+  await live();
 } else if (values.list) {
   console.log(await syncCompetitionList(deps));
 } else if (values.index) {
@@ -131,32 +169,6 @@ if (values["notify-preview"]) {
     ...(values["max-archive"] ? { maxArchive: Number(values["max-archive"]) } : {}),
     ...(values["max-history"] ? { maxHistory: Number(values["max-history"]) } : {}),
   });
-  // Notifications push (clés VAPID configurées) : nageurs suivis, puis alerte aux administrateurs
-  const vapid =
-    process.env.VAPID_PRIVATE_KEY && process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY
-      ? {
-          publicKey: process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY,
-          privateKey: process.env.VAPID_PRIVATE_KEY,
-        }
-      : null;
-  let send: PushSender | null = null;
-  if (vapid) {
-    webpush.setVapidDetails(
-      process.env.VAPID_SUBJECT ?? "https://intothepool.vercel.app",
-      vapid.publicKey,
-      vapid.privateKey,
-    );
-    send = async (subscription, message) => {
-      try {
-        await webpush.sendNotification(subscription, JSON.stringify(message), { TTL: 3600 });
-        return "ok";
-      } catch (error) {
-        const status = (error as { statusCode?: number }).statusCode;
-        if (status === 404 || status === 410) return "gone";
-        throw error;
-      }
-    };
-  }
   if (send && !report.blocked) {
     try {
       await notifyFollowers(deps, send);
@@ -197,3 +209,35 @@ if (values["notify-preview"]) {
 }
 await issues.flush();
 log(`terminé en ${((Date.now() - started) / 1000).toFixed(1)} s`);
+
+/**
+ * Passage du direct : notifications des nageurs suivis dans les compétitions en cours, sans
+ * attendre le passage horaire. Sans nageur suivi en compétition, aucune requête à LiveFFN.
+ */
+async function live() {
+  if (!send) {
+    log("direct ignoré : clés VAPID absentes");
+    return;
+  }
+  // Le passage horaire est en cours : il envoie lui-même les notifications
+  const running = await recentRun(db, new Date(Date.now() - LIVE_OVERLAP_MS));
+  if (running && !running.finishedAt) {
+    log(`direct ignoré : passage horaire en cours depuis ${running.startedAt.toISOString()}`);
+    return;
+  }
+  const paused = pauseUntil(await lastFinishedRuns(db));
+  if (paused) {
+    log(`direct ignoré : pause après blocage de la source jusqu'à ${paused.toISOString()}`);
+    return;
+  }
+  try {
+    await notifyFollowers(deps, send, {
+      liveOnly: true,
+      maxRequests: Number(values["max-requests"] ?? LIVE_MAX_REQUESTS),
+    });
+  } catch (error) {
+    log(`ERREUR direct : ${String(error)}`);
+    process.exitCode = 1;
+  }
+  log(`requêtes : LiveFFN ${counts.liveffn}`);
+}
