@@ -49,6 +49,19 @@ describe("parseSwimmerEntries", () => {
     expect(entries.find((e) => e.label.startsWith("10x50"))?.relayLeg).toBe(8);
     expect(entries.find((e) => e.label === "200 Dos Dames")?.relayLeg).toBeNull();
   });
+
+  it("un engagé pas encore placé (série 0 couloir 0) n'invalide pas la page", () => {
+    // Page réelle des France Juniors 25 m 2026 : relais 4 nages mixte non placé
+    const { entries } = parseSwimmerEntries(fixture("swimmer-entries-unplaced.html"), {
+      year: 2026,
+    });
+    expect(entries).toHaveLength(6);
+    const medley = entries.find((e) => e.label.startsWith("4x50 4 Nages"));
+    expect(medley).toMatchObject({ relayLeg: 4, heat: null, lane: null, entryTimeCs: 10700 });
+    expect(medley?.date).toBe("2026-12-11");
+    const freestyle = entries.find((e) => e.label === "100 Nage Libre Dames");
+    expect(freestyle).toMatchObject({ heat: 9, lane: 4, entryTimeCs: 5679 });
+  });
 });
 
 describe("parseProgramme", () => {

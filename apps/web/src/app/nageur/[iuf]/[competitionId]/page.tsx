@@ -440,12 +440,15 @@ async function loadLive(
     entries = (await getFfn().liveffn.getSwimmerEntries(competitionId, swimmer.iuf, { year }))
       .entries;
   } catch (error) {
+    const code = isFfnError(error) ? error.code : null;
     return {
       ok: false,
       message:
-        isFfnError(error) && error.code === "COMPETITION_CLOSED"
+        code === "COMPETITION_CLOSED"
           ? "Les engagements ne sont pas encore publiés sur LiveFFN."
-          : "LiveFFN est momentanément indisponible. Réessayez dans quelques minutes.",
+          : code === "SOURCE_CHANGED"
+            ? "Nous n'arrivons pas à lire les engagements de ce nageur sur LiveFFN. Le problème est signalé, consultez la fiche officielle en attendant."
+            : "LiveFFN est momentanément indisponible. Réessayez dans quelques minutes.",
     };
   }
   if (entries.length === 0) return { ok: true, items: [] };
