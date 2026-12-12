@@ -1,0 +1,44 @@
+name: Direct LiveFFN
+
+# Passage du direct : notifications des nageurs suivis dans les compétitions en cours
+# (séries, nage bientôt, résultats, finales), sans attendre le passage horaire.
+# À déclencher toutes les 5 min par le pinger externe (workflow_dispatch) ; le cron GitHub
+# ci-dessous n'est qu'un filet, irrégulier. Sans nageur suivi en compétition : aucune requête.
+# Désactivé tant que la variable de dépôt SYNC_ENABLED ne vaut pas "true", comme la synchro.
+on:
+  schedule:
+    - cron: "*/10 6-21 * * *"
+  workflow_dispatch:
+    inputs:
+      max_requests:
+        description: "Budget de requêtes LiveFFN du passage"
+        default: "10"
+
+# Un seul passage du direct à la fois ; le plus récent remplace celui en attente
+concurrency:
+  group: direct-liveffn
+  cancel-in-progress: false
+
+jobs:
+  direct:
+    if: vars.SYNC_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      # Seulement le cœur et ses dépendances : pas l'app web, le passage reste court
+      - run: pnpm install --frozen-lockfile --filter "@intothepool/core..."
+      - name: Direct
+        run: >-
+          pnpm --filter @intothepool/core sync --live
+          --max-requests ${{ inputs.max_requests || '10' }}
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          FFN_USER_AGENT: ${{ vars.FFN_USER_AGENT }}
+          NEXT_PUBLIC_VAPID_PUBLIC_KEY: ${{ vars.NEXT_PUBLIC_VAPID_PUBLIC_KEY }}
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
