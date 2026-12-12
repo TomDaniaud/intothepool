@@ -19,6 +19,15 @@ export interface ParseEntriesOptions {
   year?: number;
 }
 
+/**
+ * Série ou couloir : LiveFFN affiche « série 0 couloir 0 » tant que l'engagé
+ * n'est pas placé (relais composé plus tard, par exemple) ; c'est alors inconnu.
+ */
+function placement(text: string): number | null {
+  const n = toInt(text);
+  return n !== null && n > 0 ? n : null;
+}
+
 /** Engagements d'un nageur dans une compétition (individuels et relais) */
 export function parseSwimmerEntries(
   html: string,
@@ -52,8 +61,8 @@ export function parseSwimmerEntries(
       label,
       race: parseRaceLabel(label).race,
       relayLeg: toInt(row.find(".resStructureRelayeur").text()),
-      heat: toInt(row.find(".startlist_serie").text()),
-      lane: toInt(row.find(".startlist_couloir").text()),
+      heat: placement(row.find(".startlist_serie").text()),
+      lane: placement(row.find(".startlist_couloir").text()),
       entryTimeCs: parseTimeCs(row.find(".temps").text()),
       day: date?.day ?? null,
       month: date?.month ?? null,
