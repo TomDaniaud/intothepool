@@ -14,7 +14,7 @@ on:
         default: "120"
       max_index:
         description: "Compétitions indexées au maximum"
-        default: "60"
+        default: "200"
       max_archive:
         description: "Compétitions archivées (entamées ou reprises) au maximum, dans la limite du budget"
         default: "20"
@@ -45,7 +45,7 @@ jobs:
         run: >-
           pnpm --filter @intothepool/core sync
           --max-requests ${{ inputs.max_requests || '120' }}
-          --max-index ${{ inputs.max_index || '60' }}
+          --max-index ${{ inputs.max_index || '200' }}
           --max-archive ${{ inputs.max_archive || '20' }}
           --trigger ${{ github.event_name }}
           ${{ inputs.force && '--force' || '' }}

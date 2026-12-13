@@ -117,33 +117,55 @@ describe("pauseUntil", () => {
 });
 
 describe("indexPlan", () => {
+  const base = {
+    id: "1",
+    neverIndexed: false,
+    hasProgramme: true,
+    participantsChanged: false,
+    programmeDue: false,
+  };
+
   it("premier passage : participants, clubs et programme", () => {
-    expect(indexPlan({ id: "1", urgency: 2, neverIndexed: true, hasProgramme: false })).toEqual({
+    expect(indexPlan({ ...base, urgency: 2, neverIndexed: true, hasProgramme: false })).toEqual({
+      withParticipants: true,
       withClubs: true,
       withProgramme: true,
       cost: 3,
     });
   });
 
-  it("compétition proche déjà indexée : participants et programme", () => {
-    expect(indexPlan({ id: "1", urgency: 0, neverIndexed: false, hasProgramme: true })).toEqual({
+  it("compétition en cours sans changement : aucune requête", () => {
+    expect(indexPlan({ ...base, urgency: 0 })).toEqual({
+      withParticipants: false,
       withClubs: false,
-      withProgramme: true,
-      cost: 2,
+      withProgramme: false,
+      cost: 0,
     });
   });
 
-  it("compétition lointaine avec programme : participants seulement", () => {
-    expect(indexPlan({ id: "1", urgency: 2, neverIndexed: false, hasProgramme: true })).toEqual({
+  it("nombre de nageurs changé : participants seulement", () => {
+    expect(indexPlan({ ...base, urgency: 0, participantsChanged: true })).toEqual({
+      withParticipants: true,
       withClubs: false,
       withProgramme: false,
       cost: 1,
     });
   });
 
+  it("séries attendues sur une compétition proche : programme seulement", () => {
+    expect(indexPlan({ ...base, urgency: 1, programmeDue: true })).toEqual({
+      withParticipants: false,
+      withClubs: false,
+      withProgramme: true,
+      cost: 1,
+    });
+  });
+
+  it("compétition lointaine : le programme dû n'est pas relu s'il existe", () => {
+    expect(indexPlan({ ...base, urgency: 2, programmeDue: true }).withProgramme).toBe(false);
+  });
+
   it("programme absent : relu même pour une compétition lointaine", () => {
-    expect(
-      indexPlan({ id: "1", urgency: 2, neverIndexed: false, hasProgramme: false }).withProgramme,
-    ).toBe(true);
+    expect(indexPlan({ ...base, urgency: 2, hasProgramme: false }).withProgramme).toBe(true);
   });
 });

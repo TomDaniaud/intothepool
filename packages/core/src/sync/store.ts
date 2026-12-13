@@ -117,6 +117,7 @@ export async function upsertCompetitions(db: Database, list: CompetitionSummary[
           startDate: c.startDate,
           endDate: c.endDate,
           imageUrl: c.imageUrl,
+          listedSwimmers: c.swimmerCount,
           status: "active" as const,
         })),
       )
@@ -130,6 +131,8 @@ export async function upsertCompetitions(db: Database, list: CompetitionSummary[
           startDate: sql`excluded.start_date`,
           endDate: sql`excluded.end_date`,
           imageUrl: sql`excluded.image_url`,
+          // Liste « récemment terminé » sans compteur : on garde le dernier connu
+          listedSwimmers: sql`coalesce(excluded.listed_swimmers, ${competitions.listedSwimmers})`,
           status: sql`case when ${competitions.status} = 'frozen' then 'frozen'::competition_status else 'active'::competition_status end`,
           updatedAt: sql`now()`,
         },
