@@ -106,6 +106,14 @@ export const competitions = pgTable(
     imageUrl: text("image_url"),
     status: competitionStatusEnum("status").notNull().default("active"),
     lastSyncedAt: timestamp("last_synced_at", { withTimezone: true }),
+    /** Nombre de nageurs annoncé par la liste LiveFFN au dernier passage */
+    listedSwimmers: integer("listed_swimmers"),
+    /** Nombre annoncé par la liste quand les participants ont été relus pour la dernière fois */
+    indexedSwimmers: integer("indexed_swimmers"),
+    /** Dernière lecture des participants (relus si le nombre annoncé change, et chaque jour) */
+    participantsSyncedAt: timestamp("participants_synced_at", { withTimezone: true }),
+    /** Dernière lecture du programme */
+    programmeSyncedAt: timestamp("programme_synced_at", { withTimezone: true }),
     frozenAt: timestamp("frozen_at", { withTimezone: true }),
     ...timestamps,
   },
