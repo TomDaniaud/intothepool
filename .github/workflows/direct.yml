@@ -44,7 +44,7 @@ jobs:
           lookup-only: true
       - name: Rien à suivre
         if: steps.marker.outputs.cache-hit != 'true' && !inputs.force
-        run: echo "Aucun nageur suivi en compétition aujourd'hui : base non sollicitée."
+        run: echo "Aucun nageur suivi en compétition aujourd'hui, base non sollicitée."
       - if: steps.marker.outputs.cache-hit == 'true' || inputs.force
         uses: actions/checkout@v7
       - if: steps.marker.outputs.cache-hit == 'true' || inputs.force
