@@ -6,6 +6,7 @@
  * - les temps sont stockés en centièmes de seconde (entier) : `timeCs` ;
  * - une compétition « figée » ne change plus : elle est servie uniquement depuis la base.
  */
+import type { HeatLane, SwimmerEntries } from "@intothepool/ffn";
 import { sql } from "drizzle-orm";
 import {
   boolean,
@@ -169,6 +170,8 @@ export const events = pgTable(
       typId: string;
       numEpreuve: string;
     }>(),
+    /** Dernière lecture de la composition des séries sur LiveFFN (lignes de `heats`) */
+    heatsReadAt: timestamp("heats_read_at", { withTimezone: true }),
     ...timestamps,
   },
   (t) => [
@@ -177,7 +180,10 @@ export const events = pgTable(
   ],
 );
 
-/** Séries d'une épreuve */
+/**
+ * Séries d'une épreuve, telles que LiveFFN les compose : enregistrées à chaque lecture de la page
+ * des séries (voir live-store.ts), gardées après la compétition.
+ */
 export const heats = pgTable(
   "heats",
   {
@@ -187,9 +193,31 @@ export const heats = pgTable(
       .references(() => events.id, { onDelete: "cascade" }),
     number: smallint("number").notNull(),
     startsAt: timestamp("starts_at", { withTimezone: true }),
+    /** Heure affichée par LiveFFN, ex. "10:44" */
+    time: text("time"),
+    /** Couloirs : nageur (ou équipe de relais), club, temps d'engagement */
+    lanes: jsonb("lanes").$type<HeatLane[]>().notNull().default([]),
     ...timestamps,
   },
   (t) => [uniqueIndex("heats_event_number").on(t.eventId, t.number)],
+);
+
+/**
+ * Fiche d'engagements d'un nageur à une compétition (séries, couloirs, temps d'engagement), telle
+ * que LiveFFN la publie : enregistrée à chaque lecture, gardée après la compétition.
+ */
+export const entrySheets = pgTable(
+  "entry_sheets",
+  {
+    competitionId: text("competition_id")
+      .notNull()
+      .references(() => competitions.id, { onDelete: "cascade" }),
+    /** Pas de clé étrangère : le nageur peut manquer à l'index */
+    iuf: text("iuf").notNull(),
+    sheet: jsonb("sheet").$type<SwimmerEntries>().notNull(),
+    readAt: timestamp("read_at", { withTimezone: true }).notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.competitionId, t.iuf] }), index("entry_sheets_iuf").on(t.iuf)],
 );
 
 /** Engagements individuels (nageur × épreuve) */

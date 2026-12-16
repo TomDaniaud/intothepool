@@ -104,14 +104,6 @@ export function matchEntryToEvent<E extends EventSummary>(
   );
 }
 
-export async function getEventHeatsRef(db: Database, eventId: string) {
-  const [row] = await db
-    .select({ competitionId: events.competitionId, heatsRef: events.heatsRef, label: events.label })
-    .from(events)
-    .where(eq(events.id, eventId));
-  return row ?? null;
-}
-
 /** Ce qu'il faut pour lire les résultats d'un tour sur LiveFFN et retrouver son groupe */
 export async function getEventResultsRef(db: Database, eventId: string) {
   const [row] = await db

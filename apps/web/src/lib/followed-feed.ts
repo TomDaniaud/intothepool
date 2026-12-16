@@ -9,6 +9,7 @@ import {
   parisDateTime,
   qualificationStatus,
   qualifyingSwims,
+  readSwimmerEntries,
   recentHighlights,
   seasonStart,
   seasonTimes,
@@ -20,16 +21,23 @@ import { getQualificationGrids } from "@/lib/qualification-grids";
 import { getDb, getFfn } from "@/lib/server";
 
 /**
- * Engagements d'un nageur à une compétition à venir, lus sur LiveFFN (la base ne les a qu'à la
- * publication des séries) et gardés une heure : partagés par tous les comptes qui le suivent.
+ * Engagements d'un nageur à une compétition à venir, lus sur LiveFFN au plus une fois par heure
+ * (fiche gardée en base) : partagés par tous les comptes qui le suivent.
  */
 const upcomingEntries = (competitionId: string, iuf: string, startDate: string) =>
   unstable_cache(
     async () => {
       try {
-        const { entries } = await getFfn().liveffn.getSwimmerEntries(competitionId, iuf, {
-          year: Number(startDate.slice(0, 4)),
-        });
+        const { entries } = await readSwimmerEntries(
+          getDb(),
+          getFfn().liveffn,
+          competitionId,
+          iuf,
+          {
+            year: Number(startDate.slice(0, 4)),
+            maxAgeMs: 3600_000,
+          },
+        );
         return entries.flatMap((e) => {
           const at = parisDateTime(e.date, e.time);
           if (!at) return [];

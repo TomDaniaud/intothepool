@@ -10,6 +10,7 @@ import {
   parisDateTime,
   qualificationStatus,
   qualifyingSwims,
+  readSwimmerEntries,
   type SwimmerResult,
   seasonStart,
   seasonTimes,
@@ -265,9 +266,16 @@ const archivedEntryTimes = (competitionId: string, iuf: string, startDate: strin
   unstable_cache(
     async () => {
       try {
-        const { entries } = await getFfn().liveffn.getSwimmerEntries(competitionId, iuf, {
-          year: Number(startDate.slice(0, 4)),
-        });
+        const { entries } = await readSwimmerEntries(
+          getDb(),
+          getFfn().liveffn,
+          competitionId,
+          iuf,
+          {
+            year: Number(startDate.slice(0, 4)),
+            maxAgeMs: 7 * 24 * 3600_000,
+          },
+        );
         return entries.map((e) => ({
           distance: e.race?.distance ?? null,
           stroke: e.race?.stroke ?? null,
@@ -437,8 +445,13 @@ async function loadLive(
 ): Promise<{ ok: true; items: LiveItem[] } | { ok: false; message: string }> {
   let entries: SwimmerEntry[];
   try {
-    entries = (await getFfn().liveffn.getSwimmerEntries(competitionId, swimmer.iuf, { year }))
-      .entries;
+    // Fiche gardée en base : relue sur LiveFFN au plus toutes les 2 min, secours si LiveFFN échoue
+    entries = (
+      await readSwimmerEntries(getDb(), getFfn().liveffn, competitionId, swimmer.iuf, {
+        year,
+        maxAgeMs: 2 * 60_000,
+      })
+    ).entries;
   } catch (error) {
     const code = isFfnError(error) ? error.code : null;
     return {

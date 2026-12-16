@@ -104,7 +104,6 @@ export {
   type EntryToMatch,
   type EventSummary,
   getCompetitionEvents,
-  getEventHeatsRef,
   getEventResultsRef,
   laterRounds,
   matchEntryToEvent,
@@ -145,6 +144,13 @@ export {
   type StoredPerformance,
   type SwimmerHistory,
 } from "./history";
+export {
+  HEATS_MAX_AGE_MS,
+  type HeatsRead,
+  isFresh,
+  readHeats,
+  readSwimmerEntries,
+} from "./live-store";
 export { type Candidate, composeMessages, joinNames } from "./notifications/compose";
 export {
   type AccountProfile,
