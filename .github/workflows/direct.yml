@@ -5,6 +5,8 @@ name: Direct LiveFFN
 # À déclencher toutes les 5 min par le pinger externe (workflow_dispatch) ; le cron GitHub
 # ci-dessous n'est qu'un filet, irrégulier. Sans nageur suivi en compétition : aucune requête.
 # Désactivé tant que la variable de dépôt SYNC_ENABLED ne vaut pas "true", comme la synchro.
+# Les jours sans nageur suivi en compétition, il s'arrête sans toucher la base : la synchro
+# horaire pose un marqueur (cache `direct-<jour>`) les jours de compétition, lu ici en premier.
 on:
   schedule:
     - cron: "*/10 6-21 * * *"
@@ -13,6 +15,10 @@ on:
       max_requests:
         description: "Budget de requêtes LiveFFN du passage"
         default: "10"
+      force:
+        description: "Passer outre le marqueur du jour de direct"
+        type: boolean
+        default: false
 
 # Un seul passage du direct à la fois ; le plus récent remplace celui en attente
 concurrency:
@@ -25,15 +31,34 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
+      - name: Jour
+        id: day
+        run: echo "day=$(TZ=Europe/Paris date +%F)" >> "$GITHUB_OUTPUT"
+      # Marqueur posé par la synchro horaire : sans lui, aucun nageur suivi ne nage aujourd'hui
+      - name: Jour de direct ?
+        id: marker
+        uses: actions/cache/restore@v6
+        with:
+          path: .direct-day
+          key: direct-${{ steps.day.outputs.day }}
+          lookup-only: true
+      - name: Rien à suivre
+        if: steps.marker.outputs.cache-hit != 'true' && !inputs.force
+        run: echo "Aucun nageur suivi en compétition aujourd'hui : base non sollicitée."
+      - if: steps.marker.outputs.cache-hit == 'true' || inputs.force
+        uses: actions/checkout@v7
+      - if: steps.marker.outputs.cache-hit == 'true' || inputs.force
+        uses: pnpm/action-setup@v6
+      - if: steps.marker.outputs.cache-hit == 'true' || inputs.force
+        uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: pnpm
       # Seulement le cœur et ses dépendances : pas l'app web, le passage reste court
-      - run: pnpm install --frozen-lockfile --filter "@intothepool/core..."
+      - if: steps.marker.outputs.cache-hit == 'true' || inputs.force
+        run: pnpm install --frozen-lockfile --filter "@intothepool/core..."
       - name: Direct
+        if: steps.marker.outputs.cache-hit == 'true' || inputs.force
         run: >-
           pnpm --filter @intothepool/core sync --live
           --max-requests ${{ inputs.max_requests || '10' }}

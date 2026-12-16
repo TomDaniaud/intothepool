@@ -176,6 +176,42 @@ interface Line {
   stage: number;
 }
 
+/** Suivis qui peuvent recevoir une notification : compte abonné, nageur ni coupé ni retiré */
+function notifiable(dryRun = false) {
+  return and(
+    dryRun
+      ? sql`true`
+      : sql`exists (select 1 from ${pushSubscriptions} where ${pushSubscriptions.userId} = ${follows.userId})`,
+    // Nageur coupé dans Mes nageurs : suivi gardé, aucune notification
+    eq(follows.muted, false),
+    sql`${swimmers.hiddenAt} is null`,
+  );
+}
+
+/**
+ * Le direct a-t-il quelque chose à suivre ce jour-là : un nageur suivi (compte abonné) engagé
+ * dans une compétition en cours ? Mêmes règles que `notifyFollowers` en `liveOnly`. Sert à la
+ * synchro horaire pour que le passage du direct ne réveille pas la base les autres jours.
+ */
+export async function hasLiveFollowers(db: Database, day: string): Promise<boolean> {
+  const [row] = await db
+    .select({ iuf: follows.swimmerIuf })
+    .from(follows)
+    .innerJoin(swimmers, eq(swimmers.iuf, follows.swimmerIuf))
+    .innerJoin(competitionSwimmers, eq(competitionSwimmers.swimmerIuf, follows.swimmerIuf))
+    .innerJoin(competitions, eq(competitions.id, competitionSwimmers.competitionId))
+    .where(
+      and(
+        notifiable(),
+        eq(competitions.status, "active"),
+        lte(competitions.startDate, day),
+        gte(sql`coalesce(${competitions.endDate}, ${competitions.startDate})`, day),
+      ),
+    )
+    .limit(1);
+  return row !== undefined;
+}
+
 export async function notifyFollowers(
   deps: { db: Database; liveffn: LiveFfnClient; log?: (m: string) => void },
   send: PushSender,
@@ -243,12 +279,7 @@ export async function notifyFollowers(
     .innerJoin(competitions, eq(competitions.id, competitionSwimmers.competitionId))
     .where(
       and(
-        dryRun
-          ? sql`true`
-          : sql`exists (select 1 from ${pushSubscriptions} where ${pushSubscriptions.userId} = ${follows.userId})`,
-        // Nageur coupé dans Mes nageurs : suivi gardé, aucune notification
-        eq(follows.muted, false),
-        sql`${swimmers.hiddenAt} is null`,
+        notifiable(dryRun),
         or(
           and(
             eq(competitions.status, "active"),
