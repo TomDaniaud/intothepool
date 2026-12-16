@@ -42,6 +42,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: Synchronisation
+        id: sync
         run: >-
           pnpm --filter @intothepool/core sync
           --max-requests ${{ inputs.max_requests || '120' }}
@@ -55,3 +56,13 @@ jobs:
           # Notifications push : sans ces clés, la synchro n'envoie rien
           NEXT_PUBLIC_VAPID_PUBLIC_KEY: ${{ vars.NEXT_PUBLIC_VAPID_PUBLIC_KEY }}
           VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
+      # Jour de direct (nageur suivi en compétition) : marqueur lu par direct.yml sans la base.
+      # Une clé de cache existe déjà après le premier passage du jour : l'enregistrement est ignoré.
+      - name: Marqueur du direct
+        if: always() && steps.sync.outputs.live_day != ''
+        run: echo "${{ steps.sync.outputs.live_day }}" > .direct-day
+      - if: always() && steps.sync.outputs.live_day != ''
+        uses: actions/cache/save@v6
+        with:
+          path: .direct-day
+          key: direct-${{ steps.sync.outputs.live_day }}

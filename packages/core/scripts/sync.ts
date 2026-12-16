@@ -12,7 +12,7 @@
  * --force (ignore la garde des 45 min et la pause après blocage), --trigger nom.
  * Variables : DATABASE_URL, FFN_USER_AGENT.
  */
-import { existsSync } from "node:fs";
+import { appendFileSync, existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { createFfnClient, EXTRANAT_ORIGIN, LIVEFFN_ORIGIN } from "@intothepool/ffn";
@@ -37,7 +37,8 @@ import {
   syncCompetitionList,
   syncProgramme,
 } from "../src/sync";
-import { notifyFollowers } from "../src/sync/notify";
+import { todayInParis } from "../src/sync/dates";
+import { hasLiveFollowers, notifyFollowers } from "../src/sync/notify";
 
 const rootEnv = resolve(import.meta.dirname, "../../../.env");
 if (existsSync(rootEnv)) process.loadEnvFile(rootEnv);
@@ -148,6 +149,7 @@ if (values["notify-preview"]) {
   else if (await completeArchive(deps, values.archive)) log("compétition figée");
   else log("aucun résultat en base : compétition non figée");
 } else {
+  await markLiveDay();
   // Un passage a démarré il y a moins de 45 min (autre déclencheur) : on ne double pas la charge
   const recent = await recentRun(db, new Date(Date.now() - MIN_INTERVAL_BETWEEN_RUNS_MS));
   if (recent && !values.force) {
@@ -209,6 +211,19 @@ if (values["notify-preview"]) {
 }
 await issues.flush();
 log(`terminé en ${((Date.now() - started) / 1000).toFixed(1)} s`);
+
+/**
+ * Jour de direct : un nageur suivi est en compétition aujourd'hui. Le workflow en fait un marqueur
+ * (cache GitHub `direct-<jour>`) que le passage du direct lit sans toucher la base : les autres
+ * jours, la base n'est pas réveillée toutes les 5 min. Fait avant les gardes, la requête est légère.
+ */
+async function markLiveDay() {
+  const day = todayInParis();
+  const live = await hasLiveFollowers(db, day);
+  log(`direct : ${live ? `jour de compétition (${day})` : "aucun nageur suivi en compétition"}`);
+  if (process.env.GITHUB_OUTPUT)
+    appendFileSync(process.env.GITHUB_OUTPUT, `live_day=${live ? day : ""}\n`);
+}
 
 /**
  * Passage du direct : notifications des nageurs suivis dans les compétitions en cours, sans
