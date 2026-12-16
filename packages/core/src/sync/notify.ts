@@ -45,6 +45,7 @@ import {
   swimmers,
 } from "../db/schema";
 import { type EventSummary, getCompetitionEvents, matchEntryToEvent } from "../events";
+import { readSwimmerEntries } from "../live-store";
 import { type Candidate, composeMessages, type Facts, type Who } from "../notifications/compose";
 import {
   type NotificationType,
@@ -450,10 +451,12 @@ export async function notifyFollowers(
     report.swimmers++;
     let entries: SwimmerEntry[];
     try {
-      report.requests++;
+      // Fiche reprise de la base si un visiteur l'a lue il y a moins de 2 min
       entries = (
-        await liveffn.getSwimmerEntries(pair.competitionId, pair.iuf, {
+        await readSwimmerEntries(db, liveffn, pair.competitionId, pair.iuf, {
           year: Number(pair.startDate.slice(0, 4)),
+          maxAgeMs: 2 * 60_000,
+          onFetch: () => report.requests++,
         })
       ).entries;
     } catch (error) {

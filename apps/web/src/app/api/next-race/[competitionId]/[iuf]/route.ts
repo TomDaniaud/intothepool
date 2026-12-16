@@ -3,6 +3,7 @@ import {
   getCompetitionEvents,
   matchEntryToEvent,
   parisDateTime,
+  readSwimmerEntries,
 } from "@intothepool/core";
 import { isFfnError } from "@intothepool/ffn";
 import { rateLimit } from "@/lib/rate-limit";
@@ -42,8 +43,9 @@ export async function GET(
   if (!competition) return Response.json({ error: "not_found" }, { status: 404 });
 
   try {
-    const { entries } = await getFfn().liveffn.getSwimmerEntries(competitionId, iuf, {
+    const { entries } = await readSwimmerEntries(db, getFfn().liveffn, competitionId, iuf, {
       year: Number(competition.startDate.slice(0, 4)),
+      maxAgeMs: 2 * 60_000,
     });
     const events = await getCompetitionEvents(db, competitionId).catch(() => []);
     const now = Date.now();
