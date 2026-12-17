@@ -1,5 +1,7 @@
 "use client";
 
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 /**
  * Bouton retour des en-têtes. Si l'utilisateur est arrivé depuis une page du site, il revient en
  * arrière dans l'historique (avec le titre de la page précédente) ; sinon (lien partagé, nouvel
@@ -8,9 +10,7 @@
  * L'historique interne est une pile tenue dans sessionStorage par `BackTracker` (monté une fois,
  * dans la barre de navigation) : rien n'est lu côté serveur, les pages restent en cache.
  */
-import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import Link from "@/components/link";
 
 interface Entry {
   path: string;

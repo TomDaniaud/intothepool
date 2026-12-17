@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import type { ReactNode } from "react";
+import Link from "@/components/link";
 import { useMe } from "@/lib/me";
 
 /** Vrai quand ce nageur est celui du compte connecté (lu dans le navigateur) */

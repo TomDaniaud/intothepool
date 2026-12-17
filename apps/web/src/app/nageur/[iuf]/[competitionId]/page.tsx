@@ -19,7 +19,6 @@ import {
 import { isFfnError, liveffnUrls, type SwimmerEntry } from "@intothepool/ffn";
 import { parseRound, potentialRounds, sameRaceSameDay } from "@intothepool/ffn/pure";
 import type { Metadata } from "next";
-import { unstable_cache } from "next/cache";
 import { notFound } from "next/navigation";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { ShareCardLink } from "@/components/own-swimmer";
@@ -259,38 +258,29 @@ function shownTime(r: SwimmerResult) {
 }
 
 /**
- * Temps d'engagement d'une compétition terminée (la base ne garde que les résultats) : lus une
- * fois sur LiveFFN et gardés une semaine. Sans eux, le résultat reste souligné en neutre.
+ * Temps d'engagement d'une compétition terminée : fiche d'engagements gardée en base (lue une
+ * fois sur LiveFFN). Pas de cache de données Next : chaque entrée y compte comme une écriture
+ * ISR, et un robot qui parcourt les fiches en créait une par page (quota Vercel, 17/12).
+ * Sans eux, le résultat reste souligné en neutre.
  */
-const archivedEntryTimes = (competitionId: string, iuf: string, startDate: string) =>
-  unstable_cache(
-    async () => {
-      try {
-        const { entries } = await readSwimmerEntries(
-          getDb(),
-          getFfn().liveffn,
-          competitionId,
-          iuf,
-          {
-            year: Number(startDate.slice(0, 4)),
-            maxAgeMs: 7 * 24 * 3600_000,
-          },
-        );
-        return entries.map((e) => ({
-          distance: e.race?.distance ?? null,
-          stroke: e.race?.stroke ?? null,
-          relay: (e.race?.relayLegs ?? null) !== null,
-          at: parisDateTime(e.date, e.time)?.getTime() ?? null,
-          entryTimeCs: e.entryTimeCs,
-          heat: e.heat ?? null,
-        }));
-      } catch {
-        return [];
-      }
-    },
-    ["archived-entry-times-2", competitionId, iuf],
-    { revalidate: 7 * 24 * 3600 },
-  )();
+const archivedEntryTimes = async (competitionId: string, iuf: string, startDate: string) => {
+  try {
+    const { entries } = await readSwimmerEntries(getDb(), getFfn().liveffn, competitionId, iuf, {
+      year: Number(startDate.slice(0, 4)),
+      maxAgeMs: 7 * 24 * 3600_000,
+    });
+    return entries.map((e) => ({
+      distance: e.race?.distance ?? null,
+      stroke: e.race?.stroke ?? null,
+      relay: (e.race?.relayLegs ?? null) !== null,
+      at: parisDateTime(e.date, e.time)?.getTime() ?? null,
+      entryTimeCs: e.entryTimeCs,
+      heat: e.heat ?? null,
+    }));
+  } catch {
+    return [];
+  }
+};
 
 type ArchivedEntry = Awaited<ReturnType<typeof archivedEntryTimes>>[number];
 

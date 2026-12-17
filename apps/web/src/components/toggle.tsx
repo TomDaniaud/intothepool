@@ -1,5 +1,5 @@
-import Link from "next/link";
 import type { ReactNode } from "react";
+import Link from "@/components/link";
 
 /**
  * Bascule à deux options (A ⇄ B) : deux cases jointives, la case choisie en encre, l'autre

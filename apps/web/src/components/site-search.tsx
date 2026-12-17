@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
+import Link from "@/components/link";
 import { SkeletonLine } from "@/components/ui";
 import { displayName, formatShortRange, titleCase } from "@/lib/format";
 import type { SearchHit } from "@/lib/search";

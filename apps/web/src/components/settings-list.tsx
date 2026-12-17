@@ -3,8 +3,9 @@
  * normal (pas de capitales, pas de gras appuyé), séparées d'un filet. Base du style allégé
  * que l'app adoptera ailleurs après validation.
  */
-import Link from "next/link";
+
 import type { ReactNode } from "react";
+import Link from "@/components/link";
 import { Chevron, SectionTitle } from "@/components/ui";
 
 export function SettingsGroup({

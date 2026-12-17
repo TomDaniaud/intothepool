@@ -15,44 +15,33 @@ import {
   seasonTimes,
   shiftDay,
 } from "@intothepool/core";
-import { unstable_cache } from "next/cache";
 import { shortRaceLabel } from "@/lib/format";
 import { getQualificationGrids } from "@/lib/qualification-grids";
 import { getDb, getFfn } from "@/lib/server";
 
 /**
  * Engagements d'un nageur à une compétition à venir, lus sur LiveFFN au plus une fois par heure
- * (fiche gardée en base) : partagés par tous les comptes qui le suivent.
+ * (fiche gardée en base, partagée par tous les comptes qui le suivent). Pas de cache de données
+ * Next : chaque entrée y compterait comme une écriture ISR.
  */
-const upcomingEntries = (competitionId: string, iuf: string, startDate: string) =>
-  unstable_cache(
-    async () => {
-      try {
-        const { entries } = await readSwimmerEntries(
-          getDb(),
-          getFfn().liveffn,
-          competitionId,
-          iuf,
-          {
-            year: Number(startDate.slice(0, 4)),
-            maxAgeMs: 3600_000,
-          },
-        );
-        return entries.flatMap((e) => {
-          const at = parisDateTime(e.date, e.time);
-          if (!at) return [];
-          const race = e.race
-            ? `${e.race.relayLegs ? "Relais " : ""}${shortRaceLabel(e.race)}`
-            : e.label;
-          return [{ iuf, race, at: at.getTime() }];
-        });
-      } catch {
-        return [];
-      }
-    },
-    ["feed-upcoming-entries-1", competitionId, iuf],
-    { revalidate: 3600 },
-  )();
+const upcomingEntries = async (competitionId: string, iuf: string, startDate: string) => {
+  try {
+    const { entries } = await readSwimmerEntries(getDb(), getFfn().liveffn, competitionId, iuf, {
+      year: Number(startDate.slice(0, 4)),
+      maxAgeMs: 3600_000,
+    });
+    return entries.flatMap((e) => {
+      const at = parisDateTime(e.date, e.time);
+      if (!at) return [];
+      const race = e.race
+        ? `${e.race.relayLegs ? "Relais " : ""}${shortRaceLabel(e.race)}`
+        : e.label;
+      return [{ iuf, race, at: at.getTime() }];
+    });
+  } catch {
+    return [];
+  }
+};
 
 interface Followed {
   iuf: string;

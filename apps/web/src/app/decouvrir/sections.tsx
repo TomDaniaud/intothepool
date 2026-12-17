@@ -3,8 +3,9 @@
  * chaque section est un objet du bassin (tableau d'affichage, écran verrouillé, cartes story,
  * courbe et grille), séparées par des lignes d'eau. Nageurs, clubs et temps fictifs.
  */
-import Link from "next/link";
+
 import type { ReactNode } from "react";
+import Link from "@/components/link";
 import { DiscoverActions } from "./actions";
 import { EventDemo } from "./event-demo";
 import { Typewriter } from "./typewriter";

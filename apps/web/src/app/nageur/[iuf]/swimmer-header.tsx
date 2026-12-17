@@ -2,8 +2,8 @@
  * En-tête des pages d'un nageur : nom, nombre d'abonnés, club ; actions Suivre et Partager.
  */
 import type { getSwimmer } from "@intothepool/core";
-import Link from "next/link";
 import { FollowButton, ShareButton } from "@/components/follow-button";
+import Link from "@/components/link";
 import { PageHeader } from "@/components/ui";
 import { titleCase } from "@/lib/format";
 

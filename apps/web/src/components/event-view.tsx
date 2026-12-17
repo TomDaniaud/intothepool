@@ -2,9 +2,9 @@
 
 import type { HeatsPage } from "@intothepool/ffn";
 import { matchLaneToResult } from "@intothepool/ffn/pure";
-import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useLiveTick } from "@/components/auto-refresh";
+import Link from "@/components/link";
 import { ResultTime } from "@/components/timeline-row";
 import { Toggle } from "@/components/toggle";
 import {

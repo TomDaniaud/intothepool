@@ -5,8 +5,8 @@
  */
 
 import { capitalizePlace } from "@intothepool/core/moments";
-import Link from "next/link";
 import type { ReactNode } from "react";
+import Link from "@/components/link";
 import { humanizeCategories } from "@/lib/format";
 
 /** « ROMANS-SUR-ISÈRE » (écrit en capitales par la FFN) → « Romans-sur-Isère » */

@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
+import Link from "@/components/link";
 import { HOME_SWIMMERS } from "@/components/my-swimmers-list";
 import { Chevron, SectionTitle, SkeletonLine } from "@/components/ui";
 import { rememberFollowedRows } from "@/lib/followed-rows";

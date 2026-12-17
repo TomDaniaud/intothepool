@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
+import Link from "@/components/link";
 import { useMe } from "@/lib/me";
 
 const tileClass =
