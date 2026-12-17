@@ -5,8 +5,8 @@ import {
   todayInParis,
 } from "@intothepool/core";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
+import Link from "@/components/link";
 import { Notice, StatusBadge } from "@/components/ui";
 import { formatShortRange, humanizeCategories, titleCase } from "@/lib/format";
 import {

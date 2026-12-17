@@ -1,7 +1,7 @@
 import { listFollowedSwimmers, MAX_FOLLOWS_PER_USER, todayInParis } from "@intothepool/core";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { FollowedFeed } from "@/components/followed-feed";
+import Link from "@/components/link";
 import { HOME_SWIMMERS, MySwimmersList } from "@/components/my-swimmers-list";
 import { buttonClass, PageHeader, PageTitle } from "@/components/ui";
 import { getCurrentUser } from "@/lib/auth/server";

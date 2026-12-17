@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
+import Link from "@/components/link";
 import { Sparkline } from "@/components/sparkline";
 import { cardClass, ITEM_TITLE, LockedCard, Skeleton } from "@/components/ui";
 import { formatIsoDate, formatTime, raceLabel } from "@/lib/format";

@@ -4,7 +4,7 @@
  * serveur comme dans l'aperçu client de la fiche.
  */
 import { type EventQualification, referenceGap } from "@intothepool/core/qualifications";
-import Link from "next/link";
+import Link from "@/components/link";
 import { cardClass, ITEM_TITLE, ListRow, PoolBadge } from "@/components/ui";
 import { formatTime, shortRaceLabel as shortRace, strokeShort } from "@/lib/format";
 

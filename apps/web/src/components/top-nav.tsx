@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { type ReactNode, useEffect, useState } from "react";
+import Link from "@/components/link";
 import { BackTracker } from "./back-link";
 
 const icon = (path: ReactNode, filled: boolean) => (

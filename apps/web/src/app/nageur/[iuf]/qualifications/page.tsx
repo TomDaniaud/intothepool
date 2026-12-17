@@ -1,8 +1,8 @@
 import { canAccess, getSwimmer, seasonStart, todayInParis } from "@intothepool/core";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import Link from "@/components/link";
 import { QualificationGrids } from "@/components/qualification-summary";
 import { buttonClass, Notice, PageHeader, PageTitle } from "@/components/ui";
 import { getViewer } from "@/lib/auth/server";

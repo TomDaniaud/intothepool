@@ -1,7 +1,7 @@
 import { getSwimmer } from "@intothepool/core";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { InstallAppRow, InstallAppSection } from "@/components/install-app-row";
+import Link from "@/components/link";
 import { SettingsGroup, SettingsLink } from "@/components/settings-list";
 import { SignOutButton } from "@/components/sign-out-button";
 import { buttonClass, PageHeader, PageTitle } from "@/components/ui";

@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
+import Link from "@/components/link";
 import { saveMuted } from "@/components/mute-list";
 import { Chevron } from "@/components/ui";
 import { displayName, formatShortRange, titleCase } from "@/lib/format";

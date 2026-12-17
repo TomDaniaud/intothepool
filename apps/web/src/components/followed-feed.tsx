@@ -5,8 +5,8 @@
  */
 import type { FeedItem } from "@intothepool/core";
 import { joinNames } from "@intothepool/core";
-import Link from "next/link";
 import { Carousel } from "@/components/carousel";
+import Link from "@/components/link";
 import { type CardTone, cardClass, ITEM_TITLE, PoolBadge } from "@/components/ui";
 import {
   displayName,

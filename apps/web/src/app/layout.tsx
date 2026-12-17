@@ -1,9 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, Montserrat } from "next/font/google";
-import Link from "next/link";
 import type { ReactNode } from "react";
 import { Audience } from "@/components/audience";
 import { InstallGuide } from "@/components/install-guide";
+import Link from "@/components/link";
 import { ServiceWorkerRegister } from "@/components/sw-register";
 import { TopNav } from "@/components/top-nav";
 import { BASE_KEYWORDS, SITE_DESCRIPTION, SITE_NAME, siteGraph } from "@/lib/seo";

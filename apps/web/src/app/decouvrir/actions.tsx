@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
 import { isStandalone, openInstallGuide } from "@/components/install-guide";
+import Link from "@/components/link";
 import { buttonClass } from "@/components/ui";
 import { installPlatform } from "@/lib/install-platform";
 

@@ -12,9 +12,9 @@ import {
 } from "@intothepool/core";
 import { isFfnError } from "@intothepool/ffn";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import Link from "@/components/link";
 import { Sparkline } from "@/components/sparkline";
 import { ToggleLinks } from "@/components/toggle";
 import { buttonClass, ITEM_TITLE, Notice, PageHeader, PageTitle } from "@/components/ui";

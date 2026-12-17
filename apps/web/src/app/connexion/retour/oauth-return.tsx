@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import Link from "@/components/link";
 import { buttonClass } from "@/components/ui";
 import { authClient } from "@/lib/auth/client";
 import { forgetMe } from "@/lib/me";

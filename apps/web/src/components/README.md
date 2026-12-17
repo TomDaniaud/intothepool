@@ -19,6 +19,13 @@ une brique ici (ou une option à une brique existante).
 
 La page commerciale Découvrir (`app/decouvrir/`) peut s'écarter de la bibliothèque.
 
+## `link.tsx` : liens
+
+`Link` (`@/components/link`) remplace `next/link` partout (la règle de lint l'impose). Il ne
+précharge pas les fiches nageur (`/nageur/…`) : le pare-feu Vercel limite chaque IP à
+60 requêtes par minute sur ces pages, et le préchargement des longues listes de nageurs la
+ferait dépasser à un visiteur qui fait défiler. Un `prefetch` explicite reste prioritaire.
+
 ## `ui.tsx` : briques de base
 
 ### En-tête de page
