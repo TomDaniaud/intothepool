@@ -75,6 +75,9 @@ export interface CompetitionListReport {
   toArchive: string[];
 }
 
+/** Rang du niveau d'une compétition : internationale 0, nationale 1, régionale 2, départementale 3 */
+const levelRank = sql`case ${competitions.level} when 'INTERNATIONAL' then 0 when 'NATIONAL' then 1 when 'REGIONAL' then 2 else 3 end`;
+
 export async function syncCompetitionList({
   db,
   liveffn,
@@ -119,6 +122,9 @@ export async function syncCompetitionList({
     .orderBy(
       // Archives entamées d'abord : on finit une compétition avant d'en commencer une autre
       sql`${started} desc`,
+      // Puis par niveau : le dimanche soir, ~80 compétitions finissent en même temps (à 85 %
+      // départementales) ; les nationales et régionales, les plus consultées, passent devant
+      levelRank,
       // Puis les moins récemment tentées : une archive en échec passe en fin de file
       // au lieu de bloquer les suivantes à chaque passage
       sql`${competitions.lastSyncedAt} asc nulls first`,
@@ -884,7 +890,7 @@ export async function runSync(deps: SyncDeps, options: SyncOptions = {}): Promis
     `liste : ${report.list.live} en cours/à venir, ${report.list.finished} terminées, ${report.list.removed} retirées`,
   );
 
-  // Compétitions actives à (ré)indexer, par urgence ; à urgence égale, jamais indexées d'abord
+  // Compétitions actives à (ré)indexer, par urgence puis niveau ; à égalité, jamais indexées d'abord
   const today = todayInParis();
   const weekAhead = addDays(today, 7);
   const now = Date.now();
@@ -922,6 +928,8 @@ export async function runSync(deps: SyncDeps, options: SyncOptions = {}): Promis
       )
       .orderBy(
         sql`case when ${ongoing} then 0 when ${soon} then 1 else 2 end`,
+        // À urgence égale, les plus hauts niveaux d'abord (budget juste le lundi matin)
+        levelRank,
         sql`${competitions.lastSyncedAt} asc nulls first`,
         competitions.startDate,
       )
