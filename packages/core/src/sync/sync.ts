@@ -72,6 +72,11 @@ export interface CompetitionListReport {
   live: number;
   finished: number;
   removed: number;
+  /**
+   * Retraits non appliqués : une liste vide, ou trop de compétitions disparues d'un coup, trahit
+   * une page mal lue (maintenance, mise en page changée) plutôt que de vrais retraits
+   */
+  removalSkipped?: number;
   /** Compétitions terminées (fin passée) et pas encore figées : à archiver */
   toArchive: string[];
 }
@@ -79,9 +84,21 @@ export interface CompetitionListReport {
 /** Rang du niveau d'une compétition : internationale 0, nationale 1, régionale 2, départementale 3 */
 const levelRank = sql`case ${competitions.level} when 'INTERNATIONAL' then 0 when 'NATIONAL' then 1 when 'REGIONAL' then 2 else 3 end`;
 
+/**
+ * Retraits au plus par passage. D'ordinaire 0 à 3 : au-delà, la liste a sans doute été mal lue,
+ * et tout retirer masquerait le catalogue (les compétitions terminées ne reviendraient jamais).
+ */
+export const MAX_REMOVALS_PER_PASS = 10;
+
+/** Les retraits trouvés peuvent-ils être appliqués ? Non si une liste est vide ou s'ils sont trop nombreux */
+export function removalAllowed(live: number, finished: number, removals: number): boolean {
+  return live > 0 && finished > 0 && removals <= MAX_REMOVALS_PER_PASS;
+}
+
 export async function syncCompetitionList({
   db,
   liveffn,
+  issues,
 }: SyncDeps): Promise<CompetitionListReport> {
   const [live, finished] = await Promise.all([
     liveffn.listCompetitions(),
@@ -91,20 +108,46 @@ export async function syncCompetitionList({
 
   // Archive entamée : la compétition reste à finir, même sortie de la liste « récemment terminé »
   const started = sql`exists (select 1 from "archive_pages" as ap where ap.competition_id = "competitions"."id" and ap.ffn_event_id <> ${EMPTY_ARCHIVE_MARK})`;
+  // Archive tentée mais vide : retentée chaque jour jusqu'au gel, même sortie de la liste
+  const emptyTried = sql`exists (select 1 from "archive_pages" as ap where ap.competition_id = "competitions"."id" and ap.ffn_event_id = ${EMPTY_ARCHIVE_MARK})`;
 
-  // Disparue de LiveFFN sans avoir été figée : marquée retirée (ses données restent)
+  // Disparue de LiveFFN sans avoir été figée ni entamée : marquée retirée (ses données restent)
   const seen = [...new Set([...live, ...finished].map((c) => c.id))];
-  const removed = await db
-    .update(competitions)
-    .set({ status: "removed", updatedAt: sql`now()` })
+  const gone = await db
+    .select({ id: competitions.id })
+    .from(competitions)
     .where(
       and(
         eq(competitions.status, "active"),
-        notInArray(competitions.id, seen),
+        seen.length > 0 ? notInArray(competitions.id, seen) : sql`true`,
         sql`not ${started}`,
+        sql`not ${emptyTried}`,
       ),
-    )
-    .returning({ id: competitions.id });
+    );
+  let removed: { id: string }[] = [];
+  let removalSkipped: number | undefined;
+  if (gone.length > 0 && removalAllowed(live.length, finished.length, gone.length)) {
+    removed = await db
+      .update(competitions)
+      .set({ status: "removed", updatedAt: sql`now()` })
+      .where(
+        inArray(
+          competitions.id,
+          gone.map((c) => c.id),
+        ),
+      )
+      .returning({ id: competitions.id });
+  } else if (gone.length > 0) {
+    removalSkipped = gone.length;
+    issues?.({
+      source: "liveffn",
+      kind: "SOURCE_CHANGED",
+      resource: liveffnUrls.competitions(),
+      operation: "listCompetitions",
+      message: `Liste des compétitions suspecte (${live.length} en cours/à venir, ${finished.length} terminées) : ${gone.length} retraits non appliqués`,
+      details: { live: live.length, finished: finished.length, removals: gone.length },
+    });
+  }
 
   const today = todayInParis();
   const finishedIds = finished.filter((c) => c.endDate < today).map((c) => c.id);
@@ -116,7 +159,11 @@ export async function syncCompetitionList({
     .where(
       and(
         eq(competitions.status, "active"),
-        or(finishedIds.length > 0 ? inArray(competitions.id, finishedIds) : sql`false`, started),
+        or(
+          finishedIds.length > 0 ? inArray(competitions.id, finishedIds) : sql`false`,
+          started,
+          emptyTried,
+        ),
         sql`not ${recentlyEmpty}`,
       ),
     )
@@ -136,6 +183,7 @@ export async function syncCompetitionList({
     live: live.length,
     finished: finished.length,
     removed: removed.length,
+    ...(removalSkipped ? { removalSkipped } : {}),
     toArchive: notFrozen.map((c) => c.id),
   };
 }
@@ -295,6 +343,27 @@ export interface ArchiveProgress {
   pagesTotal: number;
   /** Toutes les pages sont archivées : la compétition peut être figée */
   complete: boolean;
+  /**
+   * Pages que le parseur ne reconnaît pas, laissées de côté (retentées au passage suivant) :
+   * l'archive incomplète ne l'est pas faute de budget
+   */
+  unreadable: number;
+}
+
+/**
+ * Délai après la fin de la compétition au-delà duquel une page de résultats illisible est
+ * abandonnée (notée vide) : la compétition peut alors être figée avec les autres pages.
+ */
+export const UNREADABLE_PAGE_GIVE_UP_DAYS = 3;
+
+/** Une page de résultats en échec est-elle sautée (archive poursuivie) plutôt que fatale ? */
+export function skippablePageError(error: unknown): "empty" | "retry" | null {
+  if (!isFfnError(error)) return null;
+  // Listée mais introuvable : rien à archiver ici
+  if (error.code === "NOT_FOUND") return "empty";
+  // Le parseur ne reconnaît pas la page : les autres épreuves ne doivent pas attendre
+  if (error.code === "SOURCE_CHANGED") return "retry";
+  return null;
 }
 
 /**
@@ -306,7 +375,10 @@ export interface ArchiveProgress {
 export async function archiveCompetition(
   deps: SyncDeps,
   competitionId: string,
-  { canRead = () => true }: { canRead?: (requests: number) => boolean } = {},
+  {
+    canRead = () => true,
+    today = todayInParis(),
+  }: { canRead?: (requests: number) => boolean; today?: string } = {},
 ): Promise<ArchiveReport & ArchiveProgress> {
   const { db, liveffn } = deps;
   const [competition] = await db
@@ -325,7 +397,10 @@ export async function archiveCompetition(
     pagesDone: 0,
     pagesTotal: 0,
     complete: false,
+    unreadable: 0,
   };
+  const end = competition.endDate ?? competition.startDate ?? today;
+  const giveUpUnreadable = end < addDays(today, -UNREADABLE_PAGE_GIVE_UP_DAYS);
   const done = new Set(
     (
       await db
@@ -372,8 +447,14 @@ export async function archiveCompetition(
       progress.unmatched += stored.unmatched;
       for (const label of stored.dropped) dropped.add(label);
     } catch (error) {
-      // Page listée mais introuvable (déjà journalisée par le client) : rien à archiver ici
-      if (!(isFfnError(error) && error.code === "NOT_FOUND")) throw error;
+      // Échec déjà journalisé par le client. Page introuvable : rien à archiver. Page illisible :
+      // sautée, retentée au passage suivant, abandonnée quelques jours après la fin
+      const skip = skippablePageError(error);
+      if (!skip) throw error;
+      if (skip === "retry" && !giveUpUnreadable) {
+        progress.unreadable++;
+        continue;
+      }
     }
     await db
       .insert(archivePages)
@@ -415,14 +496,18 @@ export async function archiveCompetition(
   return report;
 }
 
-/** Au-delà de ce délai après la fin, une archive toujours vide est figée telle quelle */
-export const EMPTY_ARCHIVE_GIVE_UP_DAYS = 30;
+/**
+ * Au-delà de ce délai après la fin, une archive toujours vide est figée telle quelle. La liste
+ * « récemment terminé » de LiveFFN ne garde que 13 à 15 jours (mesuré le 17/12/2026) : le gel
+ * vient avant, sinon la compétition sortirait de la liste sans jamais être figée.
+ */
+export const EMPTY_ARCHIVE_GIVE_UP_DAYS = 10;
 
 /**
  * Archive complète : gèle la compétition, sauf si aucun résultat n'est en base. Une page d'index
  * vide ou que le parseur ne lit plus ne doit pas figer à jamais une compétition sans résultats :
  * elle est notée (journal FFN, marque « vide ») et retentée un jour plus tard, puis figée vide
- * seulement 30 jours après sa fin. Renvoie true si la compétition est figée.
+ * seulement 10 jours après sa fin. Renvoie true si la compétition est figée.
  */
 export async function completeArchive(
   deps: SyncDeps,
@@ -878,7 +963,7 @@ export async function runSync(deps: SyncDeps, options: SyncOptions = {}): Promis
     return true;
   };
   log(
-    `liste : ${report.list.live} en cours/à venir, ${report.list.finished} terminées, ${report.list.removed} retirées`,
+    `liste : ${report.list.live} en cours/à venir, ${report.list.finished} terminées, ${report.list.removed} retirées${report.list.removalSkipped ? ` (${report.list.removalSkipped} retraits suspects non appliqués)` : ""}`,
   );
 
   // Compétitions actives à (ré)indexer, par urgence puis niveau ; à égalité, jamais indexées d'abord
@@ -984,16 +1069,18 @@ export async function runSync(deps: SyncDeps, options: SyncOptions = {}): Promis
   for (const id of report.list.toArchive.slice(0, maxArchive)) {
     if (!canRead(ARCHIVE_RESUME_COST)) break;
     try {
-      const archived = await archiveCompetition(deps, id, { canRead });
+      const archived = await archiveCompetition(deps, id, { canRead, today });
       const { dropped, complete, ...counts } = archived;
       const entry: ArchiveEntry = { id, ...counts, dropped: dropped.length };
       if (!complete) {
-        if (archived.pages > 0) {
+        if (archived.pages > 0 || archived.unreadable > 0) {
           report.archiving = [...(report.archiving ?? []), entry];
           log(
-            `archive ${id} en cours : ${archived.pagesDone}/${archived.pagesTotal} épreuves, ${archived.results} résultats ce passage`,
+            `archive ${id} en cours : ${archived.pagesDone}/${archived.pagesTotal} épreuves, ${archived.results} résultats ce passage${archived.unreadable > 0 ? `, ${archived.unreadable} pages illisibles retentées` : ""}`,
           );
         }
+        // Seules des pages illisibles manquent : les compétitions suivantes ne les attendent pas
+        if (archived.pagesDone + archived.unreadable === archived.pagesTotal) continue;
         // Budget épuisé : la suite au prochain passage
         break;
       }

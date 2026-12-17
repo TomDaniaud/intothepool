@@ -1,9 +1,15 @@
+import { FfnError } from "@intothepool/ffn";
 import { describe, expect, it } from "vitest";
 import { addDays, parisDateTime, todayInParis } from "../src/sync/dates";
 import { createSwimmerMatcher } from "../src/sync/match";
 import { roundKey } from "../src/sync/rounds";
 import { pauseUntil } from "../src/sync/runs";
-import { indexPlan } from "../src/sync/sync";
+import {
+  indexPlan,
+  MAX_REMOVALS_PER_PASS,
+  removalAllowed,
+  skippablePageError,
+} from "../src/sync/sync";
 
 describe("createSwimmerMatcher", () => {
   const match = createSwimmerMatcher([
@@ -167,5 +173,37 @@ describe("indexPlan", () => {
 
   it("programme absent : relu même pour une compétition lointaine", () => {
     expect(indexPlan({ ...base, urgency: 2, hasProgramme: false }).withProgramme).toBe(true);
+  });
+});
+
+describe("removalAllowed", () => {
+  it("applique les retraits ordinaires", () => {
+    expect(removalAllowed(120, 178, 3)).toBe(true);
+  });
+
+  it("refuse tout retrait si une liste est vide (page mal lue ou en maintenance)", () => {
+    expect(removalAllowed(0, 178, 1)).toBe(false);
+    expect(removalAllowed(120, 0, 1)).toBe(false);
+  });
+
+  it("refuse une vague de retraits", () => {
+    expect(removalAllowed(120, 178, MAX_REMOVALS_PER_PASS)).toBe(true);
+    expect(removalAllowed(120, 178, MAX_REMOVALS_PER_PASS + 1)).toBe(false);
+  });
+});
+
+describe("skippablePageError", () => {
+  it("note vide une page introuvable", () => {
+    expect(skippablePageError(new FfnError("NOT_FOUND", "x"))).toBe("empty");
+  });
+
+  it("saute une page illisible pour la retenter", () => {
+    expect(skippablePageError(new FfnError("SOURCE_CHANGED", "x"))).toBe("retry");
+  });
+
+  it("laisse remonter les blocages et les erreurs réseau", () => {
+    expect(skippablePageError(new FfnError("BLOCKED", "x"))).toBeNull();
+    expect(skippablePageError(new FfnError("TIMEOUT", "x"))).toBeNull();
+    expect(skippablePageError(new Error("x"))).toBeNull();
   });
 });
