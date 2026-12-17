@@ -68,6 +68,13 @@ const log = (message: string) => console.log(`[sync] ${message}`);
 const LIVE_MAX_REQUESTS = 10;
 /** Un passage horaire démarré depuis moins longtemps et pas terminé : le direct s'efface */
 const LIVE_OVERLAP_MS = 20 * 60 * 1000;
+/**
+ * Plafond LiveFFN d'un passage horaire, synchro et notifications comprises : LiveFFN bloque
+ * vers 150 requêtes d'affilée, et la synchro peut en prendre 120 avant les notifications (30).
+ */
+const HOURLY_LIVEFFN_CEILING = 140;
+/** Budget des notifications du passage horaire */
+const NOTIFY_MAX_REQUESTS = 30;
 const db = createDb();
 // Requêtes réellement envoyées, par source : budget du passage et seuil de blocage de LiveFFN
 const counts: RequestCounts = { liveffn: 0, extranat: 0 };
@@ -173,7 +180,12 @@ if (values["notify-preview"]) {
   });
   if (send && !report.blocked) {
     try {
-      await notifyFollowers(deps, send);
+      await notifyFollowers(deps, send, {
+        maxRequests: Math.max(
+          0,
+          Math.min(NOTIFY_MAX_REQUESTS, HOURLY_LIVEFFN_CEILING - counts.liveffn),
+        ),
+      });
     } catch (error) {
       report.errors.push({ id: "-", step: "notify", message: String(error) });
     }
