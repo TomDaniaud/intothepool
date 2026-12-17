@@ -133,12 +133,12 @@ async function Grids({
   userId: string;
   scope: "national" | "international";
 }) {
-  const { list, international, since } = await loadQualifications(iuf, swimmer, userId);
+  const { list, international, since, validFrom } = await loadQualifications(iuf, swimmer, userId);
   if (scope === "national")
     return (
       <>
         <div className="pt-5">
-          <QualificationGrids list={list} since={since} />
+          <QualificationGrids list={list} since={since} validFrom={validFrom} />
         </div>
         <AllGrids href="/qualifications" />
       </>
@@ -147,7 +147,12 @@ async function Grids({
     <>
       <div className="pt-5">
         {international.length > 0 ? (
-          <QualificationGrids list={international} since={since} notes={SWIMMER_GRID_NOTES} />
+          <QualificationGrids
+            list={international}
+            since={since}
+            validFrom={since}
+            notes={SWIMMER_GRID_NOTES}
+          />
         ) : (
           <p className="px-4 text-[0.9375rem] text-text-muted">
             Aucun championnat international ouvert à son âge cette saison.

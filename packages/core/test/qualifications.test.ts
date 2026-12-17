@@ -4,6 +4,7 @@ import { computeMoments } from "../src/analysis/moments";
 import {
   columnIndex,
   qualificationStatus,
+  qualificationWindowStart,
   qualifyingSwims,
   referenceGap,
   targetQualification,
@@ -77,6 +78,23 @@ describe("qualificationStatus", () => {
     expect(dos?.qualifyingSwim?.resultId).toBe("r1");
     const nl = status2.find((s) => s.stroke === "NL");
     expect(nl).toMatchObject({ qualified: false, bestCs: null });
+  });
+
+  it("période FFN : un temps depuis le 1er janvier de l'année de début de saison compte", () => {
+    expect(qualificationWindowStart("2025-09-01")).toBe("2025-01-01");
+    const status = qualificationStatus(
+      [grid],
+      { gender: "M", birthYear: 2011 },
+      times,
+      "2025-09-01",
+      qualificationWindowStart("2025-09-01"),
+    );
+    // 50 NL du 1er juin 2025 : saison passée, mais dans la période de qualification
+    expect(status.find((s) => s.stroke === "NL")).toMatchObject({
+      qualified: true,
+      bestCs: 2750,
+      gapCs: -50,
+    });
   });
 
   it("devient un moment « qualification » avec le nom du championnat", () => {

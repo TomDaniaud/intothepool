@@ -87,7 +87,7 @@ export interface EventQualification {
   poolSize: "25" | "50";
   targetCs: number;
   quota: number | null;
-  /** Meilleur temps de la saison dans le bassin de la grille */
+  /** Meilleur temps valable (voir `validFrom`) dans le bassin de la grille */
   bestCs: number | null;
   qualified: boolean;
   /** Écart au temps de la grille (> 0 : il manque encore ce temps) */
@@ -95,7 +95,7 @@ export interface EventQualification {
   /** Record dans le bassin de la grille, toutes saisons : la référence tant que la saison n'a pas de temps */
   recordCs: number | null;
   recordDate: string | null;
-  /** Première course de la saison sous le temps de la grille */
+  /** Première course valable sous le temps de la grille */
   qualifyingSwim: SeasonTime | null;
 }
 
@@ -156,15 +156,27 @@ export function columnIndex(
 }
 
 /**
+ * Début de la période où un temps qualifie aux championnats de France : le 1er janvier de
+ * l'année où commence la saison. L'Annuel Règlements FFN fixe pour la saison 2026 « Qualifications
+ * du 01/01/2025 au » date limite du championnat, pour chacun d'eux (U18, Élite, Open d'été,
+ * Challenges nationaux) : un temps du printemps de la saison passée compte encore.
+ */
+export function qualificationWindowStart(since: string): string {
+  return `${since.slice(0, 4)}-01-01`;
+}
+
+/**
  * Situation du nageur face à chaque grille : une ligne par épreuve où la grille fixe un temps
- * pour son sexe et son âge. Les temps comptés sont ceux de la saison (`since`, 1er septembre) ;
- * une grille d'une saison précédente s'applique à âge égal.
+ * pour son sexe et son âge. Les temps comptés sont ceux réalisés depuis `validFrom` (par défaut
+ * le début de saison `since`, 1er septembre ; voir qualificationWindowStart pour la période des
+ * règlements FFN) ; une grille d'une saison précédente s'applique à âge égal.
  */
 export function qualificationStatus(
   grids: QualificationGrid[],
   swimmer: { gender: string | null; birthYear: number | null },
   times: SeasonTime[],
   since: string,
+  validFrom: string = since,
 ): EventQualification[] {
   const out: EventQualification[] = [];
   for (const grid of grids) {
@@ -189,7 +201,7 @@ export function qualificationStatus(
             t.distance === row.distance &&
             t.stroke === row.stroke &&
             t.poolSize === pool &&
-            t.date >= since,
+            t.date >= validFrom,
         )
         .sort((a, b) => a.date.localeCompare(b.date) || a.timeCs - b.timeCs);
       const best = swims.length ? Math.min(...swims.map((s) => s.timeCs)) : null;

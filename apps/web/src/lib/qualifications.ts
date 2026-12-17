@@ -6,6 +6,7 @@ import {
   getSwimmerHistory,
   getSwimmerRaces,
   qualificationStatus,
+  qualificationWindowStart,
   seasonStart,
   seasonTimes,
   todayInParis,
@@ -27,7 +28,13 @@ export const loadQualifications = cache(async function loadQualifications(
   iuf: string,
   swimmer: { gender: string | null; birthYear: number | null },
   userId: string,
-): Promise<{ list: EventQualification[]; international: EventQualification[]; since: string }> {
+): Promise<{
+  list: EventQualification[];
+  international: EventQualification[];
+  since: string;
+  /** Début de la période où un temps qualifie aux championnats de France */
+  validFrom: string;
+}> {
   const db = getDb();
   const limit = await consumeRateLimit(db, `user:${userId}`, [
     { name: "history-min", limit: 10, windowSeconds: 60 },
@@ -44,9 +51,13 @@ export const loadQualifications = cache(async function loadQualifications(
   ]);
   const since = seasonStart(todayInParis());
   const times = seasonTimes(races, history);
+  const validFrom = qualificationWindowStart(since);
   return {
-    list: qualificationStatus(grids, swimmer, times, since),
+    // Championnats de France : les temps comptent depuis le 1er janvier (règlements FFN) ;
+    // sélections internationales : depuis le début de saison, faute de règle commune
+    list: qualificationStatus(grids, swimmer, times, since, validFrom),
     international: qualificationStatus(SWIMMER_INTERNATIONAL_GRIDS, swimmer, times, since),
     since,
+    validFrom,
   };
 });

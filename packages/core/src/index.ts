@@ -83,6 +83,7 @@ export {
   columnIndex,
   type EventQualification,
   qualificationStatus,
+  qualificationWindowStart,
   qualifyingSwims,
   referenceGap,
   type SeasonTime,

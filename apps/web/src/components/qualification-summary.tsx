@@ -3,7 +3,11 @@
  * cible ; sur sa page, une grille nage × distance par championnat. Sans état : utilisable côté
  * serveur comme dans l'aperçu client de la fiche.
  */
-import { type EventQualification, referenceGap } from "@intothepool/core/qualifications";
+import {
+  type EventQualification,
+  referenceGap,
+  targetQualification,
+} from "@intothepool/core/qualifications";
 import Link from "@/components/link";
 import { cardClass, ITEM_TITLE, ListRow, PoolBadge } from "@/components/ui";
 import { formatTime, shortRaceLabel as shortRace, strokeShort } from "@/lib/format";
@@ -35,6 +39,26 @@ export function QualificationEmpty() {
       </Link>
     </p>
   );
+}
+
+/** « 2026-01-01 » → « 1er janvier 2026 » */
+function frenchDate(iso: string) {
+  const [year, month, day] = iso.split("-").map(Number);
+  const months = [
+    "janvier",
+    "février",
+    "mars",
+    "avril",
+    "mai",
+    "juin",
+    "juillet",
+    "août",
+    "septembre",
+    "octobre",
+    "novembre",
+    "décembre",
+  ];
+  return `${day === 1 ? "1er" : day} ${months[(month ?? 1) - 1]} ${year}`;
 }
 
 /** Un chiffre de l'aperçu : petit libellé au-dessus, temps en dessous */
@@ -147,17 +171,24 @@ function groupByGrid(list: EventQualification[]): GridGroup[] {
 }
 
 /**
- * Case d'une épreuve : qualifié (temps nagé), sinon temps de la grille et écart (au record, marqué
- * d'un astérisque, sans temps cette saison)
+ * Case d'une épreuve : qualifiée (verte, temps nagé), sinon temps de la grille et écart (au
+ * record, marqué d'un astérisque, sans temps valable). L'objectif de la fiche, une seule case
+ * par onglet, est en bleu.
  */
-function EventCell({ q }: { q: EventQualification | undefined }) {
+function EventCell({ q, target }: { q: EventQualification | undefined; target: boolean }) {
   if (!q) return <span className="bg-surface-sunken" />;
   const gap = q.qualified ? null : referenceGap(q);
   const near = gap !== null && gap.gapCs <= NEAR_GAP_CS;
   return (
     <span
       className={`flex min-w-0 flex-col items-center justify-center gap-0.5 px-0.5 py-2 text-center ${
-        q.qualified ? "bg-level-nat-tint" : near ? "bg-tile-strong" : "bg-tile"
+        q.qualified
+          ? "bg-better-tint"
+          : target
+            ? "bg-signal-soon-tint"
+            : near
+              ? "bg-tile-strong"
+              : "bg-tile"
       }`}
     >
       <span className="text-[0.75rem] leading-tight font-semibold tabular-nums">
@@ -165,7 +196,13 @@ function EventCell({ q }: { q: EventQualification | undefined }) {
       </span>
       <span
         className={`text-[0.6875rem] leading-tight tabular-nums ${
-          q.qualified ? "font-extrabold text-better-text" : near ? "font-bold" : "text-text-muted"
+          q.qualified
+            ? "font-extrabold text-better-text"
+            : target
+              ? "font-extrabold text-signal-soon"
+              : near
+                ? "font-bold"
+                : "text-text-muted"
         }`}
       >
         {q.qualified
@@ -185,15 +222,21 @@ function EventCell({ q }: { q: EventQualification | undefined }) {
 export function QualificationGrids({
   list,
   since,
+  validFrom,
   notes,
 }: {
   list: EventQualification[];
   since: string;
+  /** Début de la période où un temps compte (1er janvier pour les championnats de France) */
+  validFrom: string;
   /** Note sous le tableau d'une grille, à la place de la saison de la grille FFN */
   notes?: Record<string, string>;
 }) {
   const groups = groupByGrid(list);
   if (groups.length === 0) return <QualificationEmpty />;
+  // L'objectif de la fiche, s'il reste à valider : une seule case en bleu
+  const goal = targetQualification(list);
+  const target = goal && !goal.qualified ? goal : null;
   return (
     <div className="flex flex-col gap-5">
       {groups.map((g) => {
@@ -223,7 +266,7 @@ export function QualificationGrids({
                 <div key={s} className="contents">
                   <span className="eyebrow flex items-center pl-4">{strokeShort(s)}</span>
                   {distances.map((d) => (
-                    <EventCell key={d} q={find(s, d)} />
+                    <EventCell key={d} q={find(s, d)} target={find(s, d) === target} />
                   ))}
                 </div>
               ))}
@@ -231,7 +274,7 @@ export function QualificationGrids({
             <p className="px-4 pt-1 text-xs text-text-muted">
               {notes?.[g.id] ?? seasonNote(g.season, since)}
               {g.items.some((q) => !q.qualified && referenceGap(q)?.fromRecord)
-                ? " * Écart au record (saisons passées) : pas encore de temps cette saison dans ce bassin ; un record sous la grille (−) est à refaire."
+                ? ` * Écart au record : aucun temps valable (depuis le ${frenchDate(validFrom)}) dans ce bassin ; un record sous la grille (−) est à refaire.`
                 : ""}
             </p>
           </section>
