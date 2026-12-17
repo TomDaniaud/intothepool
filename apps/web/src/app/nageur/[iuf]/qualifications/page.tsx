@@ -4,9 +4,10 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import Link from "@/components/link";
 import { QualificationGrids } from "@/components/qualification-summary";
-import { buttonClass, Notice, PageHeader, PageTitle } from "@/components/ui";
+import { buttonClass, ListRow, Notice, PageHeader, PageTitle, SectionTitle } from "@/components/ui";
 import { getViewer } from "@/lib/auth/server";
 import { displayName } from "@/lib/format";
+import { SWIMMER_GRID_NOTES } from "@/lib/international-grids";
 import { loadQualifications } from "@/lib/qualifications";
 import { getDb } from "@/lib/server";
 import { season } from "../data";
@@ -45,8 +46,8 @@ export default async function SwimmerQualificationsPage({
         <PageTitle
           sub={
             <>
-              {name} · saison {season(seasonStart(todayInParis()))} : chaque épreuve des grilles
-              nationales de la FFN, qualifiée ou avec le temps qui manque
+              {name} · saison {season(seasonStart(todayInParis()))} : chaque épreuve des grilles de
+              la FFN, nationales et internationales, qualifiée ou avec le temps qui manque
             </>
           }
         >
@@ -75,6 +76,13 @@ export default async function SwimmerQualificationsPage({
           <Grids iuf={iuf} swimmer={swimmer} userId={user.id} />
         </Suspense>
       )}
+      <div className="pt-5 pb-6">
+        <ListRow
+          href="/qualifications"
+          title="Voir toutes les grilles"
+          meta="Championnats de France et internationaux"
+        />
+      </div>
     </main>
   );
 }
@@ -88,10 +96,18 @@ async function Grids({
   swimmer: { gender: string | null; birthYear: number | null };
   userId: string;
 }) {
-  const { list, since } = await loadQualifications(iuf, swimmer, userId);
+  const { list, international, since } = await loadQualifications(iuf, swimmer, userId);
   return (
-    <div className="pt-5">
-      <QualificationGrids list={list} since={since} />
-    </div>
+    <>
+      <div className="pt-5">
+        <QualificationGrids list={list} since={since} />
+      </div>
+      {international.length > 0 && (
+        <>
+          <SectionTitle>Internationale</SectionTitle>
+          <QualificationGrids list={international} since={since} notes={SWIMMER_GRID_NOTES} />
+        </>
+      )}
+    </>
   );
 }

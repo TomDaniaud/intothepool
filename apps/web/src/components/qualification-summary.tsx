@@ -182,7 +182,16 @@ function EventCell({ q }: { q: EventQualification | undefined }) {
  * Page complète : pour chaque championnat, une grille nage × distance de ses épreuves. Une case
  * qualifiée montre le temps nagé ; les autres, le temps de la grille et ce qui manque.
  */
-export function QualificationGrids({ list, since }: { list: EventQualification[]; since: string }) {
+export function QualificationGrids({
+  list,
+  since,
+  notes,
+}: {
+  list: EventQualification[];
+  since: string;
+  /** Note sous le tableau d'une grille, à la place de la saison de la grille FFN */
+  notes?: Record<string, string>;
+}) {
   const groups = groupByGrid(list);
   if (groups.length === 0) return <QualificationEmpty />;
   return (
@@ -220,7 +229,7 @@ export function QualificationGrids({ list, since }: { list: EventQualification[]
               ))}
             </div>
             <p className="px-4 pt-1 text-xs text-text-muted">
-              {seasonNote(g.season, since)}
+              {notes?.[g.id] ?? seasonNote(g.season, since)}
               {g.items.some((q) => !q.qualified && referenceGap(q)?.fromRecord)
                 ? " * Écart au record (saisons passées) : pas encore de temps cette saison dans ce bassin ; un record sous la grille (−) est à refaire."
                 : ""}

@@ -10,6 +10,7 @@ import {
   seasonTimes,
   todayInParis,
 } from "@intothepool/core";
+import { SWIMMER_INTERNATIONAL_GRIDS } from "@/lib/international-grids";
 import { getQualificationGrids } from "@/lib/qualification-grids";
 import { getDb, getFfn } from "@/lib/server";
 
@@ -18,13 +19,14 @@ import { getDb, getFfn } from "@/lib/server";
  * face aux grilles, et record de chaque épreuve pour mesurer l'écart quand la saison n'a pas
  * encore de temps dans le bassin de la grille. L'historique est gardé en base une semaine ; la
  * relecture sur Extranat est limitée par compte (mêmes compteurs que la page Progression). Si
- * la limite est atteinte ou Extranat indisponible, l'historique déjà en base sert.
+ * la limite est atteinte ou Extranat indisponible, l'historique déjà en base sert. Les grilles
+ * internationales (critères de sélection FFN) sont rendues à part.
  */
 export async function loadQualifications(
   iuf: string,
   swimmer: { gender: string | null; birthYear: number | null },
   userId: string,
-): Promise<{ list: EventQualification[]; since: string }> {
+): Promise<{ list: EventQualification[]; international: EventQualification[]; since: string }> {
   const db = getDb();
   const limit = await consumeRateLimit(db, `user:${userId}`, [
     { name: "history-min", limit: 10, windowSeconds: 60 },
@@ -40,8 +42,10 @@ export async function loadQualifications(
     getQualificationGrids(),
   ]);
   const since = seasonStart(todayInParis());
+  const times = seasonTimes(races, history);
   return {
-    list: qualificationStatus(grids, swimmer, seasonTimes(races, history), since),
+    list: qualificationStatus(grids, swimmer, times, since),
+    international: qualificationStatus(SWIMMER_INTERNATIONAL_GRIDS, swimmer, times, since),
     since,
   };
 }

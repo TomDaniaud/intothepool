@@ -239,3 +239,53 @@ export const INTERNATIONAL_GRIDS: InternationalGrid[] = [
 ];
 
 export const findInternationalGrid = (id: string) => INTERNATIONAL_GRIDS.find((g) => g.id === id);
+
+/**
+ * Grilles internationales ramenées à une colonne par tranche d'âge, pour situer un nageur
+ * (`qualificationStatus` prend la première colonne qui couvre son année de naissance) : le
+ * standard le plus large qui lui est ouvert, ou T2 pour les Mondiaux (temps réalisé n'importe
+ * où dans la saison, T1 ne comptant qu'en finale des France Élite).
+ */
+const SWIMMER_COLUMNS: Record<
+  string,
+  Array<{ from: number; label: string; minBirthYear: number | null; maxBirthYear: number | null }>
+> = {
+  "monde-2027": [{ from: 1, label: "T2", minBirthYear: null, maxBirthYear: null }],
+  "europe-u23-2027": [
+    { from: 0, label: "A", minBirthYear: 2004, maxBirthYear: 2006 },
+    { from: 1, label: "B", minBirthYear: 2007, maxBirthYear: 2008 },
+  ],
+  "europe-juniors-2027": [
+    { from: 0, label: "A", minBirthYear: 2009, maxBirthYear: 2010 },
+    { from: 1, label: "B", minBirthYear: 2011, maxBirthYear: 2013 },
+  ],
+};
+
+export const SWIMMER_INTERNATIONAL_GRIDS: QualificationGrid[] = INTERNATIONAL_GRIDS.map((g) => {
+  const columns = SWIMMER_COLUMNS[g.id];
+  if (!columns) return g;
+  return {
+    ...g,
+    sections: g.sections.map((s) => ({
+      ...s,
+      columns: columns.map(({ label, minBirthYear, maxBirthYear }) => ({
+        label,
+        minBirthYear,
+        maxBirthYear,
+      })),
+      rows: s.rows.map((r) => ({ ...r, cells: columns.map((c) => r.cells[c.from] ?? null) })),
+    })),
+  };
+});
+
+/** Ce que mesure la grille d'un nageur, sous son tableau */
+export const SWIMMER_GRID_NOTES: Record<string, string> = {
+  "monde-2027":
+    "Critères de sélection FFN 2027, temps T2 (meilleur temps de la saison) ; en finale A des France Élite, le temps T1 suffit.",
+  "europe-u23-2027":
+    "Critères de sélection FFN 2027 : standard A, ou B pour les nageurs nés en 2007 et 2008 ; temps à réaliser du 1er janvier au 13 mai.",
+  "europe-juniors-2027":
+    "Critères de sélection FFN 2027 : standard A, ou B pour les 14-16 ans ; temps à réaliser en finale A des France U18.",
+  "monde-juniors-2027":
+    "Critères de sélection FFN 2027 : temps à réaliser aux France U18 (ou aux Europe juniors).",
+};
