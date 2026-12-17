@@ -25,7 +25,7 @@ import {
   parseRound,
   roundsForQualification,
 } from "@intothepool/ffn/pure";
-import { and, eq, gte, lte, or, sql } from "drizzle-orm";
+import { and, eq, gte, inArray, lte, or, sql } from "drizzle-orm";
 import { getNotificationSettings } from "../accounts";
 import {
   capitalizePlace,
@@ -44,7 +44,14 @@ import {
   results,
   swimmers,
 } from "../db/schema";
-import { type EventSummary, getCompetitionEvents, matchEntryToEvent } from "../events";
+import {
+  type EventSummary,
+  eventRace,
+  getCompetitionEvents,
+  matchEntryToEvent,
+  roundResultGroups,
+  sameRoundEvents,
+} from "../events";
 import { readSwimmerEntries } from "../live-store";
 import { type Candidate, composeMessages, type Facts, type Who } from "../notifications/compose";
 import {
@@ -57,7 +64,6 @@ import { deliver, type PushSender, reserveKeys, sentKeys } from "../push";
 import { getStoredHistory, getSwimmerRaces } from "../races";
 import { getSwimmerResults } from "../swimmers";
 import { parisDateTime } from "./dates";
-import { roundKey } from "./rounds";
 import { storeResultGroups } from "./sync";
 
 /** Fenêtre de « nage bientôt » : un peu plus qu'un intervalle entre deux passages horaires */
@@ -673,7 +679,12 @@ export async function notifyFollowers(
       // Résultat, puis qualification
       if (wait > 0 || -wait > RESULT_WINDOW_MS || !event || entry.relayLeg) continue;
       // Résultat déjà en base (lu par un visiteur ou un passage précédent) : aucune requête
-      let mine: StoredResult | null = await storedResult(db, event.id, pair.iuf);
+      const roundIds = sameRoundEvents(event, compEvents).map((e) => e.id);
+      let mine: StoredResult | null = await storedResult(
+        db,
+        roundIds.length > 0 ? roundIds : [event.id],
+        pair.iuf,
+      );
       if (!mine) {
         let page = pageByEvent.get(event.id);
         if (page === undefined) {
@@ -694,8 +705,7 @@ export async function notifyFollowers(
             races = null;
           }
         }
-        const group = page ? findGroup(page, event) : null;
-        mine = group?.results.find((r) => r.swimmer.iuf === pair.iuf) ?? null;
+        mine = page ? findInPage(page, event, pair.iuf) : null;
       }
       if (!mine) continue;
       const result = await describeResult(
@@ -832,10 +842,13 @@ type StoredResult = Pick<
   "status" | "statusDetail" | "timeCs" | "rank" | "points" | "qualification"
 >;
 
-/** Résultat du nageur déjà en base pour ce tour, s'il y en a un */
+/**
+ * Résultat du nageur déjà en base pour ce tour, toutes catégories d'âge du tour confondues
+ * (Maîtres : résultats rangés sous « … Séries C3 », programme sous « … Séries »)
+ */
 async function storedResult(
   db: Database,
-  eventId: string,
+  eventIds: string[],
   iuf: string,
 ): Promise<StoredResult | null> {
   const [row] = await db
@@ -848,24 +861,23 @@ async function storedResult(
       qualification: results.qualification,
     })
     .from(results)
-    .where(and(eq(results.eventId, eventId), eq(results.swimmerIuf, iuf)));
+    .where(and(inArray(results.eventId, eventIds), eq(results.swimmerIuf, iuf)))
+    .limit(1);
   return row ?? null;
 }
 
-/** Le groupe de la page qui correspond au tour (même épreuve, tour et catégorie) */
-function findGroup(page: ResultsPage, event: EventSummary) {
-  const legs = event.isRelay ? event.label.match(/^(\d+)\s*x/i)?.[1] : undefined;
-  const race = {
-    distance: event.distance,
-    stroke: event.stroke,
-    gender: event.gender,
-    relayLegs: legs ? Number(legs) : null,
-  };
-  const key = roundKey(race, event.round, event.category, event.label);
-  const group = page.groups.find(
-    (g) => g.race && roundKey(g.race, g.round, g.category, g.label) === key,
+/** Résultat du nageur dans une page lue sur LiveFFN : tour exact, puis ses autres catégories */
+function findInPage(page: ResultsPage, event: EventSummary, iuf: string) {
+  const { group, categories } = roundResultGroups(page.groups, {
+    race: eventRace(event),
+    round: event.round,
+    category: event.category,
+    label: event.label,
+  });
+  return (
+    [group, ...categories].flatMap((g) => g?.results ?? []).find((r) => r.swimmer.iuf === iuf) ??
+    null
   );
-  return group && group.results.length > 0 ? group : null;
 }
 
 const STATUS: Record<string, [string, string]> = {

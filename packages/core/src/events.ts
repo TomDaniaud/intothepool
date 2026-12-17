@@ -13,6 +13,7 @@ import {
 import { asc, eq } from "drizzle-orm";
 import type { Database } from "./db/client";
 import { events } from "./db/schema";
+import { type RaceFields, roundKey } from "./sync/rounds";
 
 export interface EventSummary {
   id: string;
@@ -122,19 +123,63 @@ export async function getEventResultsRef(db: Database, eventId: string) {
     .from(events)
     .where(eq(events.id, eventId));
   if (!row) return null;
-  const legs = row.isRelay ? row.label.match(/^(\d+)\s*x/i)?.[1] : undefined;
-  return {
-    ...row,
-    race: {
-      distance: row.distance,
-      stroke: row.stroke,
-      gender: row.gender,
-      relayLegs: legs ? Number(legs) : null,
-    },
-  };
+  return { ...row, race: eventRace(row) };
 }
 
 export { laterRounds, roundsForQualification, sameRaceSameDay } from "@intothepool/ffn/pure";
+
+/** Épreuve d'un tour : le nombre de relayeurs se lit dans le libellé (« 4x100 … ») */
+export function eventRace<S extends string, G extends string>(e: {
+  distance: number;
+  stroke: S;
+  gender: G;
+  isRelay: boolean;
+  label: string;
+}): RaceFields & { stroke: S; gender: G } {
+  const legs = e.isRelay ? e.label.match(/^(\d+)\s*x/i)?.[1] : undefined;
+  return {
+    distance: e.distance,
+    stroke: e.stroke,
+    gender: e.gender,
+    relayLegs: legs ? Number(legs) : null,
+  };
+}
+
+/** Ce qui situe un tour : épreuve, tour, catégorie d'âge, libellé */
+interface RoundRef {
+  race: RaceFields | null;
+  round: string | null;
+  category: string | null;
+  label: string;
+}
+
+/**
+ * Classements d'un tour dans une page de résultats : celui du tour exact (`group`), et ceux du
+ * même tour dans toutes les catégories d'âge qui ont des résultats (`categories`, le tour exact
+ * compris). En Maîtres, le programme et les engagements n'ont qu'une ligne par épreuve
+ * (« 100 NL Messieurs Séries ») alors que LiveFFN découpe les résultats par catégorie (C1, C2…,
+ * relais R1, R2…) : le nageur est dans l'une d'elles. Seul endroit où se fait ce rapprochement.
+ */
+export function roundResultGroups<G extends RoundRef & { results: unknown[] }>(
+  groups: G[],
+  round: RoundRef,
+): { group: G | undefined; categories: G[] } {
+  const key = roundKey(round.race, round.round, round.category, round.label);
+  const anyCategory = roundKey(round.race, round.round, null, round.label);
+  return {
+    group: groups.find((g) => g.race && roundKey(g.race, g.round, g.category, g.label) === key),
+    categories: groups.filter(
+      (g) =>
+        g.race && g.results.length > 0 && roundKey(g.race, g.round, null, g.label) === anyCategory,
+    ),
+  };
+}
+
+/** Tours de la compétition qui sont ce même tour dans une autre catégorie d'âge (lui compris) */
+export function sameRoundEvents<E extends EventSummary>(event: E, list: E[]): E[] {
+  const anyCategory = roundKey(eventRace(event), event.round, null, event.label);
+  return list.filter((e) => roundKey(eventRace(e), e.round, null, e.label) === anyCategory);
+}
 
 /**
  * Tours qui attribuent les médailles : finales A (ou finale sans lettre), et tout tour classant

@@ -3,7 +3,7 @@ import {
   getArchivedEventResults,
   getCompetition,
   getEventResultsRef,
-  roundKey,
+  roundResultGroups,
   storeResultGroups,
 } from "@intothepool/core";
 import { isFfnError, liveffnUrls } from "@intothepool/ffn";
@@ -48,17 +48,9 @@ export async function GET(request: Request, { params }: { params: Promise<{ even
     // La page lue contient tous les tours de l'épreuve : on les garde en base (provisoires,
     // réécrits à l'archivage), sans requête de plus à LiveFFN et sans retarder la réponse
     after(() => keepResults(event.competitionId, page));
-    const key = roundKey(event.race, event.round, event.category, event.label);
-    const group = page.groups.find(
-      (g) => g.race && roundKey(g.race, g.round, g.category, g.label) === key,
-    );
-    // Même tour dans toutes les catégories d'âge (Maîtres : le programme dit « 100 NL Séries »,
-    // les résultats « 100 NL Séries C1 », « … C2 »…) : le nageur peut être dans une autre
-    const roundOnly = roundKey(event.race, event.round, null, event.label);
-    const categories = page.groups.filter(
-      (g) =>
-        g.race && g.results.length > 0 && roundKey(g.race, g.round, null, g.label) === roundOnly,
-    );
+    // Tour exact, et le même tour dans toutes les catégories d'âge (Maîtres) : le nageur peut
+    // être dans une autre
+    const { group, categories } = roundResultGroups(page.groups, event);
     const toRound = (g: (typeof page.groups)[number]): LiveRoundResults => ({
       label: g.label,
       rankedCount: g.results.filter((r) => r.rank !== null).length,
