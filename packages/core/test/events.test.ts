@@ -2,10 +2,13 @@ import { parseCategory, parseRound } from "@intothepool/ffn";
 import { describe, expect, it } from "vitest";
 import {
   type EventSummary,
+  eventRace,
   laterRounds,
   matchEntryToEvent,
   medalRounds,
+  roundResultGroups,
   roundsForQualification,
+  sameRoundEvents,
 } from "../src/events";
 
 const ev = (
@@ -201,5 +204,60 @@ describe("medalRounds", () => {
     });
     expect(ids([slow, fast])).toEqual(["fast"]);
     expect(ids([slow])).toEqual(["slow"]);
+  });
+});
+
+describe("même tour, toutes catégories (Maîtres)", () => {
+  const at = "2026-12-05T14:39:00Z";
+  const programme = ev("programme", "100 Brasse Messieurs Séries", at);
+  const c1 = ev("c1", "100 Brasse Messieurs Séries C1", at, { category: "C1" });
+  const c3 = ev("c3", "100 Brasse Messieurs Séries C3", at, { category: "C3" });
+  const finale = ev("finale", "100 Brasse Messieurs Finale A", at, { round: "Finale A" });
+  const nl = ev("nl", "100 Nage Libre Messieurs Séries", at, { stroke: "NL" });
+
+  it("retrouve les tours du même départ dans les autres catégories", () => {
+    const ids = sameRoundEvents(programme, [programme, c1, c3, finale, nl]).map((e) => e.id);
+    expect(ids).toEqual(["programme", "c1", "c3"]);
+  });
+
+  const group = (category: string | null, iufs: string[]) => ({
+    race: eventRace(programme),
+    round: "Séries",
+    category,
+    label: `100 Brasse Messieurs Séries${category ? ` ${category}` : ""}`,
+    results: iufs.map((iuf) => ({ swimmer: { iuf } })),
+  });
+
+  it("le tour du programme n'a pas de classement : le nageur est dans sa catégorie", () => {
+    const groups = [
+      group("C1", ["1"]),
+      group("C3", ["3"]),
+      { ...group(null, []), round: "Finale A" },
+    ];
+    const { group: exact, categories } = roundResultGroups(groups, {
+      race: eventRace(programme),
+      round: "Séries",
+      category: null,
+      label: programme.label,
+    });
+    expect(exact).toBeUndefined();
+    expect(categories.map((g) => g.category)).toEqual(["C1", "C3"]);
+  });
+
+  it("le tour exact est trouvé quand il existe", () => {
+    const groups = [group("C1", ["1"]), group("C3", ["3"])];
+    const { group: exact } = roundResultGroups(groups, {
+      race: eventRace(c3),
+      round: "Séries",
+      category: "C3",
+      label: c3.label,
+    });
+    expect(exact?.category).toBe("C3");
+  });
+
+  it("relais : le nombre de relayeurs vient du libellé", () => {
+    const relay = ev("r", "4x50 Nage Libre Mixte Séries", at, { isRelay: true, distance: 50 });
+    expect(eventRace(relay).relayLegs).toBe(4);
+    expect(eventRace(programme).relayLegs).toBeNull();
   });
 });

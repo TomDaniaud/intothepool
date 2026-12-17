@@ -26,13 +26,14 @@ import {
   splits,
   swimmers,
 } from "../db/schema";
+import { eventRace } from "../events";
 import { type FfnIssue, purgeFfnIssues } from "../ffn-issues";
 import { listFollowedNeedingHistory } from "../follows";
 import { getSwimmerHistory, HISTORY_MAX_AGE_MS } from "../history";
 import { purgeRateLimits } from "../rate-limit";
 import { addDays, parisDateTime, todayInParis } from "./dates";
 import { createSwimmerMatcher } from "./match";
-import { type RaceFields, roundKey } from "./rounds";
+import { roundKey } from "./rounds";
 import {
   inChunks,
   type StructureRow,
@@ -484,7 +485,7 @@ export async function storeResultGroups(
   // 3. Tours absents du programme (hors-concours…) créés à partir des résultats
   const existing = await db.select().from(events).where(eq(events.competitionId, competitionId));
   const eventIdByKey = new Map(
-    existing.map((e) => [roundKey(raceOf(e), e.round, e.category, e.label), e.id]),
+    existing.map((e) => [roundKey(eventRace(e), e.round, e.category, e.label), e.id]),
   );
   const missing = groups.filter(
     ({ group }) =>
@@ -511,7 +512,7 @@ export async function storeResultGroups(
       .onConflictDoNothing()
       .returning();
     for (const e of created)
-      eventIdByKey.set(roundKey(raceOf(e), e.round, e.category, e.label), e.id);
+      eventIdByKey.set(roundKey(eventRace(e), e.round, e.category, e.label), e.id);
   }
 
   // 4. Nageurs et clubs vus dans les résultats (clés étrangères), rapprochement des résultats sans IUF
@@ -693,16 +694,6 @@ export async function freezeCompetition(db: Database, competitionId: string) {
     .where(eq(competitions.id, competitionId));
   // Progression de l'archive : inutile une fois figée
   await db.delete(archivePages).where(eq(archivePages.competitionId, competitionId));
-}
-
-function raceOf(e: typeof events.$inferSelect): RaceFields {
-  const legs = e.isRelay ? e.label.match(/^(\d+)\s*x/i)?.[1] : undefined;
-  return {
-    distance: e.distance,
-    stroke: e.stroke,
-    gender: e.gender,
-    relayLegs: legs ? Number(legs) : null,
-  };
 }
 
 function baseResult(id: string, eventId: string, r: Result): typeof results.$inferInsert {

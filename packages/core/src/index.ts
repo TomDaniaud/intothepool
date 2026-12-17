@@ -103,13 +103,16 @@ export {
 export {
   type EntryToMatch,
   type EventSummary,
+  eventRace,
   getCompetitionEvents,
   getEventResultsRef,
   laterRounds,
   matchEntryToEvent,
   medalRounds,
+  roundResultGroups,
   roundsForQualification,
   sameRaceSameDay,
+  sameRoundEvents,
 } from "./events";
 export {
   createFfnIssueRecorder,

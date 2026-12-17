@@ -12,6 +12,7 @@ import { parseRound } from "@intothepool/ffn/pure";
 import { and, asc, eq, gt } from "drizzle-orm";
 import type { Database } from "./db/client";
 import { competitions, entrySheets, events, heats } from "./db/schema";
+import { eventRace } from "./events";
 import { parisDateTime } from "./sync/dates";
 
 /** Durée pendant laquelle une composition de séries lue est reprise telle quelle (≈ cache CDN) */
@@ -97,16 +98,9 @@ export async function readHeats(
       .from(heats)
       .where(eq(heats.eventId, eventId))
       .orderBy(asc(heats.number));
-    const legs = event.isRelay ? Number(event.label.match(/^(\d+)\s*x/i)?.[1]) || null : null;
     stored = {
       label: event.label,
-      race: {
-        label: event.label,
-        distance: event.distance,
-        stroke: event.stroke,
-        gender: event.gender,
-        relayLegs: legs,
-      },
+      race: { label: event.label, ...eventRace(event) },
       round: event.round,
       roundInfo: parseRound(event.round),
       heats: rows.map((r) => ({ ...r, total: rows.length })),
