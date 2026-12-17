@@ -1,5 +1,11 @@
 import "server-only";
-import { createFfnIssueRecorder, type FfnIssue, issueFromError } from "@intothepool/core";
+import {
+  consumeRateLimit,
+  createFfnIssueRecorder,
+  type FfnIssue,
+  issueFromError,
+  type RateLimitRule,
+} from "@intothepool/core";
 import { createDb, type Database } from "@intothepool/core/db";
 import { createFfnClient } from "@intothepool/ffn";
 import { after } from "next/server";
@@ -30,10 +36,32 @@ export function recordFfnIssue(issue: FfnIssue) {
   }
 }
 
-/** Client LiveFFN de l'app : une seule file d'attente, donc un rythme global maîtrisé */
+/**
+ * Plafond des lectures LiveFFN et Extranat du site, toutes instances confondues. La file
+ * d'attente du client ne règle le rythme que par instance serveur : la nuit du 16 au 17/12,
+ * un robot qui parcourait toutes les fiches nageur (~20 lectures LiveFFN par minute pendant
+ * des heures) a fait bloquer le site par LiveFFN pendant 3 h. Au-delà du plafond, les pages
+ * se rabattent sur la base (séries et engagements gardés au fil des lectures).
+ */
+const READ_CAP: RateLimitRule[] = [
+  { name: "ffn-site-min", limit: 30, windowSeconds: 60 },
+  { name: "ffn-site-hour", limit: 400, windowSeconds: 3_600 },
+];
+
+async function acquireRead(): Promise<boolean> {
+  try {
+    return (await consumeRateLimit(getDb(), "site", READ_CAP)).allowed;
+  } catch {
+    // Base indisponible : le plafond ne doit pas empêcher de lire la source
+    return true;
+  }
+}
+
+/** Client LiveFFN de l'app : une file d'attente par instance, un plafond global en base */
 export function getFfn() {
   ffn ??= createFfnClient({
     ...(process.env.FFN_USER_AGENT ? { userAgent: process.env.FFN_USER_AGENT } : {}),
+    acquire: acquireRead,
     // Toute lecture ratée (résultats, séries, inscrits, Extranat…) est journalisée
     onError: (event) => recordFfnIssue(issueFromError(event)),
   });

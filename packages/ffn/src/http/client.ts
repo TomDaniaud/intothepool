@@ -23,6 +23,12 @@ export interface HttpClientOptions {
    * pendant cette durée, sans toucher au réseau (défaut : 30 min).
    */
   blockedCooldownMs?: number;
+  /**
+   * Autorisation demandée avant chaque requête réseau (nouvelles tentatives comprises) : un
+   * plafond partagé entre plusieurs serveurs, par exemple. `false` : la requête n'est pas
+   * envoyée et la lecture échoue en BLOCKED.
+   */
+  acquire?: (url: string) => boolean | Promise<boolean>;
   /** Implémentation de fetch (injectable pour les tests) */
   fetch?: typeof globalThis.fetch;
   /**
@@ -103,6 +109,9 @@ export function decodeBody(body: ArrayBuffer, contentType: string | null): strin
   }
 }
 
+/** Message d'une lecture refusée par `acquire` (plafond atteint), reconnu par le journal */
+export const PLAFOND_MESSAGE = "Plafond de lectures atteint : requête non envoyée";
+
 export function createHttpClient(options: HttpClientOptions = {}): HttpClient {
   const {
     userAgent = DEFAULT_USER_AGENT,
@@ -114,6 +123,7 @@ export function createHttpClient(options: HttpClientOptions = {}): HttpClient {
     blockedCooldownMs = 30 * 60 * 1000,
     fetch: fetchImpl = globalThis.fetch,
     onRequest,
+    acquire,
   } = options;
 
   // Disjoncteur : après un blocage, on ne sollicite plus la source pendant un moment
@@ -165,6 +175,8 @@ export function createHttpClient(options: HttpClientOptions = {}): HttpClient {
   async function withRetry(url: string): Promise<string> {
     for (let tryIndex = 0; ; tryIndex++) {
       try {
+        if (acquire && Date.now() >= blockedUntil && !(await acquire(url)))
+          throw new FfnError("BLOCKED", PLAFOND_MESSAGE, { url });
         return await queue.run(() => attempt(url));
       } catch (error) {
         const canRetry = error instanceof FfnError && error.retryable && tryIndex < retries;

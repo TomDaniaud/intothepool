@@ -9,7 +9,7 @@
  * Les entrées sont agrégées par (source, type, ressource) : une répétition incrémente un compteur
  * et met à jour la dernière occurrence, le volume reste borné par le nombre de ressources lues.
  */
-import type { FfnErrorCode, FfnErrorEvent } from "@intothepool/ffn";
+import { type FfnErrorCode, type FfnErrorEvent, PLAFOND_MESSAGE } from "@intothepool/ffn";
 import { desc, lt, sql } from "drizzle-orm";
 import type { Database } from "./db/client";
 import { ffnIssues } from "./db/schema";
@@ -76,17 +76,19 @@ export function issueFromError(event: FfnErrorEvent): FfnIssue {
   const ffn = isFfnErrorLike(error) ? error : null;
   const kind: FfnIssueKind = ffn?.code ?? "UNKNOWN";
   const status = ffn?.status ?? null;
-  // Le disjoncteur refuse toutes les URLs sans toucher au réseau : une seule entrée pour lui
+  // Le disjoncteur et le plafond du site refusent toutes les URLs sans toucher au réseau :
+  // une seule entrée pour chacun
+  const message = error instanceof Error ? error.message : String(error);
   const resource =
     kind === "BLOCKED" && status === null
-      ? `${source}:disjoncteur`
+      ? `${source}:${message === PLAFOND_MESSAGE ? "plafond" : "disjoncteur"}`
       : (url ?? `${source}:${operation}`);
   return {
     source,
     kind,
     resource: cut(resource),
     operation,
-    message: cut(error instanceof Error ? error.message : String(error)),
+    message: cut(message),
     status,
   };
 }
