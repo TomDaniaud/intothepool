@@ -89,6 +89,7 @@ export {
   type SeasonTime,
   seasonTimes,
   targetQualification,
+  topPoints,
 } from "./analysis/qualifications";
 export {
   type ClubMedals,

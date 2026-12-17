@@ -7,6 +7,7 @@ import {
   type EventQualification,
   referenceGap,
   targetQualification,
+  topPoints,
 } from "@intothepool/core/qualifications";
 import Link from "@/components/link";
 import { cardClass, ITEM_TITLE, ListRow, PoolBadge } from "@/components/ui";
@@ -222,6 +223,8 @@ export function QualificationGrids({
 }) {
   const groups = groupByGrid(list);
   if (groups.length === 0) return <QualificationEmpty />;
+  // Spécialité mesurée sur toutes les épreuves du nageur, pas seulement celles d'une grille
+  const top = topPoints(list);
   return (
     <div className="flex flex-col gap-5">
       {groups.map((g) => {
@@ -231,7 +234,7 @@ export function QualificationGrids({
           g.items.find((q) => q.stroke === stroke && q.distance === distance);
         const count = qualifiedCount(g.items);
         // Objectif de la grille (même choix que celui de la fiche), en bleu s'il reste à valider
-        const goal = targetQualification(g.items);
+        const goal = targetQualification(g.items, top);
         const target = goal && !goal.qualified ? goal : null;
         return (
           <section key={g.id} className="flex flex-col gap-0.5">
