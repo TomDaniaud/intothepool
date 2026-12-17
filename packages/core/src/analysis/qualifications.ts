@@ -118,14 +118,17 @@ export function referenceGap(q: EventQualification): { gapCs: number; fromRecord
   return null;
 }
 
+/** Poids de la spécialité face à l'écart relatif : la moitié de la part de points en moins */
+const SPECIALTY_WEIGHT = 0.5;
+
 /**
  * Retard d'une épreuve sur la spécialité du nageur : 0 pour son épreuve la plus cotée (points
- * FFN), la part de points en moins pour les autres, 1 pour une épreuve sans temps récent. Sans
- * aucun point connu, toutes les épreuves se valent.
+ * FFN), la part de points en moins pour les autres (pondérée par SPECIALTY_WEIGHT), le maximum
+ * pour une épreuve sans temps récent. Sans aucun point connu, toutes les épreuves se valent.
  */
 function specialtyPenalty(q: EventQualification, topPoints: number): number {
   if (topPoints <= 0) return 0;
-  return (topPoints - Math.min(q.points ?? 0, topPoints)) / topPoints;
+  return (SPECIALTY_WEIGHT * (topPoints - Math.min(q.points ?? 0, topPoints))) / topPoints;
 }
 
 /** Meilleurs points FFN du nageur, toutes épreuves de la liste */
