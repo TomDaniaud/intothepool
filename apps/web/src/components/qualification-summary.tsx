@@ -12,9 +12,6 @@ import Link from "@/components/link";
 import { cardClass, ITEM_TITLE, ListRow, PoolBadge } from "@/components/ui";
 import { formatTime, shortRaceLabel as shortRace, strokeShort } from "@/lib/format";
 
-/** Écart sous lequel une épreuve est « à portée » (mise en avant dans la grille) */
-export const NEAR_GAP_CS = 300;
-
 const STROKES = ["NL", "DOS", "BRASSE", "PAP", "4N"] as const;
 
 /** Nombre d'épreuves qualifiées, toutes grilles confondues */
@@ -171,53 +168,44 @@ function groupByGrid(list: EventQualification[]): GridGroup[] {
 }
 
 /**
- * Case d'une épreuve : qualifiée (verte, temps nagé), sinon temps de la grille et écart (au
- * record, marqué d'un astérisque, sans temps valable). L'objectif de la fiche, une seule case
- * par onglet, est en bleu.
+ * Case d'une épreuve : temps de la grille et écart (au record, marqué d'un astérisque, sans
+ * temps valable). Qualifiée, elle est verte ; l'objectif de la fiche, une seule case par onglet,
+ * est en bleu.
  */
 function EventCell({ q, target }: { q: EventQualification | undefined; target: boolean }) {
   if (!q) return <span className="bg-surface-sunken" />;
-  const gap = q.qualified ? null : referenceGap(q);
-  const near = gap !== null && gap.gapCs <= NEAR_GAP_CS;
+  // Qualifié : l'écart (négatif) au meilleur temps valable ; sinon au meilleur temps ou au record
+  const gap =
+    q.qualified && q.gapCs !== null ? { gapCs: q.gapCs, fromRecord: false } : referenceGap(q);
   return (
     <span
       className={`flex min-w-0 flex-col items-center justify-center gap-0.5 px-0.5 py-2 text-center ${
-        q.qualified
-          ? "bg-better-tint"
-          : target
-            ? "bg-signal-soon-tint"
-            : near
-              ? "bg-tile-strong"
-              : "bg-tile"
+        q.qualified ? "bg-better-tint" : target ? "bg-signal-soon-tint" : "bg-tile"
       }`}
     >
       <span className="text-[0.75rem] leading-tight font-semibold tabular-nums">
-        {formatTime(q.qualified ? q.bestCs : q.targetCs)}
+        {formatTime(q.targetCs)}
       </span>
       <span
         className={`text-[0.6875rem] leading-tight tabular-nums ${
           q.qualified
-            ? "font-extrabold text-better-text"
+            ? "font-bold text-better-text"
             : target
-              ? "font-extrabold text-signal-soon"
-              : near
-                ? "font-bold"
-                : "text-text-muted"
+              ? "font-bold text-signal-soon"
+              : "text-text-muted"
         }`}
       >
-        {q.qualified
-          ? "qualifié"
-          : gap
-            ? `${gap.gapCs > 0 ? "+" : "−"}${formatTime(Math.abs(gap.gapCs))}${gap.fromRecord ? "*" : ""}`
-            : "–"}
+        {gap
+          ? `${gap.gapCs > 0 ? "+" : "−"}${formatTime(Math.abs(gap.gapCs))}${gap.fromRecord ? "*" : ""}`
+          : "–"}
       </span>
     </span>
   );
 }
 
 /**
- * Page complète : pour chaque championnat, une grille nage × distance de ses épreuves. Une case
- * qualifiée montre le temps nagé ; les autres, le temps de la grille et ce qui manque.
+ * Page complète : pour chaque championnat, une grille nage × distance de ses épreuves : le temps
+ * de la grille et l'écart, en vert quand l'épreuve est qualifiée.
  */
 export function QualificationGrids({
   list,
