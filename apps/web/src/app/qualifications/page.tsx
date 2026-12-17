@@ -92,7 +92,7 @@ export default async function QualificationsPage() {
         </ul>
       )}
       <SectionTitle aside={`saison ${INTERNATIONAL_SEASON - 1}-${INTERNATIONAL_SEASON}`}>
-        Europe et monde
+        Internationale
       </SectionTitle>
       <ul className="flex flex-col pb-6">
         {INTERNATIONAL_GRIDS.map((g) => (
