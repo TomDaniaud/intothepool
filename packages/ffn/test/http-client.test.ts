@@ -155,4 +155,22 @@ describe("décodage selon le charset", () => {
     const http = client(fetchImpl as unknown as typeof fetch);
     await expect(http.getText("https://x/a")).resolves.toBe("été");
   });
+
+  it("n'envoie pas la requête quand le plafond la refuse", async () => {
+    const fetchImpl = vi.fn(async () => ok("x"));
+    const acquire = vi.fn(async () => false);
+    const http = client(fetchImpl as unknown as typeof fetch, { acquire });
+    const error = await http.getText("https://x/a").catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(FfnError);
+    expect((error as FfnError).code).toBe("BLOCKED");
+    expect(acquire).toHaveBeenCalledWith("https://x/a");
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it("envoie la requête quand le plafond l'autorise", async () => {
+    const fetchImpl = vi.fn(async () => ok("x"));
+    const http = client(fetchImpl as unknown as typeof fetch, { acquire: () => true });
+    await expect(http.getText("https://x/a")).resolves.toBe("x");
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
 });

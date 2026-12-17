@@ -18,6 +18,7 @@ export {
   type FfnErrorEvent,
   type HttpClient,
   type HttpClientOptions,
+  PLAFOND_MESSAGE,
   type RequestEvent,
 } from "./http/client";
 export { createDeduper } from "./http/dedupe";
