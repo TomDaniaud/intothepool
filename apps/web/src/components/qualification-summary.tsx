@@ -169,7 +169,7 @@ function groupByGrid(list: EventQualification[]): GridGroup[] {
 
 /**
  * Case d'une épreuve : temps de la grille et écart (au record, marqué d'un astérisque, sans
- * temps valable). Qualifiée, elle est verte ; l'objectif de la fiche, une seule case par onglet,
+ * temps valable). Qualifiée, elle est verte ; l'objectif de chaque grille, s'il reste à valider,
  * est en bleu.
  */
 function EventCell({ q, target }: { q: EventQualification | undefined; target: boolean }) {
@@ -222,9 +222,6 @@ export function QualificationGrids({
 }) {
   const groups = groupByGrid(list);
   if (groups.length === 0) return <QualificationEmpty />;
-  // L'objectif de la fiche, s'il reste à valider : une seule case en bleu
-  const goal = targetQualification(list);
-  const target = goal && !goal.qualified ? goal : null;
   return (
     <div className="flex flex-col gap-5">
       {groups.map((g) => {
@@ -233,6 +230,9 @@ export function QualificationGrids({
         const find = (stroke: string, distance: number) =>
           g.items.find((q) => q.stroke === stroke && q.distance === distance);
         const count = qualifiedCount(g.items);
+        // Objectif de la grille (même choix que celui de la fiche), en bleu s'il reste à valider
+        const goal = targetQualification(g.items);
+        const target = goal && !goal.qualified ? goal : null;
         return (
           <section key={g.id} className="flex flex-col gap-0.5">
             <ListRow
