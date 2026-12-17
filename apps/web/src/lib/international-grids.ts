@@ -1,11 +1,11 @@
 import type { QualificationGrid } from "@intothepool/ffn";
 
 /**
- * Temps de sélection en équipe de France pour les championnats d'Europe et du monde, recopiés
- * du document de la FFN « Critères de sélection 2027 » (natation course, mis à jour le
- * 23 octobre 2026). Extranat ne publie que les grilles nationales : celles-ci sont saisies à la
- * main, à reprendre chaque saison. Les championnats d'Europe en petit bassin n'y figurent pas
- * encore (critères annoncés une fois le programme connu).
+ * Temps de sélection en équipe de France pour les compétitions internationales, recopiés du
+ * document de la FFN « Critères de sélection 2027 » (natation course, version de novembre 2026,
+ * pages mises à jour jusqu'au 28 novembre). Extranat ne publie que les grilles nationales :
+ * celles-ci sont saisies à la main, à reprendre chaque saison. Les championnats d'Europe en
+ * petit bassin n'y figurent pas encore (critères annoncés une fois le programme connu).
  */
 export const SELECTION_CRITERIA_URL = "https://www.ffnatation.fr/criteres-de-selection";
 
@@ -13,7 +13,7 @@ export const SELECTION_CRITERIA_URL = "https://www.ffnatation.fr/criteres-de-sel
 export const INTERNATIONAL_SEASON = 2027;
 
 export interface InternationalGrid extends QualificationGrid {
-  scope: "monde" | "europe";
+  scope: "monde" | "europe" | "mediterranee";
   place: string;
   dates: string;
   /** Âges admis, en clair */
@@ -38,15 +38,19 @@ function toCs(value: string): number {
   return (Number(m[1] ?? 0) * 60 + Number(m[2])) * 100 + Number(m[3]);
 }
 
+type Columns = QualificationGrid["sections"][number]["columns"];
+
 /**
  * Tableau saisi comme dans le document : « 50 NL  24.65 24.56 | 21.83 21.69 », dames à gauche
- * du « | », messieurs à droite, une valeur par colonne.
+ * du « | », messieurs à droite, une valeur par colonne ; « - » : épreuve non ouverte à ce sexe.
+ * Les colonnes sont communes, ou propres à chaque sexe ({ F, M }).
  */
 function sections(
   table: string,
-  columns: QualificationGrid["sections"][number]["columns"],
+  columns: Columns | { F: Columns; M: Columns },
   quota: number | null,
 ): QualificationGrid["sections"] {
+  const byGender = Array.isArray(columns) ? { F: columns, M: columns } : columns;
   const rows = table
     .trim()
     .split("\n")
@@ -55,30 +59,33 @@ function sections(
       const [distance, stroke] = event.split(" ");
       const code = STROKES[stroke ?? ""];
       if (!code) throw new Error(`Épreuve illisible : ${line}`);
-      const cells = (times: string) => {
+      const cells = (times: string, cols: Columns) => {
+        if (times.trim() === "-") return null;
         const values = times.trim().split(/\s+/);
-        if (values.length !== columns.length) throw new Error(`Colonnes en trop : ${line}`);
+        if (values.length !== cols.length) throw new Error(`Nombre de colonnes : ${line}`);
         return values.map((t) => ({ timeCs: toCs(t), quota }));
       };
-      return { distance: Number(distance), stroke: code, women: cells(women), men: cells(men) };
+      return {
+        distance: Number(distance),
+        stroke: code,
+        F: cells(women, byGender.F),
+        M: cells(men, byGender.M),
+      };
     });
-  return [
-    {
-      gender: "F",
-      columns,
-      rows: rows.map((r) => ({ distance: r.distance, stroke: r.stroke, cells: r.women })),
-    },
-    {
-      gender: "M",
-      columns,
-      rows: rows.map((r) => ({ distance: r.distance, stroke: r.stroke, cells: r.men })),
-    },
-  ];
+  return (["F", "M"] as const).map((gender) => ({
+    gender,
+    columns: byGender[gender],
+    // Une épreuve fermée à ce sexe (800 NL messieurs du FOJE…) n'a pas de ligne
+    rows: rows.flatMap((r) => {
+      const cells = r[gender];
+      return cells ? [{ distance: r.distance, stroke: r.stroke, cells }] : [];
+    }),
+  }));
 }
 
 const open = (label: string) => ({ label, minBirthYear: null, maxBirthYear: null });
 const born = (label: string, min: number, max: number) => ({
-  label: `${label}(${min} - ${max})`,
+  label: min === max ? `${label}(${min})` : `${label}(${min} - ${max})`,
   minBirthYear: min,
   maxBirthYear: max,
 });
@@ -95,7 +102,7 @@ export const INTERNATIONAL_GRIDS: InternationalGrid[] = [
     ages: null,
     rules: [
       "T1 : temps à réaliser en finale A des championnats de France Élite (Dunkerque, du 29 mai au 3 juin), en séries pour les 800 et 1500 nage libre. La participation à ces championnats est obligatoire.",
-      "T2 : meilleur temps réalisé du 1er septembre 2026 au 23 mai 2027, sur une compétition au calendrier World Aquatics ; un seul nageur par épreuve peut être retenu ainsi.",
+      "T2 : meilleur temps réalisé du 1er septembre 2026 au 23 mai 2027, sur une compétition référencée World Aquatics (ou une autre, annoncée au directeur technique national six semaines avant) ; un seul nageur par épreuve peut être retenu ainsi.",
       "Les deux meilleures performances de chaque épreuve sont proposées à la sélection.",
     ],
     sections: sections(
@@ -129,10 +136,10 @@ export const INTERNATIONAL_GRIDS: InternationalGrid[] = [
     season: INTERNATIONAL_SEASON,
     poolSize: 50,
     place: "Istanbul (TUR)",
-    dates: "du 19 au 23 juin 2027",
+    dates: "du 16 au 18 juin 2027",
     ages: "19 à 23 ans (nés de 2004 à 2008)",
     rules: [
-      "Temps à réaliser du 1er janvier au 13 mai 2027 ; quatre nageurs au plus par épreuve.",
+      "Temps à réaliser du 1er janvier au 13 mai 2027, aux championnats de Ligues #1, aux Challenges nationaux #1 et #2 ou sur une compétition European Aquatics ou World Aquatics ; quatre nageurs au plus par épreuve.",
       "Standard A : les deux premiers nageurs de chaque épreuve sous ce temps, sans restriction d'âge.",
       "Standard B : deux places réservées aux deux premiers nageurs de 19 et 20 ans (nés en 2007 et 2008) sous ce temps.",
     ],
@@ -204,13 +211,12 @@ export const INTERNATIONAL_GRIDS: InternationalGrid[] = [
     scope: "monde",
     season: INTERNATIONAL_SEASON,
     poolSize: 50,
-    place: "Lieu à déterminer",
-    dates: "dates à déterminer",
+    place: "Oeiras (POR)",
+    dates: "du 16 au 21 août 2027",
     ages: "14 à 18 ans (nés de 2009 à 2013)",
     rules: [
       "Temps à réaliser aux championnats de France U18 (du 27 avril au 2 mai) ; deux nageurs au plus par épreuve.",
       "Places restées libres : complétées avec les temps réalisés aux championnats d'Europe juniors (Bjelovar, du 29 juin au 4 juillet).",
-      "La participation de l'équipe de France dépend encore du lieu retenu.",
     ],
     sections: sections(
       `
@@ -236,6 +242,113 @@ export const INTERNATIONAL_GRIDS: InternationalGrid[] = [
       2,
     ),
   },
+  {
+    id: "universiade-2027",
+    name: "Jeux mondiaux universitaires",
+    scope: "monde",
+    season: INTERNATIONAL_SEASON,
+    poolSize: 50,
+    place: "Chungcheong (KOR)",
+    dates: "du 2 au 8 août 2027",
+    ages: "étudiants de 17 à 25 ans (règle FISU)",
+    rules: [
+      "Être licencié à la Fédération française du sport universitaire (FFSU) pour la saison 2026-2027 et participer aux championnats de France FFSU.",
+      "Temps à réaliser aux championnats de France Élite (Dunkerque, du 29 mai au 3 juin), en finale A, sinon en finale B (en séries pour les 800 et 1500 nage libre) ; deux nageurs au plus par épreuve.",
+      "Les diplômés de 2026 peuvent encore être proposés, les Jeux n'ayant lieu que tous les deux ans.",
+    ],
+    sections: sections(
+      `
+      50 NL     25.06 | 22.22
+      100 NL    54.62 | 48.97
+      200 NL    1:58.88 | 1:47.87
+      400 NL    4:11.27 | 3:48.94
+      800 NL    8:32.32 | 7:53.41
+      1500 NL   16:23.18 | 15:07.69
+      50 DOS    28.10 | 25.06
+      100 DOS   1:00.63 | 54.28
+      200 DOS   2:11.58 | 1:59.21
+      50 BR     30.95 | 27.49
+      100 BR    1:07.54 | 1:00.30
+      200 BR    2:26.06 | 2:11.41
+      50 PAP    26.22 | 23.47
+      100 PAP   58.78 | 52.26
+      200 PAP   2:11.16 | 1:57.46
+      200 4N    2:13.43 | 1:59.97
+      400 4N    4:42.95 | 4:17.03
+      `,
+      [born("17-25 ans", 2002, 2010)],
+      2,
+    ),
+  },
+  {
+    id: "foje-2027",
+    name: "Festival olympique de la jeunesse européenne",
+    scope: "europe",
+    season: INTERNATIONAL_SEASON,
+    poolSize: 50,
+    place: "Lignano Sabbiadoro (ITA)",
+    dates: "du 25 au 31 juillet 2027",
+    ages: "14 et 15 ans (nés en 2012 et 2013)",
+    rules: [
+      "Temps à réaliser aux championnats de France U18 (du 27 avril au 2 mai) ; deux nageurs au plus par épreuve, classés selon leur meilleure performance.",
+      "Deux épreuves individuelles au plus par nageur ; seize nageurs au plus dans la sélection, dont six places réservées aux filles et six aux garçons, départagées au nombre d'épreuves acquises puis à l'IMPR.",
+    ],
+    sections: sections(
+      `
+      50 NL     26.66 | 24.54
+      100 NL    57.95 | 53.09
+      200 NL    2:05.47 | 1:57.22
+      400 NL    4:23.76 | 4:07.48
+      800 NL    9:01.70 | -
+      1500 NL   - | 16:20.63
+      100 DOS   1:04.66 | 1:00.01
+      200 DOS   2:19.41 | 2:10.19
+      100 BR    1:11.91 | 1:06.57
+      200 BR    2:35.44 | 2:26.28
+      100 PAP   1:02.30 | 57.33
+      200 PAP   2:19.89 | 2:07.82
+      200 4N    2:21.95 | 2:11.45
+      400 4N    5:01.45 | 4:42.46
+      `,
+      [born("14-15 ans", 2012, 2013)],
+      2,
+    ),
+  },
+  {
+    id: "comen-2027",
+    name: "Coupe de la COMEN",
+    scope: "mediterranee",
+    season: INTERNATIONAL_SEASON,
+    poolSize: 50,
+    place: "Athènes (GRE)",
+    dates: "du 18 au 20 juin 2027",
+    ages: "filles de 13 à 15 ans (nées de 2012 à 2014), garçons de 15 et 16 ans (nés en 2011 et 2012)",
+    rules: [
+      "Temps à réaliser aux championnats de France U18 (du 27 avril au 2 mai) ; deux nageurs au plus par épreuve, classés selon leur meilleure performance.",
+      "Standard A : filles et garçons. Standard B : pour compléter les places restantes, filles de 13 ans (nées en 2014).",
+      "Seize filles et seize garçons au plus, départagés au nombre d'épreuves acquises puis à l'IMPR ; des nageurs très proches des temps peuvent être retenus pour renforcer l'équipe.",
+    ],
+    sections: sections(
+      `
+      50 NL     27.00 27.50 | 24.03
+      100 NL    58.43 59.35 | 52.08
+      200 NL    2:06.84 2:08.57 | 1:55.28
+      400 NL    4:25.41 4:29.65 | 4:03.72
+      800 NL    9:04.44 9:10.38 | -
+      1500 NL   - | 16:10.82
+      100 DOS   1:05.68 1:06.40 | 58.70
+      200 DOS   2:21.18 2:23.22 | 2:07.80
+      100 BR    1:13.17 1:14.13 | 1:05.54
+      200 BR    2:37.98 2:39.84 | 2:22.90
+      100 PAP   1:03.19 1:04.31 | 56.73
+      200 PAP   2:22.02 2:24.28 | 2:07.45
+      200 4N    2:22.93 2:24.56 | 2:08.81
+      400 4N    5:05.67 5:06.17 | 4:39.33
+      `,
+      { F: [born("A", 2012, 2014), born("B", 2014, 2014)], M: [born("A", 2011, 2012)] },
+      2,
+    ),
+  },
 ];
 
 export const findInternationalGrid = (id: string) => INTERNATIONAL_GRIDS.find((g) => g.id === id);
@@ -246,9 +359,16 @@ export const findInternationalGrid = (id: string) => INTERNATIONAL_GRIDS.find((g
  * standard le plus large qui lui est ouvert, ou T2 pour les Mondiaux (temps réalisé n'importe
  * où dans la saison, T1 ne comptant qu'en finale des France Élite).
  */
+type SwimmerColumn = {
+  from: number;
+  label: string;
+  minBirthYear: number | null;
+  maxBirthYear: number | null;
+};
+
 const SWIMMER_COLUMNS: Record<
   string,
-  Array<{ from: number; label: string; minBirthYear: number | null; maxBirthYear: number | null }>
+  SwimmerColumn[] | { F: SwimmerColumn[]; M: SwimmerColumn[] }
 > = {
   "monde-2027": [{ from: 1, label: "T2", minBirthYear: null, maxBirthYear: null }],
   "europe-u23-2027": [
@@ -259,22 +379,32 @@ const SWIMMER_COLUMNS: Record<
     { from: 0, label: "A", minBirthYear: 2009, maxBirthYear: 2010 },
     { from: 1, label: "B", minBirthYear: 2011, maxBirthYear: 2013 },
   ],
+  "comen-2027": {
+    F: [
+      { from: 0, label: "A", minBirthYear: 2012, maxBirthYear: 2013 },
+      { from: 1, label: "B", minBirthYear: 2014, maxBirthYear: 2014 },
+    ],
+    M: [{ from: 0, label: "A", minBirthYear: 2011, maxBirthYear: 2012 }],
+  },
 };
 
 export const SWIMMER_INTERNATIONAL_GRIDS: QualificationGrid[] = INTERNATIONAL_GRIDS.map((g) => {
-  const columns = SWIMMER_COLUMNS[g.id];
-  if (!columns) return g;
+  const byGrid = SWIMMER_COLUMNS[g.id];
+  if (!byGrid) return g;
   return {
     ...g,
-    sections: g.sections.map((s) => ({
-      ...s,
-      columns: columns.map(({ label, minBirthYear, maxBirthYear }) => ({
-        label,
-        minBirthYear,
-        maxBirthYear,
-      })),
-      rows: s.rows.map((r) => ({ ...r, cells: columns.map((c) => r.cells[c.from] ?? null) })),
-    })),
+    sections: g.sections.map((s) => {
+      const columns = Array.isArray(byGrid) ? byGrid : byGrid[s.gender];
+      return {
+        ...s,
+        columns: columns.map(({ label, minBirthYear, maxBirthYear }) => ({
+          label,
+          minBirthYear,
+          maxBirthYear,
+        })),
+        rows: s.rows.map((r) => ({ ...r, cells: columns.map((c) => r.cells[c.from] ?? null) })),
+      };
+    }),
   };
 });
 
@@ -288,4 +418,9 @@ export const SWIMMER_GRID_NOTES: Record<string, string> = {
     "Critères de sélection FFN 2027 : standard A, ou B pour les 14-16 ans ; temps à réaliser en finale A des France U18.",
   "monde-juniors-2027":
     "Critères de sélection FFN 2027 : temps à réaliser aux France U18 (ou aux Europe juniors).",
+  "universiade-2027":
+    "Critères de sélection FFN 2027 : temps à réaliser en finale des France Élite ; licence FFSU obligatoire.",
+  "foje-2027": "Critères de sélection FFN 2027 : temps à réaliser aux France U18.",
+  "comen-2027":
+    "Critères de sélection FFN 2027 : standard A, ou B pour les filles nées en 2014 ; temps à réaliser aux France U18.",
 };
