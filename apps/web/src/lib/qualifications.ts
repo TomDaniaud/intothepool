@@ -10,6 +10,7 @@ import {
   seasonTimes,
   todayInParis,
 } from "@intothepool/core";
+import { cache } from "react";
 import { SWIMMER_INTERNATIONAL_GRIDS } from "@/lib/international-grids";
 import { getQualificationGrids } from "@/lib/qualification-grids";
 import { getDb, getFfn } from "@/lib/server";
@@ -22,7 +23,7 @@ import { getDb, getFfn } from "@/lib/server";
  * la limite est atteinte ou Extranat indisponible, l'historique déjà en base sert. Les grilles
  * internationales (critères de sélection FFN) sont rendues à part.
  */
-export async function loadQualifications(
+export const loadQualifications = cache(async function loadQualifications(
   iuf: string,
   swimmer: { gender: string | null; birthYear: number | null },
   userId: string,
@@ -48,4 +49,4 @@ export async function loadQualifications(
     international: qualificationStatus(SWIMMER_INTERNATIONAL_GRIDS, swimmer, times, since),
     since,
   };
-}
+});

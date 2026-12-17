@@ -97,6 +97,7 @@ Une section en **aperçu** (fiche nageur, administration) montre ses premières 
 | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
 | `Toggle` / `ToggleLinks`       | Bascule à deux options (état local / état dans l'URL). Un libellé trop long est rogné (« Engagem… »). `deep` sous un `PageHeader`. |
 | `Segmented` / `SegmentedLinks` | Choix de 3 options et plus (2 options donnent un `Toggle`). Sous un en-tête, passer par `PageHeader tabs`.                         |
+| `TabbedPage`                   | En-tête et onglets de contenus rendus côté serveur ; l'onglet choisi va dans l'ancre (`#international`), la page reste en cache.  |
 | `SwapMark`                     | Rond « ⇄ » sur les jointures.                                                                                                      |
 
 ## `carousel.tsx` : carrousel

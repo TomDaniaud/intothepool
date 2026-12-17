@@ -108,7 +108,10 @@ export default async function QualificationGridPage({ params }: { params: Params
       />
       <QualificationGridView
         grid={grid}
-        back={{ href: "/qualifications", label: "Grilles" }}
+        back={{
+          href: international ? "/qualifications#international" : "/qualifications",
+          label: "Grilles",
+        }}
         columnsLabel={international ? "temps" : "âge"}
         footer={international ? <SelectionRules grid={grid} /> : undefined}
       >

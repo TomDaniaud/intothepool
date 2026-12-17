@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { ListRow, Notice, PageHeader, PageTitle, SectionTitle } from "@/components/ui";
+import { TabbedPage } from "@/components/tabbed-page";
+import { ListRow, Notice, PageTitle } from "@/components/ui";
 import { INTERNATIONAL_GRIDS, INTERNATIONAL_SEASON } from "@/lib/international-grids";
 import { getQualificationGrids } from "@/lib/qualification-grids";
 import { breadcrumbs, keywords, shareMetadata } from "@/lib/seo";
@@ -55,56 +56,88 @@ export default async function QualificationsPage() {
           }}
         />
       )}
-      <PageHeader back={{ href: "/", label: "Accueil" }}>
-        <PageTitle
-          sub={
-            <>
-              Les temps à réaliser pour les championnats de France, d'Europe et du monde, d'après la
-              FFN.
-            </>
-          }
-        >
-          Grilles de qualification
-        </PageTitle>
-      </PageHeader>
-      <SectionTitle aside={season ? `saison ${season - 1}-${season}` : undefined}>
-        Championnats de France
-      </SectionTitle>
-      {grids.length === 0 ? (
-        <div>
-          <Notice tone="warning">Les grilles sont momentanément indisponibles.</Notice>
-        </div>
-      ) : (
-        <ul className="flex flex-col">
-          {grids.map((g) => (
-            <li key={g.id}>
-              <ListRow
-                href={`/qualifications/${g.id}`}
-                title={g.name}
-                meta={`${g.poolSize ? `Bassin de ${g.poolSize} m` : "Bassin non précisé"}${
-                  g.sections.every((s) => s.rows.every((r) => r.cells.every((c) => !c?.timeCs)))
-                    ? " · sélection au classement"
-                    : ""
-                }`}
-              />
-            </li>
-          ))}
-        </ul>
-      )}
-      <SectionTitle aside={`saison ${INTERNATIONAL_SEASON - 1}-${INTERNATIONAL_SEASON}`}>
-        Internationale
-      </SectionTitle>
-      <ul className="flex flex-col pb-6">
-        {INTERNATIONAL_GRIDS.map((g) => (
-          <li key={g.id}>
-            <ListRow
-              href={`/qualifications/${g.id}`}
-              title={g.name}
-              meta={`${g.place} · ${g.dates}`}
-            />
-          </li>
-        ))}
-      </ul>
+      <TabbedPage
+        back={{ href: "/", label: "Accueil" }}
+        label="Championnats"
+        header={
+          <PageTitle
+            sub={
+              <>
+                Les temps à réaliser pour les championnats de France, d'Europe et du monde, d'après
+                la FFN.
+              </>
+            }
+          >
+            Grilles de qualification
+          </PageTitle>
+        }
+        tabs={[
+          {
+            id: "national",
+            label: "National",
+            content:
+              grids.length === 0 ? (
+                <div className="pt-5">
+                  <Notice tone="warning">Les grilles sont momentanément indisponibles.</Notice>
+                </div>
+              ) : (
+                <>
+                  {season ? <SeasonLine season={season} /> : null}
+                  <ul className="flex flex-col pb-6">
+                    {grids.map((g) => (
+                      <li key={g.id}>
+                        <ListRow
+                          href={`/qualifications/${g.id}`}
+                          title={g.name}
+                          meta={`${g.poolSize ? `Bassin de ${g.poolSize} m` : "Bassin non précisé"}${
+                            g.sections.every((s) =>
+                              s.rows.every((r) => r.cells.every((c) => !c?.timeCs)),
+                            )
+                              ? " · sélection au classement"
+                              : ""
+                          }`}
+                        />
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              ),
+          },
+          {
+            id: "international",
+            label: "International",
+            content: (
+              <>
+                <SeasonLine
+                  season={INTERNATIONAL_SEASON}
+                  note="critères de sélection en équipe de France"
+                />
+                <ul className="flex flex-col pb-6">
+                  {INTERNATIONAL_GRIDS.map((g) => (
+                    <li key={g.id}>
+                      <ListRow
+                        href={`/qualifications/${g.id}`}
+                        title={g.name}
+                        meta={`${g.place} · ${g.dates}`}
+                      />
+                    </li>
+                  ))}
+                </ul>
+              </>
+            ),
+          },
+        ]}
+      />
     </main>
+  );
+}
+
+/** Saison des grilles de l'onglet, en tête de liste */
+function SeasonLine({ season, note }: { season: number; note?: string }) {
+  return (
+    <p className="px-4 pt-4 pb-1 text-xs text-text-muted">
+      Saison {season - 1}-{season}
+      {note ? ` · ${note}` : ""}
+    </p>
   );
 }
