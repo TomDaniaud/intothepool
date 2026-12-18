@@ -196,15 +196,11 @@ function SeasonTiles({
   const steady = form === null || Math.abs(form) < 0.05;
   const target = targetQualification(qualifications);
   const gap = target && !target.qualified ? referenceGap(target) : null;
-  // Cases colorées sur l'en-tête encre : texte encre sur les teintes claires, blanc sur les foncées
-  const dark = "text-ink";
-  const darkSmall = "text-ink/75";
   return (
     <Tiles columns="repeat(3, minmax(0, 1fr))">
       <Tile
         wrap
-        className={`bg-level-dep ${dark}`}
-        smallClassName={darkSmall}
+        className="bg-ink-raised"
         // Rang français sur sa spécialité (top n %) : pas encore calculé, annoncé « À venir » ;
         // en petit, les points FFN de sa meilleure course de la saison
         big="À venir"
@@ -216,9 +212,9 @@ function SeasonTiles({
       />
       <Tile
         wrap
-        // Forme : vert de progrès, rouge de recul, encre relevée si stable ou inconnue
-        className={steady ? "bg-ink-raised-2" : `${form > 0 ? "bg-better" : "bg-worse"} ${dark}`}
-        smallClassName={steady ? undefined : darkSmall}
+        className="bg-ink-raised-2"
+        // Clair sur le fond encre : vert de progrès, rouge de recul
+        bigClassName={`display-m ${steady ? "" : form > 0 ? "text-better" : "text-worse"}`}
         big={
           form === null
             ? "—"
@@ -230,11 +226,7 @@ function SeasonTiles({
       />
       <Tile
         wrap
-        // Prochaine qualification en bleu ; obtenue, le rouge des championnats nationaux
-        className={
-          target?.qualified ? "bg-level-nat text-on-level-nat" : "bg-level-reg text-on-level-reg"
-        }
-        smallClassName="text-white/80"
+        className="bg-ink-raised-3"
         big={
           !target
             ? "—"
