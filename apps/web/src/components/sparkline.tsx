@@ -9,7 +9,7 @@ interface Point {
 
 /**
  * Courbe des temps dans le temps (plus haut = plus rapide), records personnels en évidence.
- * `compact` : petite courbe d'une ligne de liste, seul le meilleur temps est marqué.
+ * `compact` : petite courbe d'une ligne de liste, seul le meilleur temps est marqué (en vert).
  * `transitionName` : nom de View Transition, pour que la courbe se change en une autre.
  */
 export function Sparkline({
@@ -60,8 +60,8 @@ export function Sparkline({
             key={`${p.date}-${p.timeCs}`}
             cx={x(p)}
             cy={y(p)}
-            r={compact ? 2 : 2.5}
-            className={muted ? "fill-line-strong" : "fill-ink"}
+            r={compact ? 2.25 : 2.5}
+            className={muted ? "fill-line-strong" : compact ? "fill-better-text" : "fill-ink"}
           >
             {/* Un seul nœud texte : <title> n'accepte pas plusieurs enfants sans décalage d'hydratation */}
             <title>{`Record ${formatTime(p.timeCs)} le ${p.date}`}</title>

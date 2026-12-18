@@ -104,6 +104,8 @@ export function ProgressionChart({
   if (!shown) return null;
   const cx = x(ts[current] ?? 0);
   const cy = y(shown.timeCs);
+  const recordX = x(ts[recordIndex] ?? 0);
+  const recordY = y(points[recordIndex]?.timeCs ?? 0);
 
   return (
     <div
@@ -198,13 +200,25 @@ export function ProgressionChart({
               opacity={0.3}
             />
           )}
+          {/* Record : point vert dans un halo doux, toujours visible */}
+          <circle cx={recordX} cy={recordY} r={9} className="fill-better" opacity={0.45} />
           <circle
-            cx={cx}
-            cy={cy}
-            r={4.5}
-            className="fill-ink stroke-surface-sunken"
-            strokeWidth={2}
+            cx={recordX}
+            cy={recordY}
+            r={4}
+            className="fill-better-text stroke-surface-sunken"
+            strokeWidth={1.5}
           />
+          {/* Curseur sur une autre course */}
+          {current !== recordIndex && (
+            <circle
+              cx={cx}
+              cy={cy}
+              r={4.5}
+              className="fill-ink stroke-surface-sunken"
+              strokeWidth={2}
+            />
+          )}
         </svg>
         {target && targetY !== null && (
           <span
