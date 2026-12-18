@@ -1,9 +1,30 @@
+import { findInternationalGrid } from "@/lib/international-grids";
 import { LEVEL, ogImage } from "@/lib/og";
 import { getQualificationGrids } from "@/lib/qualification-grids";
 
 /** Aperçu d'une grille de qualification quand son lien est partagé (1200 × 630) */
 export async function GET(_: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  const international = findInternationalGrid(id);
+  if (international) {
+    const level = LEVEL.INTERNATIONAL as (typeof LEVEL)[string];
+    const events = new Set(
+      international.sections.flatMap((s) => s.rows.map((r) => `${r.distance}${r.stroke}`)),
+    );
+    return ogImage({
+      band: [level.bg],
+      chip: { label: "Sélection", bg: level.bg, fg: level.fg },
+      eyebrow: `${international.place} · ${international.season}`,
+      title: [international.name],
+      subtitle: "Les temps de sélection en équipe de France",
+      stats: [
+        { value: "50 m", label: "bassin" },
+        { value: String(events.size), label: "épreuves" },
+      ],
+      footer: "D'après les critères de sélection de la FFN",
+      frozen: true,
+    });
+  }
   const grid = (await getQualificationGrids()).find((g) => g.id === id);
   if (!grid) return new Response("Not found", { status: 404 });
   const national = LEVEL.NATIONAL as (typeof LEVEL)[string];

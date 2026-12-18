@@ -16,6 +16,8 @@ export interface SeasonTime {
   /** Résultat en base (carte à partager), null pour une performance connue seulement d'Extranat */
   resultId?: string | null;
   place?: string | null;
+  /** Points FFN de la performance (table de cotation) */
+  points?: number | null;
 }
 
 /**
@@ -24,7 +26,7 @@ export interface SeasonTime {
  */
 export function seasonTimes(
   races: RaceRecord[],
-  history: Array<HistoryTime & { city?: string | null }>,
+  history: Array<HistoryTime & { city?: string | null; points?: number | null }>,
 ): SeasonTime[] {
   const key = (t: {
     distance: number;
@@ -41,6 +43,7 @@ export function seasonTimes(
     date: r.date,
     resultId: r.resultId,
     place: r.location,
+    points: r.points,
   }));
   const known = new Set(fromRaces.map(key));
   const fromHistory: SeasonTime[] = history
@@ -52,6 +55,7 @@ export function seasonTimes(
       date: h.performedOn,
       resultId: null,
       place: h.city ?? null,
+      points: h.points ?? null,
     }))
     .filter((t) => !known.has(key(t)));
   return [...fromRaces, ...fromHistory];
@@ -87,7 +91,7 @@ export interface EventQualification {
   poolSize: "25" | "50";
   targetCs: number;
   quota: number | null;
-  /** Meilleur temps de la saison dans le bassin de la grille */
+  /** Meilleur temps valable (voir `validFrom`) dans le bassin de la grille */
   bestCs: number | null;
   qualified: boolean;
   /** Écart au temps de la grille (> 0 : il manque encore ce temps) */
@@ -95,8 +99,13 @@ export interface EventQualification {
   /** Record dans le bassin de la grille, toutes saisons : la référence tant que la saison n'a pas de temps */
   recordCs: number | null;
   recordDate: string | null;
-  /** Première course de la saison sous le temps de la grille */
+  /** Première course valable sous le temps de la grille */
   qualifyingSwim: SeasonTime | null;
+  /**
+   * Meilleurs points FFN du nageur sur l'épreuve, tous bassins, depuis le début de la saison
+   * précédente : mesure de sa spécialité (null sans temps récent)
+   */
+  points: number | null;
 }
 
 /**
@@ -109,23 +118,47 @@ export function referenceGap(q: EventQualification): { gapCs: number; fromRecord
   return null;
 }
 
+/** Poids de la spécialité face à l'écart relatif : la moitié de la part de points en moins */
+const SPECIALTY_WEIGHT = 0.5;
+
 /**
- * Épreuve cible : parmi celles pas encore validées cette saison, la plus proche du temps de la
- * grille qu'il reste à atteindre (écart au meilleur temps de la saison, sinon au record). Sans
- * temps à gagner, celle dont le record passe déjà sous la grille de plus près (à refaire cette
- * saison) ; si tout est validé, la dernière validée.
+ * Retard d'une épreuve sur la spécialité du nageur : 0 pour son épreuve la plus cotée (points
+ * FFN), la part de points en moins pour les autres (pondérée par SPECIALTY_WEIGHT), le maximum
+ * pour une épreuve sans temps récent. Sans aucun point connu, toutes les épreuves se valent.
  */
-export function targetQualification(list: EventQualification[]): EventQualification | null {
-  let ahead: { q: EventQualification; gap: number } | null = null;
-  let redo: { q: EventQualification; gap: number } | null = null;
+function specialtyPenalty(q: EventQualification, topPoints: number): number {
+  if (topPoints <= 0) return 0;
+  return (SPECIALTY_WEIGHT * (topPoints - Math.min(q.points ?? 0, topPoints))) / topPoints;
+}
+
+/** Meilleurs points FFN du nageur, toutes épreuves de la liste */
+export function topPoints(list: EventQualification[]): number {
+  return Math.max(0, ...list.map((q) => q.points ?? 0));
+}
+
+/**
+ * Épreuve cible, parmi celles pas encore validées : écart relatif à la grille (au meilleur temps
+ * valable, sinon au record), auquel s'ajoute le retard de l'épreuve sur la spécialité du nageur
+ * (voir specialtyPenalty) ; le plus petit total l'emporte, ce qui favorise ses spécialités. Sans
+ * temps à gagner, une épreuve dont le record passe déjà sous la grille (à refaire), selon le même
+ * total ; si tout est validé, la dernière validée. `top` : meilleurs points de référence, par
+ * défaut ceux de la liste (à passer pour comparer une seule grille au reste du nageur).
+ */
+export function targetQualification(
+  list: EventQualification[],
+  top: number = topPoints(list),
+): EventQualification | null {
+  let ahead: { q: EventQualification; score: number } | null = null;
+  let redo: { q: EventQualification; score: number } | null = null;
   for (const q of list) {
     if (q.qualified) continue;
     const ref = referenceGap(q);
     if (!ref) continue;
+    const score = Math.abs(ref.gapCs) / q.targetCs + specialtyPenalty(q, top);
     if (ref.gapCs > 0) {
-      if (!ahead || ref.gapCs < ahead.gap) ahead = { q, gap: ref.gapCs };
-    } else if (!redo || ref.gapCs > redo.gap) {
-      redo = { q, gap: ref.gapCs };
+      if (!ahead || score < ahead.score) ahead = { q, score };
+    } else if (!redo || score < redo.score) {
+      redo = { q, score };
     }
   }
   if (ahead) return ahead.q;
@@ -156,17 +189,31 @@ export function columnIndex(
 }
 
 /**
+ * Début de la période où un temps qualifie aux championnats de France : le 1er janvier de
+ * l'année où commence la saison. L'Annuel Règlements FFN fixe pour la saison 2026 « Qualifications
+ * du 01/01/2025 au » date limite du championnat, pour chacun d'eux (U18, Élite, Open d'été,
+ * Challenges nationaux) : un temps du printemps de la saison passée compte encore.
+ */
+export function qualificationWindowStart(since: string): string {
+  return `${since.slice(0, 4)}-01-01`;
+}
+
+/**
  * Situation du nageur face à chaque grille : une ligne par épreuve où la grille fixe un temps
- * pour son sexe et son âge. Les temps comptés sont ceux de la saison (`since`, 1er septembre) ;
- * une grille d'une saison précédente s'applique à âge égal.
+ * pour son sexe et son âge. Les temps comptés sont ceux réalisés depuis `validFrom` (par défaut
+ * le début de saison `since`, 1er septembre ; voir qualificationWindowStart pour la période des
+ * règlements FFN) ; une grille d'une saison précédente s'applique à âge égal.
  */
 export function qualificationStatus(
   grids: QualificationGrid[],
   swimmer: { gender: string | null; birthYear: number | null },
   times: SeasonTime[],
   since: string,
+  validFrom: string = since,
 ): EventQualification[] {
   const out: EventQualification[] = [];
+  // Spécialité : points des deux dernières saisons
+  const pointsFrom = `${Number(since.slice(0, 4)) - 1}-09-01`;
   for (const grid of grids) {
     if (!grid.poolSize) continue;
     const pool = String(grid.poolSize) as "25" | "50";
@@ -189,7 +236,7 @@ export function qualificationStatus(
             t.distance === row.distance &&
             t.stroke === row.stroke &&
             t.poolSize === pool &&
-            t.date >= since,
+            t.date >= validFrom,
         )
         .sort((a, b) => a.date.localeCompare(b.date) || a.timeCs - b.timeCs);
       const best = swims.length ? Math.min(...swims.map((s) => s.timeCs)) : null;
@@ -199,6 +246,12 @@ export function qualificationStatus(
         if (!record || t.timeCs < record.timeCs) record = t;
       }
       const target = cell.timeCs;
+      let points: number | null = null;
+      for (const t of times) {
+        if (t.distance !== row.distance || t.stroke !== row.stroke) continue;
+        if (t.date < pointsFrom || !t.points) continue;
+        points = Math.max(points ?? 0, t.points);
+      }
       out.push({
         gridId: grid.id,
         gridName: grid.name,
@@ -214,6 +267,7 @@ export function qualificationStatus(
         recordCs: record?.timeCs ?? null,
         recordDate: record?.date ?? null,
         qualifyingSwim: swims.find((s) => s.timeCs <= target) ?? null,
+        points,
       });
     }
   }

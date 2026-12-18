@@ -4,6 +4,7 @@ import { computeMoments } from "../src/analysis/moments";
 import {
   columnIndex,
   qualificationStatus,
+  qualificationWindowStart,
   qualifyingSwims,
   referenceGap,
   targetQualification,
@@ -79,6 +80,23 @@ describe("qualificationStatus", () => {
     expect(nl).toMatchObject({ qualified: false, bestCs: null });
   });
 
+  it("période FFN : un temps depuis le 1er janvier de l'année de début de saison compte", () => {
+    expect(qualificationWindowStart("2025-09-01")).toBe("2025-01-01");
+    const status = qualificationStatus(
+      [grid],
+      { gender: "M", birthYear: 2011 },
+      times,
+      "2025-09-01",
+      qualificationWindowStart("2025-09-01"),
+    );
+    // 50 NL du 1er juin 2025 : saison passée, mais dans la période de qualification
+    expect(status.find((s) => s.stroke === "NL")).toMatchObject({
+      qualified: true,
+      bestCs: 2750,
+      gapCs: -50,
+    });
+  });
+
   it("devient un moment « qualification » avec le nom du championnat", () => {
     const status2 = qualificationStatus(
       [grid],
@@ -143,6 +161,47 @@ describe("épreuve cible", () => {
     expect(targetQualification(status)).toMatchObject({ stroke: "NL" });
     const onlyRedo = status.filter((s) => s.stroke === "DOS");
     expect(targetQualification(onlyRedo)).toMatchObject({ stroke: "DOS" });
+  });
+
+  it("favorise la spécialité : écart relatif, plus le retard de points FFN sur la meilleure épreuve", () => {
+    const status = qualificationStatus(
+      [grid],
+      swimmer,
+      [
+        // 100 dos : 0.7 % de retard, mais épreuve peu cotée (600 points)
+        {
+          distance: 100,
+          stroke: "DOS",
+          poolSize: "50",
+          timeCs: 6850,
+          date: "2025-10-01",
+          points: 600,
+        },
+        // 50 NL : 1.8 % de retard, sa spécialité (900 points, ici en 25 m)
+        {
+          distance: 50,
+          stroke: "NL",
+          poolSize: "50",
+          timeCs: 2850,
+          date: "2025-10-01",
+          points: 850,
+        },
+        {
+          distance: 50,
+          stroke: "NL",
+          poolSize: "25",
+          timeCs: 2700,
+          date: "2025-10-02",
+          points: 900,
+        },
+      ],
+      "2025-09-01",
+    );
+    expect(status.find((s) => s.stroke === "NL")?.points).toBe(900);
+    expect(targetQualification(status)).toMatchObject({ stroke: "NL", distance: 50 });
+    // Sans points, l'écart relatif seul : le 100 dos
+    const noPoints = status.map((s) => ({ ...s, points: null }));
+    expect(targetQualification(noPoints)).toMatchObject({ stroke: "DOS" });
   });
 
   it("la dernière qualification quand tout est validé ; null sans aucun temps", () => {

@@ -83,11 +83,13 @@ export {
   columnIndex,
   type EventQualification,
   qualificationStatus,
+  qualificationWindowStart,
   qualifyingSwims,
   referenceGap,
   type SeasonTime,
   seasonTimes,
   targetQualification,
+  topPoints,
 } from "./analysis/qualifications";
 export {
   type ClubMedals,

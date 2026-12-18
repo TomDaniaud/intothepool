@@ -1,5 +1,6 @@
 import { listSitemapEntries } from "@intothepool/core";
 import type { MetadataRoute } from "next";
+import { INTERNATIONAL_GRIDS } from "@/lib/international-grids";
 import { getQualificationGrids } from "@/lib/qualification-grids";
 import { getDb } from "@/lib/server";
 import { absoluteUrl } from "@/lib/site";
@@ -14,8 +15,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: absoluteUrl("/nouveautes"), changeFrequency: "weekly", priority: 0.3 },
     { url: absoluteUrl("/qualifications"), changeFrequency: "monthly", priority: 0.7 },
   ];
-  // Grilles de la saison (en cache un jour ; aucune si Extranat est indisponible)
-  const grids = (await getQualificationGrids()).map((g) => ({
+  // Grilles de la saison (nationales en cache un jour, aucune si Extranat est indisponible) et
+  // grilles Europe et monde
+  const grids = [...(await getQualificationGrids()), ...INTERNATIONAL_GRIDS].map((g) => ({
     url: absoluteUrl(`/qualifications/${g.id}`),
     changeFrequency: "monthly" as const,
     priority: 0.6,

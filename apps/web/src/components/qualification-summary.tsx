@@ -3,13 +3,15 @@
  * cible ; sur sa page, une grille nage × distance par championnat. Sans état : utilisable côté
  * serveur comme dans l'aperçu client de la fiche.
  */
-import { type EventQualification, referenceGap } from "@intothepool/core/qualifications";
+import {
+  type EventQualification,
+  referenceGap,
+  targetQualification,
+  topPoints,
+} from "@intothepool/core/qualifications";
 import Link from "@/components/link";
 import { cardClass, ITEM_TITLE, ListRow, PoolBadge } from "@/components/ui";
 import { formatTime, shortRaceLabel as shortRace, strokeShort } from "@/lib/format";
-
-/** Écart sous lequel une épreuve est « à portée » (mise en avant dans la grille) */
-export const NEAR_GAP_CS = 300;
 
 const STROKES = ["NL", "DOS", "BRASSE", "PAP", "4N"] as const;
 
@@ -35,6 +37,26 @@ export function QualificationEmpty() {
       </Link>
     </p>
   );
+}
+
+/** « 2026-01-01 » → « 1er janvier 2026 » */
+function frenchDate(iso: string) {
+  const [year, month, day] = iso.split("-").map(Number);
+  const months = [
+    "janvier",
+    "février",
+    "mars",
+    "avril",
+    "mai",
+    "juin",
+    "juillet",
+    "août",
+    "septembre",
+    "octobre",
+    "novembre",
+    "décembre",
+  ];
+  return `${day === 1 ? "1er" : day} ${months[(month ?? 1) - 1]} ${year}`;
 }
 
 /** Un chiffre de l'aperçu : petit libellé au-dessus, temps en dessous */
@@ -147,44 +169,62 @@ function groupByGrid(list: EventQualification[]): GridGroup[] {
 }
 
 /**
- * Case d'une épreuve : qualifié (temps nagé), sinon temps de la grille et écart (au record, marqué
- * d'un astérisque, sans temps cette saison)
+ * Case d'une épreuve : temps de la grille et écart (au record, marqué d'un astérisque, sans
+ * temps valable). Qualifiée, elle est verte ; l'objectif de chaque grille, s'il reste à valider,
+ * est en bleu.
  */
-function EventCell({ q }: { q: EventQualification | undefined }) {
+function EventCell({ q, target }: { q: EventQualification | undefined; target: boolean }) {
   if (!q) return <span className="bg-surface-sunken" />;
-  const gap = q.qualified ? null : referenceGap(q);
-  const near = gap !== null && gap.gapCs <= NEAR_GAP_CS;
+  // Qualifié : l'écart (négatif) au meilleur temps valable ; sinon au meilleur temps ou au record
+  const gap =
+    q.qualified && q.gapCs !== null ? { gapCs: q.gapCs, fromRecord: false } : referenceGap(q);
   return (
     <span
       className={`flex min-w-0 flex-col items-center justify-center gap-0.5 px-0.5 py-2 text-center ${
-        q.qualified ? "bg-level-nat-tint" : near ? "bg-tile-strong" : "bg-tile"
+        q.qualified ? "bg-better-tint" : target ? "bg-signal-soon-tint" : "bg-tile"
       }`}
     >
       <span className="text-[0.75rem] leading-tight font-semibold tabular-nums">
-        {formatTime(q.qualified ? q.bestCs : q.targetCs)}
+        {formatTime(q.targetCs)}
       </span>
       <span
         className={`text-[0.6875rem] leading-tight tabular-nums ${
-          q.qualified ? "font-extrabold text-better-text" : near ? "font-bold" : "text-text-muted"
+          q.qualified
+            ? "font-bold text-better-text"
+            : target
+              ? "font-bold text-signal-soon"
+              : "text-text-muted"
         }`}
       >
-        {q.qualified
-          ? "qualifié"
-          : gap
-            ? `${gap.gapCs > 0 ? "+" : "−"}${formatTime(Math.abs(gap.gapCs))}${gap.fromRecord ? "*" : ""}`
-            : "–"}
+        {gap
+          ? `${gap.gapCs > 0 ? "+" : "−"}${formatTime(Math.abs(gap.gapCs))}${gap.fromRecord ? "*" : ""}`
+          : "–"}
       </span>
     </span>
   );
 }
 
 /**
- * Page complète : pour chaque championnat, une grille nage × distance de ses épreuves. Une case
- * qualifiée montre le temps nagé ; les autres, le temps de la grille et ce qui manque.
+ * Page complète : pour chaque championnat, une grille nage × distance de ses épreuves : le temps
+ * de la grille et l'écart, en vert quand l'épreuve est qualifiée.
  */
-export function QualificationGrids({ list, since }: { list: EventQualification[]; since: string }) {
+export function QualificationGrids({
+  list,
+  since,
+  validFrom,
+  notes,
+}: {
+  list: EventQualification[];
+  since: string;
+  /** Début de la période où un temps compte (1er janvier pour les championnats de France) */
+  validFrom: string;
+  /** Note sous le tableau d'une grille, à la place de la saison de la grille FFN */
+  notes?: Record<string, string>;
+}) {
   const groups = groupByGrid(list);
   if (groups.length === 0) return <QualificationEmpty />;
+  // Spécialité mesurée sur toutes les épreuves du nageur, pas seulement celles d'une grille
+  const top = topPoints(list);
   return (
     <div className="flex flex-col gap-5">
       {groups.map((g) => {
@@ -193,6 +233,9 @@ export function QualificationGrids({ list, since }: { list: EventQualification[]
         const find = (stroke: string, distance: number) =>
           g.items.find((q) => q.stroke === stroke && q.distance === distance);
         const count = qualifiedCount(g.items);
+        // Objectif de la grille (même choix que celui de la fiche), en bleu s'il reste à valider
+        const goal = targetQualification(g.items, top);
+        const target = goal && !goal.qualified ? goal : null;
         return (
           <section key={g.id} className="flex flex-col gap-0.5">
             <ListRow
@@ -214,15 +257,15 @@ export function QualificationGrids({ list, since }: { list: EventQualification[]
                 <div key={s} className="contents">
                   <span className="eyebrow flex items-center pl-4">{strokeShort(s)}</span>
                   {distances.map((d) => (
-                    <EventCell key={d} q={find(s, d)} />
+                    <EventCell key={d} q={find(s, d)} target={find(s, d) === target} />
                   ))}
                 </div>
               ))}
             </div>
             <p className="px-4 pt-1 text-xs text-text-muted">
-              {seasonNote(g.season, since)}
+              {notes?.[g.id] ?? seasonNote(g.season, since)}
               {g.items.some((q) => !q.qualified && referenceGap(q)?.fromRecord)
-                ? " * Écart au record (saisons passées) : pas encore de temps cette saison dans ce bassin ; un record sous la grille (−) est à refaire."
+                ? ` * Écart au record : aucun temps valable (depuis le ${frenchDate(validFrom)}) dans ce bassin ; un record sous la grille (−) est à refaire.`
                 : ""}
             </p>
           </section>

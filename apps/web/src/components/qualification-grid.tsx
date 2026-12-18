@@ -43,11 +43,17 @@ export function QualificationGridView({
   grid,
   back,
   children,
+  footer,
+  columnsLabel = "âge",
 }: {
   grid: QualificationGrid;
   back: { href: string; label: string };
   /** Contenu de l'en-tête (titre, sous-titre) : le choix du sexe y est collé en onglets */
   children: ReactNode;
+  /** Sous le tableau : comment lire la grille, source */
+  footer?: ReactNode;
+  /** Ce que distinguent les colonnes : l'âge (grilles nationales) ou le niveau de temps */
+  columnsLabel?: string;
 }) {
   const [sectionIndex, setSection] = useState(0);
   const section = grid.sections[sectionIndex];
@@ -84,7 +90,7 @@ export function QualificationGridView({
           <thead className="contents">
             <tr className="contents">
               <th className="flex items-end bg-tile-soft pb-2 pl-4 text-left">
-                <span className="text-[0.6875rem] font-normal text-text-muted">âge</span>
+                <span className="text-[0.6875rem] font-normal text-text-muted">{columnsLabel}</span>
               </th>
               {columns.map((c) => {
                 const h = ageHeader(c);
@@ -142,6 +148,7 @@ export function QualificationGridView({
           </tbody>
         </table>
       </div>
+      {footer}
     </>
   );
 }
