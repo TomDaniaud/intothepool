@@ -24,6 +24,7 @@ import {
   standing,
   summarizeEvents,
   summarizeSeasons,
+  summarizeSwimmer,
   tally,
   toCsv,
 } from "../src";
@@ -200,6 +201,25 @@ describe("passages", () => {
     expect(scaleSwim(swim([3000, 6000, 9000], 12000), 6000)).toMatchObject({
       timeCs: 6000,
       splits: [{ cumulativeCs: 1500 }, { cumulativeCs: 3000 }, { cumulativeCs: 4500 }],
+    });
+  });
+});
+
+describe("bilan d'un nageur", () => {
+  it("résume l'année et la compare à la précédente", () => {
+    const list = [
+      race("2025-03-01", 6000, { points: 900 }),
+      race("2026-03-01", 5940, { points: 930 }),
+      race("2026-04-01", 5990, { points: 905 }),
+      race("2026-04-02", 13000, { distance: 200, points: 800 }),
+    ];
+    const s = summarizeSwimmer(list, "2026-06-01");
+    expect(s).toMatchObject({ count: 3, records: 1, topGain: 30, lastDate: "2026-04-02" });
+    expect(s.gainPercent).toBeCloseTo(1, 5);
+    expect(summarizeSwimmer([], "2026-06-01")).toMatchObject({
+      count: 0,
+      top: null,
+      lastDate: null,
     });
   });
 });

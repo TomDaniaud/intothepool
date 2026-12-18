@@ -194,3 +194,38 @@ export function groupBy<T, K>(list: T[], keyOf: (item: T) => K): Map<K, T[]> {
   }
   return groups;
 }
+
+export interface SwimmerSummary {
+  /** Courses des 12 derniers mois */
+  count: number;
+  /** Épreuves dont le record date de moins de 12 mois (premières courses exclues) */
+  records: number;
+  /** Gain médian entre les deux dernières années, sur les épreuves nagées les deux, en % */
+  gainPercent: number | null;
+  /** Course la mieux cotée des 12 derniers mois */
+  top: Race | null;
+  /** Sa cote face à la meilleure des 12 mois d'avant */
+  topGain: number | null;
+  lastDate: string | null;
+}
+
+const bestPoints = (races: Race[]) =>
+  races.reduce<Race | null>((a, r) => ((r.points ?? 0) > (a?.points ?? 0) ? r : a), null);
+
+/** L'année d'un nageur en une ligne, pour le comparer à d'autres */
+export function summarizeSwimmer(races: Race[], today: string): SwimmerSummary {
+  const yearAgo = shiftYears(today, -1);
+  const twoYearsAgo = shiftYears(today, -2);
+  const events = summarizeEvents(races, today);
+  const recent = races.filter((r) => r.date > yearAgo);
+  const top = bestPoints(recent);
+  const before = bestPoints(races.filter((r) => r.date > twoYearsAgo && r.date <= yearAgo));
+  return {
+    count: recent.length,
+    records: events.filter((e) => e.state === "progress").length,
+    gainPercent: median(events.map((e) => e.gainPercent).filter((g): g is number => g !== null)),
+    top,
+    topGain: top?.points && before?.points ? top.points - before.points : null,
+    lastDate: races.reduce<string | null>((a, r) => (a && a > r.date ? a : r.date), null),
+  };
+}

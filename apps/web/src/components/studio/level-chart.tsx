@@ -32,7 +32,7 @@ export interface ChartTargetLine {
   timeCs: number;
 }
 
-const PAD = { top: 16, right: 16, bottom: 28, left: 52 };
+const PAD = { top: 16, right: 24, bottom: 28, left: 52 };
 
 /** Pas de graduation lisible : 4 à 6 repères, en valeurs rondes de natation */
 function ticks(min: number, max: number): number[] {
