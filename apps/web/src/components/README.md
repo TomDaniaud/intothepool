@@ -38,17 +38,17 @@ ferait dépasser à un visiteur qui fait défiler. Un `prefetch` explicite reste
 
 ### Sections et listes
 
-| Brique                     | Usage                                                                                                                                                         |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `SectionTitle`             | Titre de section en capitales ; `aside` (info à droite) ou `href` (toute la ligne ouvre la page complète, « Voir tout » + chevron).                           |
-| `DayHeading`               | Jour d'un programme (« Samedi 21 ») et sa mention à droite.                                                                                                   |
-| `ListRow`                  | Ligne de liste cliquable : titre, détail, mention, chevron.                                                                                                   |
-| `CompetitionCard`          | Compétition en **liste** (fiche nageur, club…) : case de niveau à gauche, lieu, détail, dates, bandeau `live` facultatif. Toujours dans un `CompetitionList`. |
-| `CompetitionList`          | Pile de `CompetitionCard` (marge et espacement).                                                                                                              |
-| `CompetitionTile`          | Compétition en **bloc** (grille de l'accueil). Ce sont les deux seules présentations d'une compétition.                                                       |
-| `Chevron`                  | Chevron de navigation.                                                                                                                                        |
-| `Notice`                   | Message sur fond clair (vide, source indisponible) ; `tone="warning"` ; `role` quand il répond à une action.                                                  |
-| `Skeleton`, `SkeletonLine` | Chargement.                                                                                                                                                   |
+| Brique                     | Usage                                                                                                                                                                |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SectionTitle`             | Titre de section en capitales ; `aside` (info à droite) ou `href` (toute la ligne ouvre la page complète, « Voir tout » + chevron).                                  |
+| `DayHeading`               | Jour d'un programme (« Samedi 21 ») et sa mention à droite.                                                                                                          |
+| `ListRow`                  | Ligne de liste cliquable : titre, détail, mention, chevron. Sans `href`, avec `onToggle` : ligne dépliable (`expanded`, `controls`), chevron vers le bas ou le haut. |
+| `CompetitionCard`          | Compétition en **liste** (fiche nageur, club…) : case de niveau à gauche, lieu, détail, dates, bandeau `live` facultatif. Toujours dans un `CompetitionList`.        |
+| `CompetitionList`          | Pile de `CompetitionCard` (marge et espacement).                                                                                                                     |
+| `CompetitionTile`          | Compétition en **bloc** (grille de l'accueil). Ce sont les deux seules présentations d'une compétition.                                                              |
+| `Chevron`                  | Chevron de navigation.                                                                                                                                               |
+| `Notice`                   | Message sur fond clair (vide, source indisponible) ; `tone="warning"` ; `role` quand il répond à une action.                                                         |
+| `Skeleton`, `SkeletonLine` | Chargement.                                                                                                                                                          |
 
 Une section en **aperçu** (fiche nageur, administration) montre ses premières lignes sous un
 `SectionTitle` avec `href` ; sa **page complète** reprend les mêmes lignes dans un
@@ -57,12 +57,12 @@ Une section en **aperçu** (fiche nageur, administration) montre ses premières 
 
 ### Cases et cartes
 
-| Brique            | Usage                                                                                                          |
-| ----------------- | -------------------------------------------------------------------------------------------------------------- |
-| `Tiles`, `Tile`   | Rangée de cases chiffrées (en-têtes, admin).                                                                   |
-| `cardClass(tone)` | Carte de contenu (`neutral`, `qualified`, `gold`, `silver`, `bronze`), texte encre même posée dans un en-tête. |
-| `PoolBadge`       | Taille du bassin (25 m / 50 m).                                                                                |
-| `LockedCard`      | Aperçu flouté d'une analyse réservée, avec son action.                                                         |
+| Brique            | Usage                                                                                                                     |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `Tiles`, `Tile`   | Rangée de cases chiffrées (en-têtes, admin, épreuve dépliée) ; `wrap` : petit texte sur deux lignes au lieu d'être rogné. |
+| `cardClass(tone)` | Carte de contenu (`neutral`, `qualified`, `gold`, `silver`, `bronze`), texte encre même posée dans un en-tête.            |
+| `PoolBadge`       | Taille du bassin (25 m / 50 m).                                                                                           |
+| `LockedCard`      | Aperçu flouté d'une analyse réservée, avec son action.                                                                    |
 
 ### Direct
 
@@ -105,6 +105,14 @@ Une section en **aperçu** (fiche nageur, administration) montre ses premières 
 | Brique     | Usage                                                                                                                                                                                                                                                                                                                                   |
 | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `Carousel` | Cartes une à une : défilement aimanté au doigt, points de pagination, avance automatique (5 s, en boucle) arrêtée au toucher, au survol, au clavier ou si l'animation est réduite. `onInk` sur fond encre (points clairs, marge de l'en-tête). Utilisé par le fil de Mes nageurs (`followed-feed.tsx`), posé dans `PageHeader feature`. |
+
+## Progression
+
+| Brique              | Fichier                  | Usage                                                                                                                              |
+| ------------------- | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `Sparkline`         | `sparkline.tsx`          | Courbe des temps d'une épreuve ; `compact` : petite courbe d'une ligne de liste, `muted` : exemple grisé.                          |
+| `ProgressionEvents` | `progression-events.tsx` | Épreuves d'un bassin en `ListRow` dépliables : trois `Tile` et le graphique une fois ouvertes.                                     |
+| `ProgressionChart`  | `progression-chart.tsx`  | Graphique d'une épreuve (saisons, record en cours, grille) réglé aux doigts : pincer, glisser, toucher une course, double toucher. |
 
 ## Épreuves et frise
 

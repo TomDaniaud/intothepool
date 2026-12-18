@@ -100,9 +100,6 @@ const STROKE_LABEL: Record<string, string> = {
   PAP: "Papillon",
   "4N": "4 Nages",
 };
-/** « Nage libre », « Papillon », « 4 Nages » */
-export const strokeLabel = (stroke: string) => STROKE_LABEL[stroke] ?? stroke;
-
 const GENDER_LABEL: Record<string, string> = { F: "Dames", M: "Messieurs", X: "Mixtes" };
 
 /** « 200 Dos », « Relais 4×100 Nage libre Mixtes » (genre ajouté sur demande) */

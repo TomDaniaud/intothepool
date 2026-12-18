@@ -326,7 +326,7 @@ export function ProgressionChart({
       onKeyDown={onKeyDown}
       className="flex flex-col gap-1.5 outline-offset-2 focus-visible:outline-3 focus-visible:outline-ink"
     >
-      <div className="bg-surface p-1.5">
+      <div className="rounded-md bg-surface p-1.5">
         <svg
           ref={svgRef}
           viewBox={`0 0 ${W} ${H}`}

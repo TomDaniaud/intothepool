@@ -3,6 +3,8 @@
  * et du record personnel. Fonction pure : elle ne lit que des performances.
  */
 
+import { capitalizePlace } from "./moments";
+
 export interface PerformanceInput {
   distance: number;
   stroke: string;
@@ -11,7 +13,7 @@ export interface PerformanceInput {
   performedOn: string;
   level: string;
   points: number | null;
-  /** Ville de la compétition (historique Extranat) */
+  /** Ville de la compétition (historique Extranat, souvent en capitales) */
   city?: string | null;
 }
 
@@ -69,7 +71,7 @@ export function computeProgression(list: PerformanceInput[], today: string): Eve
         timeCs: p.timeCs,
         points: p.points,
         level: p.level,
-        city: p.city ?? null,
+        city: p.city ? capitalizePlace(p.city) : null,
         personalBest,
       };
     });

@@ -552,7 +552,8 @@ export function CompetitionCard({
 /**
  * Ligne de liste du nouveau style, sans carte : surtitre facultatif, titre en casse normale,
  * détail en petit, valeur et chevron à droite, filet en dessous. Toutes les listes de liens
- * passent par ici.
+ * passent par ici. Sans `href`, avec `onToggle`, la ligne déplie un panneau (`controls`) : un
+ * bouton dont le chevron pointe vers le bas, ou vers le haut une fois ouvert (`expanded`).
  */
 export function ListRow({
   href,
@@ -561,8 +562,11 @@ export function ListRow({
   eyebrow,
   aside,
   external = false,
+  expanded = false,
+  onToggle,
+  controls,
 }: {
-  href: string;
+  href?: string;
   title: ReactNode;
   meta?: ReactNode;
   eyebrow?: ReactNode;
@@ -570,9 +574,14 @@ export function ListRow({
   aside?: ReactNode;
   /** Site extérieur, ouvert dans un nouvel onglet */
   external?: boolean;
+  /** Ligne dépliable : panneau ouvert */
+  expanded?: boolean;
+  onToggle?: () => void;
+  /** Identifiant du panneau déplié */
+  controls?: string;
 }) {
   const className =
-    "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 border-b border-line py-3 pr-4 pl-4";
+    "grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 border-b border-line py-3 pr-4 pl-4 text-left";
   const content = (
     <>
       <span className="flex min-w-0 flex-col gap-0.5">
@@ -582,10 +591,24 @@ export function ListRow({
       </span>
       <span className="flex items-center gap-2 text-[0.8125rem] font-semibold text-text-secondary">
         {aside}
-        <Chevron />
+        <Chevron
+          className={`text-text-muted ${onToggle ? (expanded ? "-rotate-90" : "rotate-90") : ""}`}
+        />
       </span>
     </>
   );
+  if (onToggle || !href)
+    return (
+      <button
+        type="button"
+        aria-expanded={expanded}
+        aria-controls={controls}
+        onClick={onToggle}
+        className={className}
+      >
+        {content}
+      </button>
+    );
   return external ? (
     <a href={href} target="_blank" rel="noreferrer" className={className}>
       {content}

@@ -234,9 +234,7 @@ async function Progression({
         }
       />
       {list.length === 0 ? (
-        <p className="px-4 pt-5 text-[0.9375rem] text-text-muted">
-          Aucune course en bassin de {pool} m dans l'historique FFN.
-        </p>
+        <Notice>Aucune course en bassin de {pool} m dans l'historique FFN.</Notice>
       ) : (
         <ProgressionEvents events={list} />
       )}

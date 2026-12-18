@@ -80,7 +80,7 @@ describe("seasonSummary", () => {
       perf("2025-03-02", 6420, { points: 700 }),
       perf("2025-10-05", 6390, { points: 710 }), // record, saison passée
       perf("2026-10-05", 6400, { points: 705 }), // pas un record
-      perf("2026-11-02", 6350, { points: 725, city: "Rennes" }), // record de la saison
+      perf("2026-11-02", 6350, { points: 725, city: "RENNES" }), // record de la saison
       perf("2026-11-02", 3000, { distance: 50, points: 740 }), // première course : pas un record battu
     ],
     today,
@@ -101,7 +101,7 @@ describe("seasonSummary", () => {
     });
   });
 
-  it("garde la ville de chaque course", () => {
+  it("garde la ville de chaque course, en casse normale", () => {
     const nl100 = events.find((e) => e.distance === 100);
     expect(nl100?.points.at(-1)?.city).toBe("Rennes");
     expect(nl100?.points[0]?.city).toBeNull();
