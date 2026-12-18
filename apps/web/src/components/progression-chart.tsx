@@ -82,20 +82,14 @@ export function ProgressionChart({
   // Temps plus faible = meilleur = plus haut
   const y = (cs: number) => PAD + ((cs - lo) / (hi - lo)) * (H - 2 * PAD);
   const line = smoothPath(points.map((p, i) => [x(ts[i] ?? 0), y(p.timeCs)]));
-  // Chaque grille court depuis la gauche jusqu'à la première course qui l'atteint (toute la
-  // largeur si elle n'est pas encore atteinte) ; étiquettes trop proches d'une autre omises
+  // Grilles en filet pointillé sur toute la largeur ; atteintes, elles s'effacent (la courbe les a
+  // passées). Étiquettes trop proches d'une autre omises
   const placed: number[] = [];
   const gridLines = grids.map((g) => {
-    const reached = points.findIndex((p) => p.timeCs <= g.timeCs);
     const gy = y(g.timeCs);
-    const labelled = placed.every((other) => Math.abs(other - gy) >= 13);
+    const labelled = placed.every((other) => Math.abs(other - gy) >= 14);
     if (labelled) placed.push(gy);
-    return {
-      ...g,
-      y: gy,
-      x2: reached < 0 ? W : x(ts[reached] ?? 0),
-      labelled,
-    };
+    return { ...g, y: gy, reached: points.some((p) => p.timeCs <= g.timeCs), labelled };
   });
 
   // Course sous le curseur : écart au meilleur temps d'avant
@@ -206,12 +200,13 @@ export function ProgressionChart({
             <line
               key={g.timeCs}
               x1={0}
-              x2={g.x2}
+              x2={W}
               y1={g.y}
               y2={g.y}
-              className="stroke-level-nat"
-              strokeWidth={1.25}
-              strokeDasharray="5 4"
+              className={g.reached ? "stroke-line-strong" : "stroke-text-muted"}
+              strokeWidth={1}
+              strokeDasharray="1 3"
+              strokeLinecap="round"
             />
           ))}
           <path
@@ -253,15 +248,16 @@ export function ProgressionChart({
             />
           )}
         </svg>
+        {/* Étiquette des grilles : nom court et temps, dans le style des pastilles de bassin */}
         {gridLines
           .filter((g) => g.labelled)
           .map((g) => (
             <span
               key={g.timeCs}
-              className="pointer-events-none absolute left-0 -translate-y-full pb-0.5 text-[0.6875rem] font-semibold text-level-nat-text"
+              className={`pointer-events-none absolute left-0 -translate-y-1/2 rounded bg-surface-sunken px-1 text-[0.6875rem] leading-4 font-semibold ${g.reached ? "text-text-muted" : "text-text-secondary"}`}
               style={{ top: `${(g.y / H) * 100}%` }}
             >
-              {g.label} · {formatTime(g.timeCs)}
+              {g.label} <span className="tabular-nums">{formatTime(g.timeCs)}</span>
             </span>
           ))}
       </div>

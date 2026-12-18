@@ -87,39 +87,23 @@ describe("seasonSummary", () => {
   );
 
   it("compte les records battus depuis le début de saison, hors premières courses", () => {
-    expect(seasonSummary(events, "2026-09-01", today).recordsBeaten).toBe(1);
+    expect(seasonSummary(events, "2026-09-01").recordsBeaten).toBe(1);
   });
 
   it("compte les épreuves nagées et celles en record cette saison", () => {
-    const s = seasonSummary(events, "2026-09-01", today);
+    const s = seasonSummary(events, "2026-09-01");
     expect(s.eventsSwum).toBe(2);
     expect(s.eventsWithRecord).toBe(1);
   });
 
-  it("compare la meilleure cote des 12 derniers mois à celle des 12 mois d'avant", () => {
-    // Depuis le 28/11/2025 : 740 au 50 NL ; du 28/11/2024 au 28/11/2025 : 710 au 100 NL
-    expect(seasonSummary(events, "2026-09-01", today).pointsTrend).toEqual({
-      distance: 50,
-      stroke: "NL",
-      poolSize: "25",
-      points: 740,
-      previous: 710,
-    });
-    expect(seasonSummary([], "2026-09-01", today).pointsTrend).toBeNull();
-  });
-
-  it("retient le dernier record battu, hors premières courses", () => {
-    expect(seasonSummary(events, "2026-09-01", today).lastRecord).toEqual({
-      distance: 100,
-      stroke: "NL",
-      poolSize: "25",
-      timeCs: 6350,
-      date: "2026-11-02",
-    });
+  it("compte les courses de la saison et de toujours", () => {
+    const s = seasonSummary(events, "2026-09-01");
+    expect(s.racesSwum).toBe(3);
+    expect(s.racesTotal).toBe(5);
   });
 
   it("retient la course la mieux cotée de la saison", () => {
-    expect(seasonSummary(events, "2026-09-01", today).bestPerformance).toEqual({
+    expect(seasonSummary(events, "2026-09-01").bestPerformance).toEqual({
       distance: 50,
       stroke: "NL",
       poolSize: "25",
@@ -137,7 +121,7 @@ describe("seasonSummary", () => {
 
   it("sans course cette saison : rien", () => {
     // La forme se mesure sur 12 mois, pas sur la saison : elle reste
-    expect(seasonSummary(events, "2027-09-01", today)).toMatchObject({
+    expect(seasonSummary(events, "2027-09-01")).toMatchObject({
       recordsBeaten: 0,
       eventsSwum: 0,
       eventsWithRecord: 0,

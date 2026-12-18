@@ -7,7 +7,7 @@ import { ProgressionEvents } from "@/components/progression-events";
 import { ToggleLinks } from "@/components/toggle";
 import { buttonClass, Notice, PageHeader, PageTitle, Tile, Tiles } from "@/components/ui";
 import { getViewer } from "@/lib/auth/server";
-import { ageLabel, displayName, shortRaceLabel } from "@/lib/format";
+import { displayName, formatTime, shortRaceLabel } from "@/lib/format";
 import { getDb } from "@/lib/server";
 import { swimmerMetadata } from "../meta";
 import { loadProgression, type Swimmer } from "./data";
@@ -127,8 +127,8 @@ async function Progression({
         <Notice tone={data.tone}>{data.error}</Notice>
       </>
     );
-  const { history, today, since, events, toEvent } = data;
-  const summary = seasonSummary(events, since, today);
+  const { history, since, events, toEvent } = data;
+  const summary = seasonSummary(events, since);
 
   // Bassin montré : celui demandé, sinon celui de la course la plus récente
   const latest = [...events].sort((a, b) => b.lastDate.localeCompare(a.lastDate))[0];
@@ -141,7 +141,7 @@ async function Progression({
       <Header
         iuf={iuf}
         swimmer={swimmer}
-        tiles={<SeasonTiles summary={summary} today={today} />}
+        tiles={<SeasonTiles summary={summary} />}
         tabs={
           <ToggleLinks
             deep
@@ -167,59 +167,35 @@ async function Progression({
 }
 
 /**
- * Bilan en trois cases : rang français sur la spécialité (à venir, points FFN en attendant),
- * points FFN gagnés sur 12 mois, temps écoulé depuis le dernier record
+ * Bilan en trois cases : rang français sur la spécialité (à venir), la spécialité (temps et points
+ * FFN de la course la mieux cotée de la saison), courses nagées cette saison et depuis toujours
  */
-function SeasonTiles({
-  summary,
-  today,
-}: {
-  summary: ReturnType<typeof seasonSummary>;
-  today: string;
-}) {
-  const best = summary.bestPerformance;
-  const trend = summary.pointsTrend;
-  const gain = trend && trend.previous !== null ? trend.points - trend.previous : null;
-  const record = summary.lastRecord;
+function SeasonTiles({ summary }: { summary: ReturnType<typeof seasonSummary> }) {
+  const spe = summary.bestPerformance;
   return (
     <Tiles columns="repeat(3, minmax(0, 1fr))">
       <Tile
         wrap
         className="bg-ink-raised"
-        // Rang français sur sa spécialité (top n %) : pas encore calculé, annoncé « À venir » ;
-        // en petit, les points FFN de sa meilleure course de la saison
+        // Rang français sur la spécialité (top n %) : pas encore calculé
         big="À venir"
-        small={
-          best
-            ? `top français · ${best.points} pts · ${shortRaceLabel(best)} ${best.poolSize} m`
-            : "top français sur sa spécialité"
-        }
+        small="top français sur sa spécialité"
       />
       <Tile
         wrap
         className="bg-ink-raised-2"
-        // Points FFN gagnés en un an (meilleure cote des 12 derniers mois contre celle d'avant) ;
-        // sans course l'année d'avant, la cote seule
-        bigClassName={`display-m ${gain === null || gain === 0 ? "" : gain > 0 ? "text-better" : "text-worse"}`}
-        big={
-          !trend
-            ? "—"
-            : gain === null
-              ? `${trend.points} pts`
-              : `${gain > 0 ? "+" : gain < 0 ? "−" : ""}${Math.abs(gain)} pts`
+        big={spe ? formatTime(spe.timeCs) : "—"}
+        small={
+          spe
+            ? `spé · ${shortRaceLabel(spe)} ${spe.poolSize} m · ${spe.points} pts`
+            : "spécialité de la saison"
         }
-        // La cote elle-même est dans la première case : ici seulement son évolution
-        small="points FFN sur 12 mois"
       />
       <Tile
         wrap
         className="bg-ink-raised-3"
-        big={record ? ageLabel(record.date, today) : "—"}
-        small={
-          record
-            ? `depuis le dernier record · ${shortRaceLabel(record)} ${record.poolSize} m`
-            : "dernier record"
-        }
+        big={String(summary.racesSwum)}
+        small={`courses cette saison · ${summary.racesTotal} au total`}
       />
     </Tiles>
   );

@@ -255,13 +255,3 @@ export function gridShortName(name: string): string {
     .trim();
   return short || name;
 }
-
-/** Ancienneté courte d'une date ISO par rapport à aujourd'hui : « auj. », « 3 j », « 4 sem. », « 5 mois », « 2 ans » */
-export function ageLabel(iso: string, today: string): string {
-  const days = Math.round((Date.parse(today) - Date.parse(iso)) / 86_400_000);
-  if (days < 1) return "auj.";
-  if (days < 14) return `${days} j`;
-  if (days < 60) return `${Math.floor(days / 7)} sem.`;
-  if (days < 730) return `${Math.floor(days / 30.44)} mois`;
-  return `${Math.floor(days / 365.25)} ans`;
-}

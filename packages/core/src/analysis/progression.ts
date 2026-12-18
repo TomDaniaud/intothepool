@@ -116,25 +116,10 @@ export interface SeasonSummary {
   eventsSwum: number;
   /** Parmi elles, celles où un record a été battu depuis `since` */
   eventsWithRecord: number;
-  /**
-   * Points FFN sur 12 mois : meilleure cote des 12 derniers mois (et son épreuve), comparée à celle
-   * des 12 mois d'avant (`previous`, null sans course alors) ; null sans points récents
-   */
-  pointsTrend: {
-    distance: number;
-    stroke: string;
-    poolSize: "25" | "50";
-    points: number;
-    previous: number | null;
-  } | null;
-  /** Dernier record battu, toutes épreuves (une première course n'en est pas un) ; null sans record */
-  lastRecord: {
-    distance: number;
-    stroke: string;
-    poolSize: "25" | "50";
-    timeCs: number;
-    date: string;
-  } | null;
+  /** Courses nagées depuis `since` */
+  racesSwum: number;
+  /** Courses nagées depuis toujours */
+  racesTotal: number;
   /** Course la mieux cotée (points FFN) depuis `since`, null sans points */
   bestPerformance: {
     distance: number;
@@ -147,50 +132,21 @@ export interface SeasonSummary {
 }
 
 /** Bilan de la saison commencée à `since` (AAAA-MM-JJ), tous bassins */
-export function seasonSummary(
-  events: EventProgression[],
-  since: string,
-  today: string,
-): SeasonSummary {
+export function seasonSummary(events: EventProgression[], since: string): SeasonSummary {
   let recordsBeaten = 0;
   let eventsSwum = 0;
   let eventsWithRecord = 0;
+  let racesSwum = 0;
+  let racesTotal = 0;
   let bestPerformance: SeasonSummary["bestPerformance"] = null;
-  let pointsTrend: SeasonSummary["pointsTrend"] = null;
-  let previousPoints: number | null = null;
-  let lastRecord: SeasonSummary["lastRecord"] = null;
-  const yearAgo = shiftYear(today, -1);
-  const twoYearsAgo = shiftYear(today, -2);
   for (const e of events) {
     let swum = false;
     let beaten = false;
+    racesTotal += e.points.length;
     e.points.forEach((p, i) => {
-      if (p.personalBest && i > 0 && (!lastRecord || p.date >= lastRecord.date)) {
-        lastRecord = {
-          distance: e.distance,
-          stroke: e.stroke,
-          poolSize: e.poolSize,
-          timeCs: p.timeCs,
-          date: p.date,
-        };
-      }
-      if (p.points !== null && p.date <= today) {
-        if (p.date > yearAgo) {
-          if (!pointsTrend || p.points > pointsTrend.points) {
-            pointsTrend = {
-              distance: e.distance,
-              stroke: e.stroke,
-              poolSize: e.poolSize,
-              points: p.points,
-              previous: null,
-            };
-          }
-        } else if (p.date > twoYearsAgo && (previousPoints === null || p.points > previousPoints)) {
-          previousPoints = p.points;
-        }
-      }
       if (p.date < since) return;
       swum = true;
+      racesSwum++;
       if (p.personalBest && i > 0) {
         recordsBeaten++;
         beaten = true;
@@ -209,17 +165,7 @@ export function seasonSummary(
     if (swum) eventsSwum++;
     if (beaten) eventsWithRecord++;
   }
-  const trend: SeasonSummary["pointsTrend"] = pointsTrend
-    ? { ...(pointsTrend as NonNullable<SeasonSummary["pointsTrend"]>), previous: previousPoints }
-    : null;
-  return {
-    recordsBeaten,
-    eventsSwum,
-    eventsWithRecord,
-    bestPerformance,
-    pointsTrend: trend,
-    lastRecord,
-  };
+  return { recordsBeaten, eventsSwum, eventsWithRecord, racesSwum, racesTotal, bestPerformance };
 }
 
 function shiftYear(iso: string, years: number): string {
