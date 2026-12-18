@@ -184,10 +184,11 @@ export { getResultCard, getStoredHistory, getSwimmerRaces, type ResultCard } fro
 export {
   getRanking,
   isRankingFresh,
-  listStoredRankings,
+  listStoredRankingTimes,
   RANKING_MAX_AGE_MS,
   type RankingDeps,
   type StoredRanking,
+  type StoredRankingTimes,
 } from "./rankings";
 export {
   consumeRateLimit,

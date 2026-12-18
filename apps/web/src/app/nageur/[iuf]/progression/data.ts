@@ -2,20 +2,16 @@ import "server-only";
 import {
   computeProgression,
   consumeRateLimit,
-  type EventQualification,
   type getSwimmer,
   getSwimmerHistory,
   getSwimmerRaces,
   personalRecords,
-  qualificationStatus,
   seasonStart,
-  seasonTimes,
   todayInParis,
 } from "@intothepool/core";
 import { isFfnError } from "@intothepool/ffn";
 import type { ProgressionEvent } from "@/components/progression-events";
-import { gridShortName } from "@/lib/format";
-import { SWIMMER_INTERNATIONAL_GRIDS } from "@/lib/international-grids";
+import { eventTargets, swimmerGrids } from "@/lib/event-targets";
 import { getQualificationGrids } from "@/lib/qualification-grids";
 import { getDb, getFfn } from "@/lib/server";
 
@@ -64,19 +60,7 @@ export async function loadProgression(iuf: string, swimmer: Swimmer, userId: str
     getQualificationGrids().catch(() => []),
   ]);
   const records = personalRecords(races, history.performances);
-  // Même calcul que la page Qualifications, grilles nationales et internationales ouvertes à son âge
-  const times = seasonTimes(races, history.performances);
-  const qualificationsHref = `/nageur/${iuf}/qualifications`;
-  const qualifications: Graded[] = [
-    ...qualificationStatus(grids, swimmer, times, since).map((q) => ({
-      ...q,
-      href: qualificationsHref,
-    })),
-    ...qualificationStatus(SWIMMER_INTERNATIONAL_GRIDS, swimmer, times, since).map((q) => ({
-      ...q,
-      href: `${qualificationsHref}#international`,
-    })),
-  ];
+  const qualifications = swimmerGrids(iuf, swimmer, grids, races, history.performances, since);
 
   /** Épreuve prête pour la liste et le graphique */
   const toEvent = (e: Computed): ProgressionEvent => {
@@ -103,37 +87,6 @@ export async function loadProgression(iuf: string, swimmer: Swimmer, userId: str
   };
 
   return { history, since, events, toEvent };
-}
-
-/** Grille de l'épreuve et la page Qualifications où la retrouver (onglet national ou international) */
-type Graded = EventQualification & { href: string };
-
-/**
- * Deux grilles tracées sur le graphique d'une épreuve, nationales et internationales, dans ce
- * bassin : la plus dure déjà réussie (sous le record de toute la carrière) et la prochaine à
- * franchir (la plus accessible au-dessus du record). Avec une seule des deux, une seule ligne.
- */
-function eventTargets(
-  list: Graded[],
-  e: { distance: number; stroke: string; poolSize: "25" | "50" },
-  recordCs: number,
-): ProgressionEvent["targets"] {
-  const same = list.filter(
-    (q) => q.distance === e.distance && q.stroke === e.stroke && q.poolSize === e.poolSize,
-  );
-  const pick = (qs: Graded[], better: (a: Graded, b: Graded) => boolean) =>
-    qs.reduce<Graded | null>((a, q) => (!a || better(q, a) ? q : a), null);
-  const done = pick(
-    same.filter((q) => q.targetCs >= recordCs),
-    (q, a) => q.targetCs < a.targetCs,
-  );
-  const next = pick(
-    same.filter((q) => q.targetCs < recordCs),
-    (q, a) => q.targetCs > a.targetCs,
-  );
-  return [next, done]
-    .filter((q): q is Graded => q !== null)
-    .map((q) => ({ label: gridShortName(q.gridName), timeCs: q.targetCs, href: q.href }));
 }
 
 /** Segment d'adresse d'une épreuve dans l'analyse : bassin, nage, distance (« 25-DOS-200 ») */

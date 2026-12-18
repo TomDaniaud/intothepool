@@ -10,7 +10,7 @@ import type {
   RankingRow,
 } from "@intothepool/ffn";
 import { rankingSeasonBounds } from "@intothepool/studio";
-import { and, eq, inArray, isNotNull } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import type { Database } from "./db/client";
 import { rankings, swimmers } from "./db/schema";
 
@@ -101,14 +101,36 @@ export async function getRanking(
   };
 }
 
-/** Classements déjà en base pour des critères donnés, sans aucune lecture d'Extranat */
-export async function listStoredRankings(
+export interface StoredRankingTimes {
+  query: RankingQuery;
+  total: number;
+  /** Temps connus, du plus rapide au plus lent : tous, ou les 100 premiers */
+  times: number[];
+  readAt: Date;
+}
+
+/**
+ * Temps des classements déjà en base, sans lecture d'Extranat ni chargement des nageurs : sert aux
+ * tableaux qui couvrent toutes les épreuves d'un nageur.
+ */
+export async function listStoredRankingTimes(
   db: Database,
-  query: Pick<RankingQuery, "gender"> & { seasons: number[]; ages: number[] },
-): Promise<StoredRanking[]> {
+  query: { gender: "F" | "M"; seasons: number[]; ages: number[] },
+): Promise<StoredRankingTimes[]> {
   if (query.seasons.length === 0 || query.ages.length === 0) return [];
   const stored = await db
-    .select()
+    .select({
+      season: rankings.season,
+      poolSize: rankings.poolSize,
+      distance: rankings.distance,
+      stroke: rankings.stroke,
+      age: rankings.age,
+      total: rankings.total,
+      times: sql<
+        number[]
+      >`coalesce(${rankings.field}->'times', jsonb_path_query_array(${rankings.rows}, '$[*].timeCs'))`,
+      readAt: rankings.readAt,
+    })
     .from(rankings)
     .where(
       and(
@@ -117,7 +139,7 @@ export async function listStoredRankings(
         inArray(rankings.age, query.ages),
       ),
     );
-  return stored.map((r) => ({
+  return stored.map(({ total, times, readAt, ...r }) => ({
     query: {
       season: r.season,
       poolSize: Number(r.poolSize) as 25 | 50,
@@ -126,10 +148,9 @@ export async function listStoredRankings(
       stroke: r.stroke,
       age: r.age || null,
     },
-    total: r.total,
-    rows: r.rows,
-    field: r.field,
-    readAt: r.readAt,
+    total,
+    times,
+    readAt,
   }));
 }
 

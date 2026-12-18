@@ -1,0 +1,55 @@
+import type { RankingRow } from "@intothepool/ffn";
+import type { Pool, Race } from "@intothepool/studio";
+
+export interface StudioSwimmer {
+  iuf: string;
+  name: string;
+  birthYear: number | null;
+  gender: "F" | "M" | null;
+  clubName: string | null;
+}
+
+/** Temps de qualification ouvert au nageur, dans une épreuve */
+export interface StudioGrid {
+  key: string;
+  label: string;
+  timeCs: number;
+  href: string;
+}
+
+/** Tout ce que les pages du studio partagent sur le nageur affiché */
+export interface StudioData {
+  swimmer: StudioSwimmer;
+  races: Race[];
+  grids: StudioGrid[];
+  /** Nageurs suivis par le compte, pour changer de nageur et comparer */
+  followed: StudioSwimmer[];
+  syncedAt: string;
+  today: string;
+}
+
+export interface RankingKey {
+  season: number;
+  pool: Pool;
+  gender: "F" | "M";
+  distance: number;
+  stroke: string;
+  /** null : toutes catégories */
+  age: number | null;
+}
+
+/**
+ * `times` : les temps connus (100 premiers au moins) ; `rows` : les 100 premiers en détail ;
+ * `full` : tous les temps classés, lecture lourde la première fois.
+ */
+export type RankingDepth = "times" | "rows" | "full";
+
+export interface RankingData {
+  total: number;
+  times: number[];
+  rows?: RankingRow[];
+  readAt: string;
+}
+
+export const rankingKey = (k: RankingKey) =>
+  [k.season, k.pool, k.gender, k.stroke, k.distance, k.age ?? 0].join("|");
