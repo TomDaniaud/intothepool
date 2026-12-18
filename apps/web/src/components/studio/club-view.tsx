@@ -9,6 +9,7 @@ import {
   groupBy,
   rankingSeasonLabel,
   rankingSeasonOf,
+  seasonGains,
 } from "@intothepool/studio";
 import { useState } from "react";
 import Link from "@/components/link";
@@ -19,16 +20,19 @@ import { useStudio } from "./context";
 import { type Column, DataTable } from "./data-table";
 import {
   Choice,
+  Delta,
   EventName,
   eventText,
   Figures,
   Hint,
   Select,
+  signedPercent,
   useUrlState,
   ViewTitle,
   WithPanel,
 } from "./parts";
 import { RelayBuilder } from "./relay-builder";
+import { Pending } from "./standing-cell";
 
 type Swim = ClubRankingRow & EventRef;
 interface Member {
@@ -40,6 +44,8 @@ interface Member {
   swims: Swim[];
   /** Meilleur rang français à son âge, toutes épreuves */
   ageRank: number | null;
+  /** Gain médian sur la saison d'avant, en % ; null sans épreuve commune dans ce club */
+  gainPercent: number | null;
 }
 interface ClubEvent extends EventRef {
   key: string;
@@ -62,6 +68,11 @@ export function ClubView() {
   const swum = races.some((r) => rankingSeasonOf(r.date) === current);
   const season = Number(url.get("saison")) || (swum ? current : current - 1);
   const { data, error } = useClub(clubId ? { club: clubId, season, pool, gender } : null);
+  // Lue après la saison affichée : elle ne sert qu'à la progression
+  const last = useClub(
+    clubId && data && tab === "nageurs" ? { club: clubId, season: season - 1, pool, gender } : null,
+  );
+  const gains = data && last.data ? seasonGains(data.rows, last.data.rows) : null;
   const [open, setOpen] = useState<string | null>(null);
 
   if (!clubId)
@@ -86,6 +97,7 @@ export function ClubView() {
       best,
       swims: sorted,
       ageRank: ranks.length ? Math.min(...ranks) : null,
+      gainPercent: gains?.get(best.iuf) ?? null,
     };
   });
   const events: ClubEvent[] = [...groupBy(swims, eventKey).entries()]
@@ -207,7 +219,7 @@ export function ClubView() {
           name="club-nageurs"
           caption={`Nageurs classés, ${swimmer.clubName ?? "club"}`}
           rows={members}
-          columns={memberColumns(gender)}
+          columns={memberColumns(gender, !last.data && !last.error)}
           rowKey={(m) => m.iuf}
           onOpen={(m) => setOpen(m.iuf)}
           selected={open}
@@ -230,8 +242,9 @@ export function ClubView() {
       )}
       {tab === "relais" ? null : (
         <Hint>
-          Saison {rankingSeasonLabel(season)}. Le rang « à son âge » s'arrête à l'âge où la FFN ne
-          classe plus par année ; le rang tous âges reste dans le détail de chaque nageur.
+          Saison {rankingSeasonLabel(season)}. En vert, plus rapide que la saison d'avant. Le rang «
+          à son âge » s'arrête à l'âge où la FFN ne classe plus par année ; le rang tous âges reste
+          dans le détail de chaque nageur.
         </Hint>
       )}
     </WithPanel>
@@ -262,7 +275,7 @@ function ClubRelay({ club, season, pool }: { club: string; season: number; pool:
   return <RelayBuilder swimmers={swimmers} />;
 }
 
-const memberColumns = (gender: "F" | "M"): Column<Member>[] => [
+const memberColumns = (gender: "F" | "M", waiting: boolean): Column<Member>[] => [
   { id: "name", label: "Nageur", value: (m) => m.name },
   { id: "age", label: "Âge", from: "sm", value: (m) => m.age },
   {
@@ -287,6 +300,21 @@ const memberColumns = (gender: "F" | "M"): Column<Member>[] => [
     hint: "Son meilleur rang français à son âge, toutes épreuves de ce bassin",
     value: (m) => m.ageRank,
     cell: (m) => (m.ageRank ? ordinal(m.ageRank, gender) : "—"),
+  },
+  {
+    id: "gain",
+    label: "Progression",
+    hint: "Écart médian face à la saison d'avant, sur les épreuves nagées les deux fois pour ce club",
+    value: (m) => (m.gainPercent === null ? null : -m.gainPercent),
+    text: (m) => (m.gainPercent === null ? null : signedPercent(-m.gainPercent)),
+    cell: (m) =>
+      waiting ? (
+        <Pending />
+      ) : (
+        <Delta cs={m.gainPercent === null ? null : -m.gainPercent}>
+          {m.gainPercent === null ? "—" : signedPercent(-m.gainPercent)}
+        </Delta>
+      ),
   },
   {
     id: "count",

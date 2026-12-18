@@ -120,3 +120,28 @@ export function rankClubs<T extends { iuf: string; rank: number; clubName: strin
     }))
     .sort((a, b) => b.points - a.points);
 }
+
+interface SeasonSwim {
+  iuf: string;
+  distance: number;
+  stroke: string;
+  timeCs: number;
+}
+
+/**
+ * Progression de chaque nageur entre deux saisons : gain médian (en %, positif si plus rapide) sur
+ * les épreuves nagées les deux fois. Absent du résultat sans épreuve commune.
+ */
+export function seasonGains(now: SeasonSwim[], before: SeasonSwim[]): Map<string, number> {
+  const key = (s: SeasonSwim) => `${s.iuf}|${s.stroke}|${s.distance}`;
+  const previous = new Map(before.map((s) => [key(s), s.timeCs]));
+  const gains = new Map<string, number[]>();
+  for (const swim of now) {
+    const old = previous.get(key(swim));
+    if (!old) continue;
+    const list = gains.get(swim.iuf) ?? [];
+    list.push(((old - swim.timeCs) / old) * 100);
+    gains.set(swim.iuf, list);
+  }
+  return new Map([...gains].map(([iuf, list]) => [iuf, median(list) as number]));
+}

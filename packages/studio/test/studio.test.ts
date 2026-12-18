@@ -23,6 +23,7 @@ import {
   reach,
   referenceSwim,
   scaleSwim,
+  seasonGains,
   standing,
   summarizeEvents,
   summarizeSeasons,
@@ -349,5 +350,22 @@ describe("prochaine course", () => {
   it("se tait sans course dans l'année, ou sans recul", () => {
     expect(nextRace(list, "25-NL-100", "2028-08-01")).toBeNull();
     expect(nextRace(list.slice(0, 3), "25-NL-100", "2026-08-01")).toBeNull();
+  });
+});
+
+describe("seasonGains", () => {
+  const swim = (iuf: string, distance: number, timeCs: number) => ({
+    iuf,
+    distance,
+    stroke: "NL",
+    timeCs,
+  });
+  it("prend le gain médian sur les épreuves communes, et ignore les nouveaux venus", () => {
+    const gains = seasonGains(
+      [swim("1", 50, 2970), swim("1", 100, 6300), swim("1", 200, 13000), swim("2", 50, 3000)],
+      [swim("1", 50, 3000), swim("1", 100, 6000), swim("3", 50, 3000)],
+    );
+    expect([...gains.keys()]).toEqual(["1"]);
+    expect(gains.get("1")).toBeCloseTo(-2);
   });
 });
