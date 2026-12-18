@@ -178,7 +178,8 @@ const percent = (n: number) =>
   n.toLocaleString("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
 /**
- * Bilan en trois cases : épreuves en record cette saison, forme sur 12 mois (gain moyen en %),
+ * Bilan en trois cases : rang français sur la spécialité (à venir, points FFN en attendant),
+ * forme sur 12 mois (gain moyen en %),
  * prochaine qualification à aller chercher (ou celle déjà obtenue)
  */
 function SeasonTiles({
@@ -190,6 +191,7 @@ function SeasonTiles({
   qualifications: EventQualification[];
   swimmer: Swimmer;
 }) {
+  const best = summary.bestPerformance;
   const form = summary.formPercent;
   const steady = form === null || Math.abs(form) < 0.05;
   const target = targetQualification(qualifications);
@@ -203,8 +205,14 @@ function SeasonTiles({
         wrap
         className={`bg-level-dep ${dark}`}
         smallClassName={darkSmall}
-        big={summary.eventsSwum ? `${summary.eventsWithRecord} / ${summary.eventsSwum}` : "—"}
-        small="épreuves en record"
+        // Rang français sur sa spécialité (top n %) : pas encore calculé, annoncé « À venir » ;
+        // en petit, les points FFN de sa meilleure course de la saison
+        big="À venir"
+        small={
+          best
+            ? `top français · ${best.points} pts · ${shortRaceLabel(best)} ${best.poolSize} m`
+            : "top français sur sa spécialité"
+        }
       />
       <Tile
         wrap
