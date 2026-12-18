@@ -1,4 +1,5 @@
 import { formatTime } from "@/lib/format";
+import { smoothPath } from "@/lib/smooth-path";
 
 interface Point {
   date: string;
@@ -32,9 +33,7 @@ export function Sparkline({
   // Temps plus faible = meilleur = plus haut
   const y = (p: Point) =>
     pad + (max === min ? 0.5 : (p.timeCs - min) / (max - min)) * (height - 2 * pad);
-  const path = points
-    .map((p, i) => `${i === 0 ? "M" : "L"}${x(p).toFixed(1)},${y(p).toFixed(1)}`)
-    .join(" ");
+  const path = smoothPath(points.map((p) => [x(p), y(p)]));
 
   return (
     <svg

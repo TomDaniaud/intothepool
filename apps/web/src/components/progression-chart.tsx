@@ -2,6 +2,7 @@
 
 import { type KeyboardEvent, type PointerEvent, useEffect, useId, useRef, useState } from "react";
 import { formatIsoDate, formatTime } from "@/lib/format";
+import { smoothPath } from "@/lib/smooth-path";
 
 export interface ChartPoint {
   date: string;
@@ -291,9 +292,8 @@ export function ProgressionChart({
     if (!prev || ax - prev.x >= 42) axis.push({ x: ax, label: a.label });
   }
 
-  const line = points
-    .map((p, i) => `${i ? "L" : "M"}${x(ts[i] ?? 0).toFixed(1)},${y(p.timeCs).toFixed(1)}`)
-    .join("");
+  // Courbe des temps lissée ; l'escalier du record garde ses marches nettes
+  const line = smoothPath(points.map((p, i) => [x(ts[i] ?? 0), y(p.timeCs)]));
   let record = Number.POSITIVE_INFINITY;
   let stair = "";
   points.forEach((p, i) => {
