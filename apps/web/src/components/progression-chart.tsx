@@ -75,11 +75,15 @@ export function ProgressionChart({
   const times = points.map((p) => p.timeCs);
   let lo = Math.min(...times);
   let hi = Math.max(...times);
-  // Grilles toujours tracées, même loin du record : l'échelle s'étend pour les montrer
-  const grids = targets;
+  // Grilles toujours tracées. Une grille encore à faire très loin du record écraserait la courbe :
+  // elle est dessinée à une petite distance au-dessus (15 % de l'amplitude des temps), son
+  // étiquette gardant le vrai temps
+  const best = lo;
+  const pull = Math.max((hi - lo) * 0.15, 30);
+  const grids = targets.map((g) => ({ ...g, drawnCs: Math.max(g.timeCs, best - pull) }));
   for (const g of grids) {
-    lo = Math.min(lo, g.timeCs);
-    hi = Math.max(hi, g.timeCs);
+    lo = Math.min(lo, g.drawnCs);
+    hi = Math.max(hi, g.drawnCs);
   }
   const margin = Math.max(20, (hi - lo) * 0.08);
   lo -= margin;
@@ -91,7 +95,7 @@ export function ProgressionChart({
   // passées). Étiquettes trop proches d'une autre omises
   const placed: number[] = [];
   const gridLines = grids.map((g) => {
-    const gy = y(g.timeCs);
+    const gy = y(g.drawnCs);
     const labelled = placed.every((other) => Math.abs(other - gy) >= 14);
     if (labelled) placed.push(gy);
     return { ...g, y: gy, reached: points.some((p) => p.timeCs <= g.timeCs), labelled };
