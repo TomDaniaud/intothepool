@@ -33,6 +33,7 @@ import { type Column, DataTable } from "./data-table";
 import { nextGrid, StateBadge } from "./events-view";
 import { LevelChart } from "./level-chart";
 import { LevelsTable } from "./levels-table";
+import { LocalRanks } from "./local-ranks";
 import {
   BlockTitle,
   Choice,
@@ -315,6 +316,7 @@ export function EventView() {
           ) : (
             <Hint>La FFN ne classe pas cette épreuve à votre âge.</Hint>
           )}
+          {last.query ? <LocalRanks query={last.query} timeCs={last.best.timeCs} /> : null}
           <Simulator row={last} grids={grids.filter((g) => g.key === summary.key)} />
         </div>
       </div>

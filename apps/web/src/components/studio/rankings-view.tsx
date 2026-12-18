@@ -1,6 +1,6 @@
 "use client";
 
-import { findRankingArea, RANKING_AREAS, type RankingRow, rankingArea } from "@intothepool/ffn";
+import { RANKING_AREAS, type RankingRow, rankingArea } from "@intothepool/ffn";
 import {
   type EventRef,
   eventKey,
@@ -22,6 +22,7 @@ import { buttonClass, Notice } from "@/components/ui";
 import { displayName, formatIsoDate, formatTime, titleCase } from "@/lib/format";
 import { latestSeasonBests, standingOf } from "@/lib/studio/standing";
 import type { RankingKey } from "@/lib/studio/types";
+import { useNearAreas } from "@/lib/studio/use-near-areas";
 import { retryRankings, useRankings } from "@/lib/studio/use-rankings";
 import { ClubsTable } from "./clubs-table";
 import { useStudio } from "./context";
@@ -118,15 +119,7 @@ export function RankingsView() {
   const light = useRankings([query], "rows")(query);
   const beyond =
     mine !== null && standingOf(light.data, mine.timeCs)?.rank === null && age !== null;
-  // Sa région et son département, d'après sa ligne ou celle d'un nageur du même club
-  const france = useRankings([national], "rows")(national).data?.rows ?? [];
-  const near =
-    france.find((r) => r.iuf === swimmer.iuf) ??
-    france.find((r) => r.clubName !== null && r.clubName === swimmer.clubName);
-  const areas = [
-    findRankingArea("region", near?.region),
-    findRankingArea("department", near?.department),
-  ].filter((a) => a !== null);
+  const areas = useNearAreas(swimmer, national);
   const full = useRankings(beyond ? [query] : [], "full")(query);
   const state = beyond ? { ...full, data: light.data } : light;
   const { data } = light;
