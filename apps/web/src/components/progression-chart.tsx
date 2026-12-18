@@ -38,7 +38,7 @@ export function ProgressionChart({
   label,
   rest,
   transition,
-  tall = false,
+  shape = "row",
   action,
 }: {
   points: ChartPoint[];
@@ -49,12 +49,12 @@ export function ProgressionChart({
   rest?: ReactNode;
   /** Suffixe des noms de View Transition (courbe-…, temps-…) */
   transition?: string;
-  /** Courbe plus haute, pour une page à elle seule (analyse d'une épreuve) */
-  tall?: boolean;
+  /** Proportions : `row` dans une ligne dépliée, `wide` plus allongée (studio en paysage) */
+  shape?: "row" | "wide";
   /** Action sous la courbe, entre les dates (« Ouvrir dans l'analyse ») ; sinon l'aide au geste */
   action?: ReactNode;
 }) {
-  const H = tall ? 230 : 150;
+  const H = shape === "wide" ? 110 : 150;
   const [selected, setSelected] = useState<number | null>(null);
   // Au repos : la course du record (la première à l'atteindre)
   let recordIndex = 0;
@@ -89,9 +89,10 @@ export function ProgressionChart({
   const diff = shown && previous !== null ? shown.timeCs - previous : null;
 
   const pick = (e: PointerEvent<SVGSVGElement>) => {
-    const box = e.currentTarget.getBoundingClientRect();
-    if (box.width === 0) return;
-    const at = ((e.clientX - box.left) / box.width) * W;
+    // Position dans le repère de la courbe, même tournée (studio en paysage sur un téléphone en portrait)
+    const ctm = e.currentTarget.getScreenCTM();
+    if (!ctm) return;
+    const at = new DOMPoint(e.clientX, e.clientY).matrixTransform(ctm.inverse()).x;
     let best = 0;
     ts.forEach((t, i) => {
       if (Math.abs(x(t) - at) < Math.abs(x(ts[best] ?? 0) - at)) best = i;
@@ -164,11 +165,20 @@ export function ProgressionChart({
       <div className="relative">
         <svg
           viewBox={`0 0 ${W} ${H}`}
-          className="block h-auto w-full cursor-crosshair touch-pan-y select-none"
+          className="block h-auto w-full cursor-crosshair touch-none select-none"
           style={transition ? { viewTransitionName: `courbe-${transition}` } : undefined}
           role="img"
           aria-label={`${label} : ${points.length} course${points.length > 1 ? "s" : ""}, de ${formatTime(points[0]?.timeCs ?? 0)} à ${formatTime(points.at(-1)?.timeCs ?? 0)}`}
-          onPointerDown={pick}
+          onPointerDown={(e) => {
+            // Doigt : la page ne défile pas sur la courbe, et le survol suit le doigt même
+            // s'il sort de la courbe, jusqu'à ce qu'il se lève
+            if (e.pointerType !== "mouse") {
+              try {
+                e.currentTarget.setPointerCapture(e.pointerId);
+              } catch {}
+            }
+            pick(e);
+          }}
           onPointerMove={pick}
           onPointerUp={(e) => {
             if (e.pointerType !== "mouse") release();
