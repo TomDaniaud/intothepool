@@ -23,6 +23,7 @@ import { displayName, formatIsoDate, formatTime, titleCase } from "@/lib/format"
 import { latestSeasonBests, standingOf } from "@/lib/studio/standing";
 import type { RankingKey } from "@/lib/studio/types";
 import { retryRankings, useRankings } from "@/lib/studio/use-rankings";
+import { ClubsTable } from "./clubs-table";
 import { useStudio } from "./context";
 import { type Column, DataTable } from "./data-table";
 import { LapTable } from "./lap-table";
@@ -90,6 +91,7 @@ export function RankingsView() {
       : Number(ageParam) || (ownAge !== null && ownAge >= 12 && ownAge <= 24 ? ownAge : null);
   const gender = (url.get("genre") as "F" | "M" | null) ?? swimmer.gender ?? "F";
   const tab = url.get("vue") ?? "nageurs";
+  const allEvents = tab === "clubs" && url.get("epreuves") === "toutes";
   const query: RankingKey = {
     season,
     pool: event.pool,
@@ -150,15 +152,41 @@ export function RankingsView() {
           />
         }
       >
-        {title}, {age ? `${age} ans` : "toutes catégories"}, {rankingSeasonPeriod(season)}.
+        {allEvents
+          ? `Toutes les épreuves en ${event.pool} m, ${gender === "F" ? "dames" : "messieurs"}`
+          : title}
+        , {age ? `${age} ans` : "toutes catégories"}, {rankingSeasonPeriod(season)}.
       </ViewTitle>
       <div className="flex flex-wrap items-center gap-2 border-t border-line px-4 py-2">
-        <Select
-          label="Épreuve"
-          value={eventKey(event)}
-          options={EVENT_OPTIONS}
-          onChange={(v) => url.set({ e: v })}
-        />
+        {tab === "clubs" ? (
+          <Choice
+            label="Étendue"
+            value={allEvents ? "toutes" : "une"}
+            onChange={(v) => url.set({ epreuves: v === "toutes" ? v : null })}
+            options={[
+              { value: "une", label: "Une épreuve" },
+              { value: "toutes", label: "Toutes" },
+            ]}
+          />
+        ) : null}
+        {allEvents ? (
+          <Choice
+            label="Bassin"
+            value={String(event.pool)}
+            onChange={(v) => url.set({ e: eventKey({ ...event, pool: Number(v) as 25 | 50 }) })}
+            options={[
+              { value: "25", label: "25 m" },
+              { value: "50", label: "50 m" },
+            ]}
+          />
+        ) : (
+          <Select
+            label="Épreuve"
+            value={eventKey(event)}
+            options={EVENT_OPTIONS}
+            onChange={(v) => url.set({ e: v })}
+          />
+        )}
         <Choice
           label="Genre"
           value={gender}
@@ -194,6 +222,13 @@ export function RankingsView() {
       </div>
       {tab === "niveau" ? (
         <LevelHistory query={query} current={current} />
+      ) : allEvents ? (
+        <ClubsTable
+          key={`${event.pool}-${gender}-${age}-${season}`}
+          query={query}
+          events={RANKED_EVENTS.filter((e) => e.pool === event.pool)}
+          clubName={swimmer.clubName}
+        />
       ) : light.error && !data ? (
         <Notice tone="warning">
           {light.error}.{" "}

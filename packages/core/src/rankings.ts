@@ -203,3 +203,78 @@ const key = (q: RankingQuery) => ({
   stroke: q.stroke,
   age: q.age ?? 0,
 });
+
+export interface Rival {
+  iuf: string;
+  name: { lastName: string; firstName: string };
+  clubName: string | null;
+  /** Épreuves où les deux nageurs sont à moins de 3 % l'un de l'autre */
+  close: number;
+  /** Parmi elles, celles où ce nageur est devant */
+  ahead: number;
+}
+
+/** Écart (part du temps) au-delà duquel deux nageurs ne se disputent plus une épreuve */
+const RIVAL_GAP = 0.03;
+
+/**
+ * Nageurs les plus proches d'un autre sur le plus d'épreuves, d'après les classements déjà en base.
+ * Le tri se fait en base : les listes complètes pèsent trop lourd pour être rapatriées.
+ */
+export async function findRivals(
+  db: Database,
+  iuf: string,
+  bests: Array<{ ranking: RankingQuery; timeCs: number }>,
+  limit = 6,
+): Promise<Rival[]> {
+  if (bests.length === 0) return [];
+  const mine = sql.join(
+    bests.map(
+      ({ ranking: q, timeCs }) =>
+        sql`(${q.season}::int, ${String(q.poolSize)}::text, ${q.gender}::text, ${q.distance}::int, ${q.stroke}::text, ${q.age ?? 0}::int, ${timeCs}::int)`,
+    ),
+    sql`, `,
+  );
+  const { rows } = await db.execute<{
+    iuf: string;
+    last_name: string;
+    first_name: string;
+    club_name: string | null;
+    close: number;
+    ahead: number;
+  }>(sql`
+    with mine(season, pool, gender, distance, stroke, age, time) as (values ${mine}),
+    near as (
+      select x.iuf, count(*)::int as close, (count(*) filter (where x.time < mine.time))::int as ahead,
+        sum(1 - abs(x.time - mine.time) / (mine.time * ${RIVAL_GAP}::float)) as score
+      from mine
+      join rankings r on r.season = mine.season and r.pool_size::text = mine.pool
+        and r.gender::text = mine.gender and r.distance = mine.distance
+        and r.stroke::text = mine.stroke and r.age = mine.age
+      cross join lateral (
+        select f.iuf, f.time::int as time
+        from rows from (
+          jsonb_array_elements_text(r.field->'iufs'), jsonb_array_elements_text(r.field->'times')
+        ) as f(iuf, time)
+        where r.field is not null
+        union all
+        select e->>'iuf', (e->>'timeCs')::int from jsonb_array_elements(r.rows) e
+        where r.field is null
+      ) x
+      where x.iuf <> ${iuf} and abs(x.time - mine.time) < mine.time * ${RIVAL_GAP}::float
+      group by x.iuf
+    )
+    select near.iuf, s.last_name, s.first_name, st.name as club_name, near.close, near.ahead
+    from near
+    join swimmers s on s.iuf = near.iuf and s.hidden_at is null
+    left join structures st on st.id = s.structure_id
+    order by near.score desc
+    limit ${limit}`);
+  return rows.map((r) => ({
+    iuf: r.iuf,
+    name: { lastName: r.last_name, firstName: r.first_name },
+    clubName: r.club_name,
+    close: r.close,
+    ahead: r.ahead,
+  }));
+}

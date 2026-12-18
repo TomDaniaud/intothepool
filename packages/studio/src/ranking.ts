@@ -90,3 +90,33 @@ export function topGroups(
   }
   return [...groups.values()].sort((a, b) => b.count - a.count || a.bestRank - b.bestRank);
 }
+
+export interface ClubRow<T> {
+  name: string;
+  /** 100 points au premier d'une épreuve, 1 au centième */
+  points: number;
+  swimmers: number;
+  bestRank: number;
+  /** Places parmi les 100 premiers, de la meilleure à la moins bonne */
+  places: T[];
+}
+
+/** Clubs d'un âge sur plusieurs épreuves : chaque place dans les 100 premiers rapporte */
+export function rankClubs<T extends { iuf: string; rank: number; clubName: string | null }>(
+  places: T[],
+): Array<ClubRow<T>> {
+  const clubs = new Map<string, T[]>();
+  for (const place of places) {
+    if (!place.clubName || place.rank > 100) continue;
+    clubs.set(place.clubName, [...(clubs.get(place.clubName) ?? []), place]);
+  }
+  return [...clubs.entries()]
+    .map(([name, list]) => ({
+      name,
+      points: list.reduce((sum, p) => sum + 101 - p.rank, 0),
+      swimmers: new Set(list.map((p) => p.iuf)).size,
+      bestRank: Math.min(...list.map((p) => p.rank)),
+      places: [...list].sort((a, b) => a.rank - b.rank),
+    }))
+    .sort((a, b) => b.points - a.points);
+}

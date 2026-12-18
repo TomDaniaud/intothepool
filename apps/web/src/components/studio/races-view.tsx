@@ -9,8 +9,10 @@ import {
   markRecords,
   poolGaps,
   type Race,
+  rankingSeasonLabel,
   rankingSeasonOf,
   summarizeEvents,
+  summarizeYears,
 } from "@intothepool/studio";
 import { useState } from "react";
 import { levelStyle } from "@/components/ui";
@@ -32,6 +34,7 @@ import {
   ViewTitle,
   WithPanel,
 } from "./parts";
+import { SeasonPanel, SeasonsTable } from "./seasons-table";
 
 const LEVELS: Record<string, { label: string; style: string }> = {
   INT: { label: "International", style: "INTERNATIONAL" },
@@ -60,7 +63,7 @@ const MONTHS = [
 type Row = ReturnType<typeof markRecords>[number] & { id: string; bestCs: number };
 
 export function RacesView() {
-  const { races } = useStudio();
+  const { swimmer, races } = useStudio();
   const url = useUrlState();
   const view = url.get("vue") ?? "liste";
   const bests = new Map(
@@ -86,15 +89,34 @@ export function RacesView() {
   );
   const [open, setOpen] = useState<string | null>(null);
   const selected = rows.find((r) => r.id === open) ?? null;
+  const summaries = summarizeYears(races, swimmer.birthYear);
+  const [openSeason, setOpenSeason] = useState<number | null>(null);
+  const season = summaries.find((s) => s.season === openSeason) ?? null;
+  const close = () => {
+    setOpen(null);
+    setOpenSeason(null);
+  };
   const years = [...new Set(races.map((r) => r.date.slice(0, 4)))].sort().reverse();
 
   return (
     <WithPanel
-      open={selected !== null}
-      title={selected ? formatTime(selected.timeCs) : ""}
+      open={selected !== null || season !== null}
+      title={
+        selected
+          ? formatTime(selected.timeCs)
+          : season
+            ? `Saison ${rankingSeasonLabel(season.season)}`
+            : ""
+      }
       {...(selected ? { subtitle: `${eventText(selected)}, ${formatIsoDate(selected.date)}` } : {})}
-      onClose={() => setOpen(null)}
-      panel={selected ? <RacePanel race={selected} races={races} /> : null}
+      onClose={close}
+      panel={
+        selected ? (
+          <RacePanel race={selected} races={races} />
+        ) : season ? (
+          <SeasonPanel season={season} />
+        ) : null
+      }
     >
       <ViewTitle
         title="Mes courses"
@@ -102,9 +124,13 @@ export function RacesView() {
           <Choice
             label="Vue"
             value={view}
-            onChange={(v) => url.set({ vue: v === "liste" ? null : v })}
+            onChange={(v) => {
+              close();
+              url.set({ vue: v === "liste" ? null : v });
+            }}
             options={[
               { value: "liste", label: "Liste" },
+              { value: "saisons", label: "Saisons" },
               { value: "forme", label: "Forme" },
             ]}
           />
@@ -112,10 +138,14 @@ export function RacesView() {
       >
         {view === "forme"
           ? "Quand et où vous nagez le plus près de votre meilleur niveau."
-          : `Vos ${races.length} courses individuelles depuis ${seasons.at(-1)}, à trier et filtrer.`}
+          : view === "saisons"
+            ? "Quelle a été votre meilleure saison, toutes épreuves confondues."
+            : `Vos ${races.length} courses individuelles depuis ${seasons.at(-1)}, à trier et filtrer.`}
       </ViewTitle>
       {view === "forme" ? (
         <FormView races={races} />
+      ) : view === "saisons" ? (
+        <SeasonsTable seasons={summaries} open={openSeason} onOpen={setOpenSeason} />
       ) : (
         <DataTable
           name="courses"

@@ -59,3 +59,12 @@ export interface PathsData {
   cohort: Cohort | null;
   from: number;
 }
+
+/** Nageur du même âge, à moins de 3 % sur `close` épreuves, devant sur `ahead` d'entre elles */
+export interface RivalData {
+  iuf: string;
+  name: string;
+  clubName: string | null;
+  close: number;
+  ahead: number;
+}

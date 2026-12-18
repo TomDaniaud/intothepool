@@ -16,6 +16,7 @@ import {
   poolGaps,
   projectTime,
   type Race,
+  rankClubs,
   rankingSeasonBounds,
   rankingSeasonOf,
   reach,
@@ -25,6 +26,7 @@ import {
   summarizeEvents,
   summarizeSeasons,
   summarizeSwimmer,
+  summarizeYears,
   tally,
   toCsv,
 } from "../src";
@@ -281,5 +283,47 @@ describe("export CSV", () => {
         ],
       ),
     ).toBe("\uFEFFa;b\r\n\"x;y\";1,5\r\n'=SUM(A1);\r\n+0.35;'-\r\n");
+  });
+});
+
+describe("bilan des saisons", () => {
+  it("résume chaque saison et la compare à celle d'avant", () => {
+    const [last, middle, first] = summarizeYears(
+      [
+        race("2023-03-01", 6500, { points: 700 }),
+        race("2024-03-01", 6200, { points: 800 }),
+        race("2024-03-01", 7000, { stroke: "DOS" }),
+        race("2024-06-01", 6175, { points: 810 }),
+        // 2025 manquée : 2026 n'a pas de saison d'avant à laquelle se comparer
+        race("2026-03-01", 6300, { points: 790 }),
+      ],
+      2010,
+    );
+    expect(first).toMatchObject({ season: 2023, age: 13, records: 0, gainPercent: null });
+    expect(middle).toMatchObject({ season: 2024, count: 3, days: 2, records: 2, gainPercent: 5 });
+    expect(middle?.top?.points).toBe(810);
+    expect(middle?.events.map((e) => [e.best.stroke, e.gainCs, e.record])).toEqual([
+      ["NL", 325, true],
+      ["DOS", null, false],
+    ]);
+    expect(last).toMatchObject({ season: 2026, records: 0, gainPercent: null });
+  });
+});
+
+describe("clubs", () => {
+  it("additionne les places de chaque club parmi les 100 premiers", () => {
+    const place = (iuf: string, rank: number, clubName: string | null) => ({ iuf, rank, clubName });
+    expect(
+      rankClubs([
+        place("1", 1, "A"),
+        place("1", 100, "A"),
+        place("2", 2, "B"),
+        place("3", 50, "B"),
+        place("4", 3, null),
+      ]),
+    ).toMatchObject([
+      { name: "B", points: 150, swimmers: 2, bestRank: 2 },
+      { name: "A", points: 101, swimmers: 1, bestRank: 1 },
+    ]);
   });
 });

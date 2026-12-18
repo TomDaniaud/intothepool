@@ -229,3 +229,61 @@ export function summarizeSwimmer(races: Race[], today: string): SwimmerSummary {
     lastDate: races.reduce<string | null>((a, r) => (a && a > r.date ? a : r.date), null),
   };
 }
+
+export interface SeasonSummary {
+  season: number;
+  age: number | null;
+  count: number;
+  /** Jours de course */
+  days: number;
+  /** Records personnels battus, premières courses exclues */
+  records: number;
+  /** Gain médian sur la saison nagée d'avant, dans les épreuves communes, en % */
+  gainPercent: number | null;
+  /** Course la mieux cotée */
+  top: Race | null;
+  /** Meilleur temps de chaque épreuve, et gain sur la saison d'avant */
+  events: Array<{ best: Race; gainCs: number | null; gainPercent: number | null; record: boolean }>;
+}
+
+/** Saisons d'un nageur, toutes épreuves confondues, de la plus récente à la plus ancienne */
+export function summarizeYears(races: Race[], birthYear: number | null): SeasonSummary[] {
+  const records = groupBy(
+    markRecords(races).filter((r) => r.record && r.previousCs !== null),
+    (r) => rankingSeasonOf(r.date),
+  );
+  const bySeason = groupBy(races, (r) => rankingSeasonOf(r.date));
+  // Une saison manquée (blessure, 2020) ne se compare pas : seul l'an d'avant fait foi
+  const bests = (season: number) =>
+    new Map(
+      [...groupBy(bySeason.get(season) ?? [], eventKey)].map(([k, l]) => [k, fastest(l) as Race]),
+    );
+  return [...bySeason.entries()]
+    .sort(([a], [b]) => b - a)
+    .map(([season, list]) => {
+      const before = bests(season - 1);
+      const beaten = new Set((records.get(season) ?? []).map(eventKey));
+      const events = [...bests(season).entries()]
+        .map(([key, best]) => {
+          const previous = before.get(key);
+          const gainCs = previous ? previous.timeCs - best.timeCs : null;
+          return {
+            best,
+            gainCs,
+            gainPercent: previous && gainCs !== null ? (gainCs / previous.timeCs) * 100 : null,
+            record: beaten.has(key),
+          };
+        })
+        .sort((a, b) => compareEvents(a.best, b.best));
+      return {
+        season,
+        age: birthYear === null ? null : ageInSeason(season, birthYear),
+        count: list.length,
+        days: new Set(list.map((r) => r.date)).size,
+        records: records.get(season)?.length ?? 0,
+        gainPercent: median(events.flatMap((e) => (e.gainPercent === null ? [] : [e.gainPercent]))),
+        top: bestPoints(list),
+        events,
+      };
+    });
+}

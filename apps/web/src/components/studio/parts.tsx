@@ -157,9 +157,12 @@ export function Figures({
   items: Array<{ label: string; value: ReactNode; detail?: ReactNode }>;
 }) {
   return (
-    <dl className="grid grid-cols-[repeat(auto-fit,minmax(9.5rem,1fr))] gap-px border-y border-line bg-line">
+    <dl className="flex flex-wrap gap-px border-y border-line bg-line">
       {items.map((i) => (
-        <div key={i.label} className="flex flex-col-reverse justify-end bg-surface px-4 py-3">
+        <div
+          key={i.label}
+          className="flex grow basis-[9.5rem] flex-col-reverse justify-end bg-surface px-4 py-3"
+        >
           <dt className="text-xs text-text-muted">{i.label}</dt>
           <dd className="flex flex-wrap items-baseline gap-x-1.5">
             <span className="figure-s whitespace-nowrap">{i.value}</span>

@@ -182,11 +182,13 @@ export {
 } from "./push";
 export { getResultCard, getStoredHistory, getSwimmerRaces, type ResultCard } from "./races";
 export {
+  findRivals,
   getRanking,
   isRankingFresh,
   listStoredRankingTimes,
   RANKING_MAX_AGE_MS,
   type RankingDeps,
+  type Rival,
   type StoredRanking,
   type StoredRankingTimes,
 } from "./rankings";

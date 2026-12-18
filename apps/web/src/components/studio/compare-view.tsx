@@ -34,6 +34,7 @@ import {
   ViewTitle,
   WithPanel,
 } from "./parts";
+import { RivalPicker } from "./rival-picker";
 import { SwimmerSearch } from "./shell";
 
 /** Une couleur par place, jamais par rang : le nageur affiché garde l'encre du site */
@@ -148,6 +149,7 @@ export function CompareView() {
         <div className="max-w-lg px-4 py-5">
           <h2 className="pb-2 text-[0.9375rem] font-bold">Avec qui comparer {swimmer.name} ?</h2>
           <SwimmerSearch autoFocus={adding} suggestions={suggestions} onPick={(s) => add(s.iuf)} />
+          <RivalPicker iuf={swimmer.iuf} max={MAX_RIVALS} onPick={setRivals} />
         </div>
       ) : contenders.length < 2 ? (
         <Hint>
