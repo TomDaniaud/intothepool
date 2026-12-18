@@ -2,7 +2,7 @@ import { getRanking } from "@intothepool/core";
 import { isFfnError, RANKING_MAX_AGE, RANKING_MIN_AGE, rankingEventId } from "@intothepool/ffn";
 import { FIRST_RANKING_SEASON, rankingSeasonOf } from "@intothepool/studio";
 import { z } from "zod";
-import { getDb, getFfn } from "@/lib/server";
+import { getDb, getStudioFfn } from "@/lib/server";
 import { allowRead, studioAccess } from "@/lib/studio/server";
 import type { RankingData } from "@/lib/studio/types";
 
@@ -41,18 +41,23 @@ export async function GET(request: Request) {
   if (!allowed) return fail(429, "Beaucoup de lectures d'affilée");
   try {
     const ranking = await getRanking(
-      { db: getDb(), extranat: getFfn().extranat },
+      { db: getDb(), extranat: getStudioFfn().extranat },
       { ...q, poolSize: Number(pool) as 25 | 50, age: age ?? null },
       { full: depth === "full" },
     );
+    if (depth === "full" && age && ranking.times.length < ranking.total)
+      return fail(503, "Classement complet momentanément indisponible");
     const data: RankingData = {
       total: ranking.total,
-      times: ranking.field?.times ?? ranking.rows.map((r) => r.timeCs),
+      times: ranking.times,
       ...(depth === "times" ? {} : { rows: ranking.rows }),
       readAt: ranking.readAt.toISOString(),
     };
     return Response.json(data, { headers: noStore });
   } catch (error) {
+    // Part du studio épuisée : la page redemande un peu plus tard
+    if (isFfnError(error) && error.code === "BLOCKED")
+      return fail(429, "Extranat est très demandé : réessayez dans une minute");
     if (!isFfnError(error)) console.error("Classement indisponible", error);
     return fail(503, "Classement momentanément indisponible");
   }

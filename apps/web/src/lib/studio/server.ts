@@ -6,6 +6,7 @@ import {
   getSwimmer,
   getSwimmerHistory,
   getSwimmerRaces,
+  hasSwimmerRecord,
   listFollowedSwimmers,
   type RateLimitRule,
   type StoredPerformance,
@@ -91,6 +92,17 @@ export async function loadHistory(iuf: string, userId: string) {
           : "Extranat est momentanément indisponible. Réessayez dans quelques minutes.",
     } as const;
   }
+}
+
+/**
+ * Nageur du site, ou nageur d'un classement que le site n'a jamais vu : sa fiche naît alors de son
+ * historique. null s'il est inconnu de la FFN ou retiré à sa demande.
+ */
+export async function findSwimmer(iuf: string, userId: string): Promise<Swimmer | null> {
+  const known = await getSwimmer(getDb(), iuf);
+  if (known || (await hasSwimmerRecord(getDb(), iuf))) return known;
+  await loadHistory(iuf, userId);
+  return getSwimmer(getDb(), iuf);
 }
 
 export async function listFollowed(userId: string): Promise<StudioSwimmer[]> {

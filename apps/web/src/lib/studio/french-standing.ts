@@ -2,9 +2,14 @@ import "server-only";
 import { getRanking, type StoredPerformance, todayInParis } from "@intothepool/core";
 import type { RankingQuery } from "@intothepool/ffn";
 import { type Standing, standing } from "@intothepool/studio";
-import { getDb, getFfn } from "@/lib/server";
+import { getDb, getStudioFfn } from "@/lib/server";
 import { toRace } from "./server";
 import { latestSeasonBests } from "./standing";
+
+export interface FrenchStanding extends Standing {
+  /** Classement de son âge, ou toutes catégories après 24 ans */
+  sameAge: boolean;
+}
 
 /**
  * Place d'un nageur parmi les Français de son âge dans une épreuve, pour sa dernière saison de
@@ -14,7 +19,7 @@ export async function frenchStanding(
   swimmer: { iuf: string; birthYear: number | null; gender: string | null },
   performances: StoredPerformance[],
   event: { distance: number; stroke: string; poolSize: "25" | "50" },
-): Promise<Standing | null> {
+): Promise<FrenchStanding | null> {
   const races = performances
     .filter(
       (p) =>
@@ -27,14 +32,9 @@ export async function frenchStanding(
   if (!best) return null;
   const { pool, stroke, ...query } = best.ranking;
   const ranking = await getRanking(
-    { db: getDb(), extranat: getFfn().extranat },
+    { db: getDb(), extranat: getStudioFfn().extranat },
     { ...query, poolSize: pool, stroke: stroke as RankingQuery["stroke"] },
   );
-  return standing(
-    {
-      total: ranking.total,
-      times: ranking.field?.times ?? ranking.rows.map((r) => r.timeCs),
-    },
-    best.race.timeCs,
-  );
+  const place = standing(ranking, best.race.timeCs);
+  return place && { ...place, sameAge: query.age !== null };
 }

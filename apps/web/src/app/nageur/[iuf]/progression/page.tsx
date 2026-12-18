@@ -258,8 +258,8 @@ async function FrenchRank({
         !place
           ? "place française sur sa spécialité"
           : place.rank === null
-            ? "au-delà des 100 premiers Français de son âge"
-            : `sur ${place.total} à son âge · top ${formatPercent(place.topPercent)} % sur sa spé`
+            ? `au-delà des 100 premiers Français${place.sameAge ? " de son âge" : ""}`
+            : `sur ${place.total}${place.sameAge ? " à son âge" : ""} · top ${formatPercent(place.topPercent)} % sur sa spé`
       }
     />
   );

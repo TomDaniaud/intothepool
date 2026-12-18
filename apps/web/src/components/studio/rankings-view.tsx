@@ -209,7 +209,10 @@ export function RankingsView() {
                 label: gender === "F" ? "Nageuses classées" : "Nageurs classés",
                 value: data ? data.total.toLocaleString("fr-FR") : <Pending />,
               },
-              { label: "Meilleur temps", value: first ? formatTime(first) : <Pending /> },
+              {
+                label: "Meilleur temps",
+                value: first ? formatTime(first) : data ? "—" : <Pending />,
+              },
               {
                 label: "Entrée dans le top 5 %",
                 value: top5 ? formatTime(top5.entryCs) : data ? "—" : <Pending />,
@@ -267,7 +270,7 @@ export function RankingsView() {
               </section>
             </div>
           ) : (
-            <GroupsTable rows={rows} by={tab === "clubs" ? "clubName" : "region"} />
+            <GroupsTable rows={rows} by={tab === "clubs" ? "clubName" : "region"} loading={!data} />
           )}
         </>
       )}
@@ -406,7 +409,15 @@ function RankedPanel({ row, event, mine }: { row: Row; event: EventRef; mine: Ra
   );
 }
 
-function GroupsTable({ rows, by }: { rows: Row[]; by: "clubName" | "region" }) {
+function GroupsTable({
+  rows,
+  by,
+  loading,
+}: {
+  rows: Row[];
+  by: "clubName" | "region";
+  loading: boolean;
+}) {
   const groups = topGroups(rows, by).map((g) => ({ ...g, share: (g.count / rows.length) * 100 }));
   return (
     <>
@@ -416,7 +427,7 @@ function GroupsTable({ rows, by }: { rows: Row[]; by: "clubName" | "region" }) {
         rows={groups}
         rowKey={(g) => g.name}
         sort={{ id: "count", dir: "desc" }}
-        empty="Lecture du classement…"
+        empty={loading ? "Lecture du classement…" : "Aucun nageur classé."}
         columns={[
           {
             id: "name",
@@ -444,7 +455,7 @@ function GroupsTable({ rows, by }: { rows: Row[]; by: "clubName" | "region" }) {
           { id: "best", label: "Meilleur rang", value: (g) => g.bestRank },
         ]}
       />
-      <Hint>Parmi les {rows.length} premiers de ce classement.</Hint>
+      {rows.length > 0 ? <Hint>Parmi les {rows.length} premiers de ce classement.</Hint> : null}
     </>
   );
 }

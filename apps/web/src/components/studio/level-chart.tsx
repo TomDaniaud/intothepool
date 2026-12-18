@@ -96,6 +96,10 @@ export function LevelChart({
   const xAt = (v: number) => PAD.left + (x1 === x0 ? 0.5 : (v - x0) / (x1 - x0)) * innerW;
   const yAt = (v: number) => PAD.top + ((v - min) / (max - min)) * innerH;
 
+  // Libellés de l'axe : un sur deux, sur trois… quand la largeur manque
+  const every = Math.max(1, Math.ceil((xTicks.length * 46) / innerW));
+  const shownTicks = xTicks.filter((_, i) => (xTicks.length - 1 - i) % every === 0);
+
   const bandPath = band?.points.length
     ? `${band.points.map((p, i) => `${i ? "L" : "M"}${xAt(p.x).toFixed(1)},${yAt(p.fastCs).toFixed(1)}`).join("")}${[
         ...band.points,
@@ -168,7 +172,7 @@ export function LevelChart({
               </text>
             </g>
           ))}
-          {xTicks.map((t) => (
+          {shownTicks.map((t) => (
             <text
               key={t.x}
               x={xAt(t.x)}

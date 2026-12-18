@@ -153,7 +153,8 @@ export function SwimmerSearch({
         if (!res.ok) throw new Error();
         const all = ((await res.json()) as { hits?: SearchHit[] }).hits ?? [];
         const swimmers = all.flatMap((h) =>
-          h.type === "swimmer"
+          // Identifiant négatif : nageur étranger, sans historique FFN à analyser
+          h.type === "swimmer" && /^\d+$/.test(h.iuf)
             ? [
                 {
                   iuf: h.iuf,

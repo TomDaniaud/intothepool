@@ -12,8 +12,14 @@ interface Entry {
   /** Profondeurs déjà lues */
   loaded: Set<RankingDepth>;
   pending: Set<RankingDepth>;
+  /** Demandes en échec, à refaire sur « Réessayer » */
+  failed: Array<{ query: RankingKey; depth: RankingDepth }>;
   error: string | null;
 }
+
+/** Attente entre deux essais quand les lectures sont rationnées, et nombre d'essais */
+const WAIT_MS = 10_000;
+const MAX_WAITS = 12;
 
 const entries = new Map<string, Entry>();
 const listeners = new Set<() => void>();
@@ -41,7 +47,7 @@ function pump() {
 function entryOf(key: string): Entry {
   let entry = entries.get(key);
   if (!entry) {
-    entry = { loaded: new Set(), pending: new Set(), error: null };
+    entry = { loaded: new Set(), pending: new Set(), failed: [], error: null };
     entries.set(key, entry);
   }
   return entry;
@@ -57,6 +63,7 @@ function covers(entry: Entry, depth: RankingDepth): boolean {
 
 export function requestRanking(query: RankingKey, depth: RankingDepth, urgent = false) {
   const entry = entryOf(rankingKey(query));
+  if (urgent) entry.error = null;
   if (covers(entry, depth) || entry.pending.has(depth) || entry.error) return;
   entry.pending.add(depth);
   const job = async () => {
@@ -70,7 +77,12 @@ export function requestRanking(query: RankingKey, depth: RankingDepth, urgent = 
         depth,
         ...(query.age === null ? {} : { age: String(query.age) }),
       });
-      const res = await fetch(`/api/studio/ranking?${params}`);
+      let res = await fetch(`/api/studio/ranking?${params}`);
+      // Lectures rationnées pour tout le site : on attend son tour plutôt que d'échouer
+      for (let i = 0; res.status === 429 && i < MAX_WAITS; i++) {
+        await new Promise((resolve) => setTimeout(resolve, WAIT_MS));
+        res = await fetch(`/api/studio/ranking?${params}`);
+      }
       const body = await res.json();
       if (!res.ok) throw new Error(body.error ?? "Classement indisponible");
       const data = body as RankingData;
@@ -83,6 +95,7 @@ export function requestRanking(query: RankingKey, depth: RankingDepth, urgent = 
       };
       entry.loaded.add(depth);
     } catch (error) {
+      entry.failed.push({ query, depth });
       entry.error = error instanceof Error ? error.message : "Classement indisponible";
     } finally {
       entry.pending.delete(depth);
@@ -91,12 +104,18 @@ export function requestRanking(query: RankingKey, depth: RankingDepth, urgent = 
   };
   if (urgent) queue.unshift(job);
   else queue.push(job);
+  if (urgent) notify();
   pump();
 }
 
-/** Efface les échecs, pour un nouvel essai */
+/** Redemande ce qui a échoué */
 export function retryRankings() {
-  for (const entry of entries.values()) entry.error = null;
+  for (const entry of entries.values()) {
+    const { failed } = entry;
+    entry.error = null;
+    entry.failed = [];
+    for (const { query, depth } of failed) requestRanking(query, depth);
+  }
   notify();
 }
 

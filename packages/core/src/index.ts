@@ -212,6 +212,7 @@ export {
   getSwimmer,
   getSwimmerCompetitions,
   getSwimmerResults,
+  hasSwimmerRecord,
   listClubCompetitions,
   listClubSwimmers,
   listCompetitionSwimmers,

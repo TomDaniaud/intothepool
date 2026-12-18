@@ -1,12 +1,10 @@
-import { getSwimmer } from "@intothepool/core";
 import { notFound } from "next/navigation";
 import { type ReactNode, Suspense } from "react";
 import { StudioProvider } from "@/components/studio/context";
 import { StudioNotice } from "@/components/studio/gate";
 import { StudioShell } from "@/components/studio/shell";
 import { Skeleton } from "@/components/ui";
-import { getDb } from "@/lib/server";
-import { loadStudio, studioAccess } from "@/lib/studio/server";
+import { findSwimmer, loadStudio, studioAccess } from "@/lib/studio/server";
 
 export const dynamic = "force-dynamic";
 // Première lecture d'un historique : deux pages Extranat
@@ -27,11 +25,9 @@ export default async function StudioSwimmerLayout({
   if (!/^\d+$/.test(iuf)) notFound();
   const access = await studioAccess();
   if (access.state !== "ok") return <StudioNotice state={access.state} path={`/studio/${iuf}`} />;
-  const swimmer = await getSwimmer(getDb(), iuf);
-  if (!swimmer) notFound();
   return (
     <Suspense key={iuf} fallback={<Loading />}>
-      <Loaded swimmer={swimmer} userId={access.user.id}>
+      <Loaded iuf={iuf} userId={access.user.id}>
         {children}
       </Loaded>
     </Suspense>
@@ -39,14 +35,17 @@ export default async function StudioSwimmerLayout({
 }
 
 async function Loaded({
-  swimmer,
+  iuf,
   userId,
   children,
 }: {
-  swimmer: Parameters<typeof loadStudio>[0];
+  iuf: string;
   userId: string;
   children: ReactNode;
 }) {
+  const swimmer = await findSwimmer(iuf, userId);
+  if (!swimmer)
+    return <StudioNotice state="error" message="Aucun historique FFN trouvé pour ce nageur." />;
   const result = await loadStudio(swimmer, userId);
   if ("error" in result) return <StudioNotice state="error" message={result.error} />;
   return (

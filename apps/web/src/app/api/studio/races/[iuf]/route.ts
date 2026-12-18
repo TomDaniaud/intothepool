@@ -1,6 +1,12 @@
 import { getSwimmer } from "@intothepool/core";
 import { getDb } from "@/lib/server";
-import { loadHistory, studioAccess, toRace, toStudioSwimmer } from "@/lib/studio/server";
+import {
+  findSwimmer,
+  loadHistory,
+  studioAccess,
+  toRace,
+  toStudioSwimmer,
+} from "@/lib/studio/server";
 
 export const maxDuration = 60;
 const noStore = { "Cache-Control": "private, no-store" };
@@ -12,7 +18,8 @@ export async function GET(_: Request, { params }: { params: Promise<{ iuf: strin
   const fail = (status: number, error: string) =>
     Response.json({ error }, { status, headers: noStore });
   if (access.state !== "ok") return fail(401, "Compte requis");
-  if (!/^\d+$/.test(iuf) || !(await getSwimmer(getDb(), iuf))) return fail(404, "Nageur inconnu");
+  if (!/^\d+$/.test(iuf) || !(await findSwimmer(iuf, access.user.id)))
+    return fail(404, "Nageur inconnu");
   const result = await loadHistory(iuf, access.user.id);
   if ("error" in result) return fail(503, result.error as string);
   const swimmer = await getSwimmer(getDb(), iuf);

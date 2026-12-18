@@ -23,6 +23,8 @@ export interface StoredRanking {
   total: number;
   /** Les 100 premiers, sans les nageurs retirés du site */
   rows: RankingRow[];
+  /** Temps connus, nageurs retirés compris : sans eux, les rangs seraient décalés */
+  times: number[];
   /** Tous les classés quand la page complète a été lue */
   field: RankingField | null;
   readAt: Date;
@@ -58,7 +60,8 @@ export async function getRanking(
   query: RankingQuery,
   options: { full?: boolean } = {},
 ): Promise<StoredRanking> {
-  const [stored] = await db.select().from(rankings).where(where(query));
+  const [row] = await db.select().from(rankings).where(where(query));
+  let stored = row;
   let current: Ranking & { readAt: Date };
   if (stored && isRankingFresh(query.season, stored.readAt)) current = stored;
   else {
@@ -66,11 +69,19 @@ export async function getRanking(
       const read = await extranat.getRanking(query);
       const readAt = new Date();
       current = { ...read, readAt };
-      const values = { total: read.total, rows: read.rows, readAt };
+      // La liste complète d'une lecture plus ancienne contredirait les nouveaux temps
+      const values = {
+        total: read.total,
+        rows: read.rows,
+        readAt,
+        field: null,
+        fieldReadAt: null,
+      };
       await db
         .insert(rankings)
         .values({ ...key(query), ...values })
         .onConflictDoUpdate({ target: keyColumns, set: values });
+      stored = undefined;
     } catch (error) {
       if (!stored) throw error;
       current = stored;
@@ -96,6 +107,7 @@ export async function getRanking(
     query,
     total: current.total,
     rows: await withoutHidden(db, current.rows),
+    times: field?.times ?? current.rows.map((r) => r.timeCs),
     field,
     readAt: current.readAt,
   };

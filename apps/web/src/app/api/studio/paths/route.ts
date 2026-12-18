@@ -2,7 +2,7 @@ import { getRanking } from "@intothepool/core";
 import { isFfnError, RANKING_MAX_AGE, RANKING_MIN_AGE, rankingEventId } from "@intothepool/ffn";
 import { FIRST_RANKING_SEASON, followCohort, rankingSeasonOf } from "@intothepool/studio";
 import { z } from "zod";
-import { getDb, getFfn } from "@/lib/server";
+import { getDb, getStudioFfn } from "@/lib/server";
 import { allowRead, studioAccess } from "@/lib/studio/server";
 import type { PathsData } from "@/lib/studio/types";
 
@@ -47,7 +47,7 @@ export async function GET(request: Request) {
     { name: "studio-full-hour", limit: 60, windowSeconds: 3_600 },
   ]);
   if (!allowed) return fail(429, "Beaucoup de lectures d'affilée : réessayez plus tard");
-  const deps = { db: getDb(), extranat: getFfn().extranat };
+  const deps = { db: getDb(), extranat: getStudioFfn().extranat };
   const read = (s: number, a: number) =>
     getRanking(
       deps,

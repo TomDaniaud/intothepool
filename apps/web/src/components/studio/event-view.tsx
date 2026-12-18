@@ -85,7 +85,7 @@ export function EventView() {
   const queries = summary
     ? Array.from({ length: current - first + 1 }, (_, i) =>
         swimmerRanking(swimmer, summary, current - i),
-      ).filter((q): q is RankingKey => q !== null && q.age !== null)
+      ).filter((q): q is RankingKey => q !== null)
     : [];
   const read = useRankings(queries, "times", swimmer.iuf);
   const rows: Row[] = seasons.map((s) => {
@@ -103,13 +103,13 @@ export function EventView() {
   // deux saisons), à la demande sinon (une dizaine de secondes par saison)
   const shallow = queries.filter((q) => {
     const { data } = read(q);
-    return data !== null && knownPercent(data) < percent;
+    return q.age !== null && data !== null && knownPercent(data) < percent;
   });
   const readDeep = useRankings(deep || percent <= 5 ? shallow : [], "full");
   const reading = shallow.length > 0 && shallow.some((q) => readDeep(q).loading);
   const last = rows.at(-1);
   // Rang exact de la dernière saison, même au-delà des 100 premiers
-  const beyond = last?.query && last.standing?.rank === null ? last.query : null;
+  const beyond = last?.query?.age && last.standing?.rank === null ? last.query : null;
   const full = useRankings(beyond ? [beyond] : [], "full");
   if (!summary || !last) return <Notice>Aucune course à analyser.</Notice>;
 
@@ -306,6 +306,9 @@ export function EventView() {
       </div>
       <Hint>
         Saison : celle des classements FFN, l'année civile depuis 2022.{" "}
+        {rows.some((r) => r.query && r.query.age === null)
+          ? "Après 24 ans, la FFN ne classe plus par âge : place toutes catégories. "
+          : ""}
         <Link className="underline" href={`/studio/${swimmer.iuf}/passages?e=${summary.key}`}>
           Voir où se gagne le temps dans cette épreuve
         </Link>
