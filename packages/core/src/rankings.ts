@@ -10,7 +10,7 @@ import type {
   RankingRow,
 } from "@intothepool/ffn";
 import { rankingSeasonBounds } from "@intothepool/studio";
-import { and, eq, inArray, isNotNull, sql } from "drizzle-orm";
+import { and, eq, gt, inArray, isNotNull, lt, sql } from "drizzle-orm";
 import type { Database } from "./db/client";
 import { rankings, swimmers } from "./db/schema";
 
@@ -112,6 +112,24 @@ export async function getRanking(
     field,
     readAt: current.readAt,
   };
+}
+
+/** Durée de garde d'un classement de région ou de département, relu à la demande ensuite */
+const AREA_RANKING_KEEP_MS = 60 * 24 * 3600 * 1000;
+
+/**
+ * Retire les classements locaux anciens : régions et départements multiplient les combinaisons,
+ * la base gratuite est petite. Les classements nationaux, eux, servent à tous et restent.
+ */
+export async function purgeAreaRankings(db: Database, now: Date = new Date()): Promise<void> {
+  await db
+    .delete(rankings)
+    .where(
+      and(
+        gt(rankings.area, 0),
+        lt(rankings.readAt, new Date(now.getTime() - AREA_RANKING_KEEP_MS)),
+      ),
+    );
 }
 
 export interface StoredRankingTimes {
