@@ -15,6 +15,7 @@ import {
 import { isFfnError } from "@intothepool/ffn";
 import type { ProgressionEvent } from "@/components/progression-events";
 import { gridShortName } from "@/lib/format";
+import { SWIMMER_INTERNATIONAL_GRIDS } from "@/lib/international-grids";
 import { getQualificationGrids } from "@/lib/qualification-grids";
 import { getDb, getFfn } from "@/lib/server";
 
@@ -63,13 +64,12 @@ export async function loadProgression(iuf: string, swimmer: Swimmer, userId: str
     getQualificationGrids().catch(() => []),
   ]);
   const records = personalRecords(races, history.performances);
-  // Même calcul que la page Qualifications (temps de la saison face aux grilles nationales)
-  const qualifications = qualificationStatus(
-    grids,
-    swimmer,
-    seasonTimes(races, history.performances),
-    since,
-  );
+  // Même calcul que la page Qualifications, grilles nationales et internationales ouvertes à son âge
+  const times = seasonTimes(races, history.performances);
+  const qualifications = [
+    ...qualificationStatus(grids, swimmer, times, since),
+    ...qualificationStatus(SWIMMER_INTERNATIONAL_GRIDS, swimmer, times, since),
+  ];
 
   /** Épreuve prête pour la liste et le graphique */
   const toEvent = (e: Computed): ProgressionEvent => {
@@ -91,7 +91,7 @@ export async function loadProgression(iuf: string, swimmer: Swimmer, userId: str
         personalBest: p.personalBest,
         city: p.city,
       })),
-      targets: eventTargets(qualifications, e),
+      targets: eventTargets(qualifications, e, Math.min(...e.points.map((p) => p.timeCs))),
     };
   };
 
@@ -99,19 +99,25 @@ export async function loadProgression(iuf: string, swimmer: Swimmer, userId: str
 }
 
 /**
- * Grilles tracées sur le graphique d'une épreuve : toutes celles de l'épreuve dans ce bassin
- * (les grilles nationales sont en 50 m), une seule par temps, de la plus exigeante à la moins.
+ * Deux grilles tracées sur le graphique d'une épreuve, nationales et internationales, dans ce
+ * bassin : la plus dure déjà réussie (sous le record de toute la carrière) et la plus dure encore
+ * à faire. Avec une seule réussie ou à faire, une seule ligne.
  */
 function eventTargets(
   list: EventQualification[],
   e: { distance: number; stroke: string; poolSize: "25" | "50" },
+  recordCs: number,
 ): ProgressionEvent["targets"] {
-  const byTime = new Map<number, string>();
-  for (const q of list) {
-    if (q.distance !== e.distance || q.stroke !== e.stroke || q.poolSize !== e.poolSize) continue;
-    if (!byTime.has(q.targetCs)) byTime.set(q.targetCs, gridShortName(q.gridName));
-  }
-  return [...byTime].sort(([a], [b]) => a - b).map(([timeCs, label]) => ({ label, timeCs }));
+  const same = list.filter(
+    (q) => q.distance === e.distance && q.stroke === e.stroke && q.poolSize === e.poolSize,
+  );
+  const hardest = (qs: EventQualification[]) =>
+    qs.reduce<EventQualification | null>((a, q) => (!a || q.targetCs < a.targetCs ? q : a), null);
+  const done = hardest(same.filter((q) => q.targetCs >= recordCs));
+  const todo = hardest(same.filter((q) => q.targetCs < recordCs));
+  return [todo, done]
+    .filter((q): q is EventQualification => q !== null)
+    .map((q) => ({ label: gridShortName(q.gridName), timeCs: q.targetCs }));
 }
 
 /** Segment d'adresse d'une épreuve dans l'analyse : bassin, nage, distance (« 25-DOS-200 ») */

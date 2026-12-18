@@ -42,7 +42,7 @@ export function ProgressionChart({
   action,
 }: {
   points: ChartPoint[];
-  /** Grilles de l'épreuve, de la plus exigeante à la moins */
+  /** Grilles de l'épreuve : la plus dure encore à faire, puis la plus dure déjà réussie */
   targets: ChartTarget[];
   /** Épreuve, pour le libellé lu par les lecteurs d'écran */
   label: string;
@@ -72,10 +72,12 @@ export function ProgressionChart({
   const times = points.map((p) => p.timeCs);
   let lo = Math.min(...times);
   let hi = Math.max(...times);
-  // Grilles à portée : pas plus d'un quart de l'amplitude des temps sous le record
-  const reach = lo - Math.max((hi - lo) * 0.25, 50);
-  const grids = targets.filter((g) => g.timeCs >= reach && g.timeCs <= hi);
-  for (const g of grids) lo = Math.min(lo, g.timeCs);
+  // Grilles toujours tracées, même loin du record : l'échelle s'étend pour les montrer
+  const grids = targets;
+  for (const g of grids) {
+    lo = Math.min(lo, g.timeCs);
+    hi = Math.max(hi, g.timeCs);
+  }
   const margin = Math.max(20, (hi - lo) * 0.08);
   lo -= margin;
   hi += margin;

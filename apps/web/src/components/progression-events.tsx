@@ -23,7 +23,7 @@ export interface ProgressionEvent {
   /** Gain sur 12 mois (> 0 = progrès), null sans comparaison possible */
   yearImprovementCs: number | null;
   points: ChartPoint[];
-  /** Grilles de qualification de l'épreuve, de la plus exigeante à la moins */
+  /** Grilles de l'épreuve : la plus dure encore à faire, puis la plus dure déjà réussie */
   targets: ChartTarget[];
 }
 
