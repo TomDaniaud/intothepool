@@ -148,6 +148,7 @@ export {
 export {
   getSwimmerHistory,
   HISTORY_MAX_AGE_MS,
+  HistoryLimitError,
   type StoredPerformance,
   type SwimmerHistory,
 } from "./history";

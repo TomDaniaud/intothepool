@@ -1,4 +1,5 @@
 import { todayInParis } from "@intothepool/core";
+import { getStudioFfn } from "@/lib/server";
 import { fail, noStore } from "@/lib/studio/api";
 import {
   openSwimmer,
@@ -16,8 +17,8 @@ export async function GET(_: Request, { params }: { params: Promise<{ iuf: strin
   const access = await studioAccess();
   if (access.state !== "ok") return fail(401, "Compte requis");
   if (!/^\d+$/.test(iuf)) return fail(404, "Nageur inconnu");
-  const opened = await openSwimmer(iuf, access.user.id);
-  if ("error" in opened) return fail(503, opened.error);
+  const opened = await openSwimmer(iuf, access.user.id, getStudioFfn());
+  if ("error" in opened) return fail(opened.busy ? 429 : 503, opened.error);
   const { swimmer, history } = opened;
   return Response.json(
     {

@@ -1,10 +1,10 @@
 import "server-only";
 import {
   computeProgression,
-  consumeRateLimit,
   type getSwimmer,
   getSwimmerHistory,
   getSwimmerRaces,
+  HistoryLimitError,
   personalRecords,
   seasonStart,
   todayInParis,
@@ -14,6 +14,7 @@ import type { ProgressionEvent } from "@/components/progression-events";
 import { eventTargets, swimmerGrids } from "@/lib/event-targets";
 import { getQualificationGrids } from "@/lib/qualification-grids";
 import { getDb, getFfn } from "@/lib/server";
+import { allowRead, HISTORY_LIMITS } from "@/lib/studio/server";
 
 export type Swimmer = NonNullable<Awaited<ReturnType<typeof getSwimmer>>>;
 type Computed = ReturnType<typeof computeProgression>[number];
@@ -23,21 +24,17 @@ type Computed = ReturnType<typeof computeProgression>[number];
  * En cas d'échec, le message à montrer.
  */
 export async function loadProgression(iuf: string, swimmer: Swimmer, userId: string) {
-  // Chaque consultation peut déclencher 2 requêtes Extranat : limite par compte
-  const limit = await consumeRateLimit(getDb(), `user:${userId}`, [
-    { name: "history-min", limit: 10, windowSeconds: 60 },
-    { name: "history-day", limit: 150, windowSeconds: 86_400 },
-  ]).catch(() => ({ allowed: true, retryAfterSeconds: 0 }));
-  if (!limit.allowed)
-    return {
-      error: "Beaucoup de consultations d'affilée : réessayez dans une minute.",
-      tone: "warning",
-    } as const;
-
   let history: Awaited<ReturnType<typeof getSwimmerHistory>>;
   try {
-    history = await getSwimmerHistory({ db: getDb(), extranat: getFfn().extranat }, iuf);
+    history = await getSwimmerHistory({ db: getDb(), extranat: getFfn().extranat }, iuf, {
+      allowRead: () => allowRead(userId, HISTORY_LIMITS),
+    });
   } catch (error) {
+    if (error instanceof HistoryLimitError)
+      return {
+        error: "Beaucoup de consultations d'affilée : réessayez dans une minute.",
+        tone: "warning",
+      } as const;
     return {
       error:
         isFfnError(error) && error.code === "NOT_FOUND"

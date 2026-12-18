@@ -6,6 +6,7 @@ import {
   getSwimmer,
   getSwimmerHistory,
   getSwimmerRaces,
+  HistoryLimitError,
   hasSwimmerRecord,
   listFollowedSwimmers,
   type RateLimitRule,
@@ -35,8 +36,11 @@ export async function studioAccess(): Promise<Access> {
   return { state: "ok", user };
 }
 
-/** Limite par compte, commune aux pages qui lisent un historique (progression, studio) */
-const HISTORY_LIMITS: RateLimitRule[] = [
+/**
+ * Lectures d'Extranat par compte, communes aux pages qui ouvrent un historique (progression,
+ * studio). Un historique déjà en base ne compte pas.
+ */
+export const HISTORY_LIMITS: RateLimitRule[] = [
   { name: "history-min", limit: 20, windowSeconds: 60 },
   { name: "history-day", limit: 300, windowSeconds: 86_400 },
 ];
@@ -83,19 +87,25 @@ export const toStudioSwimmer = (
 export async function openSwimmer(
   iuf: string,
   userId: string,
-): Promise<{ swimmer: Swimmer; history: SwimmerHistory } | { error: string }> {
+  /** Client à utiliser : celui du studio pour les lectures en nombre (nageurs suivis) */
+  ffn = getFfn(),
+): Promise<{ swimmer: Swimmer; history: SwimmerHistory } | { error: string; busy?: boolean }> {
   const unknown = { error: "Aucun historique FFN trouvé pour ce nageur." };
   if (!(await getSwimmer(getDb(), iuf)) && (await hasSwimmerRecord(getDb(), iuf))) return unknown;
-  if (!(await allowRead(userId, HISTORY_LIMITS)))
-    return { error: "Beaucoup de consultations d'affilée : réessayez dans une minute." };
   try {
-    const history = await getSwimmerHistory({ db: getDb(), extranat: getFfn().extranat }, iuf, {
+    const history = await getSwimmerHistory({ db: getDb(), extranat: ffn.extranat }, iuf, {
       withSplits: true,
+      allowRead: () => allowRead(userId, HISTORY_LIMITS),
     });
     // Relu après l'historique, qui complète l'identité (année, genre)
     const swimmer = await getSwimmer(getDb(), iuf);
     return swimmer ? { swimmer, history } : unknown;
   } catch (error) {
+    if (error instanceof HistoryLimitError || (isFfnError(error) && error.code === "BLOCKED"))
+      return {
+        error: "Beaucoup de consultations d'affilée : réessayez dans une minute.",
+        busy: true,
+      };
     return isFfnError(error) && error.code === "NOT_FOUND"
       ? unknown
       : { error: "Extranat est momentanément indisponible. Réessayez dans quelques minutes." };

@@ -2,6 +2,7 @@
 
 import type { Race } from "@intothepool/studio";
 import { useEffect, useSyncExternalStore } from "react";
+import { fetchPatiently } from "./fetch-patiently";
 import type { StudioGrid, StudioSwimmer } from "./types";
 
 /**
@@ -34,7 +35,7 @@ function request(iuf: string) {
   histories.set(iuf, { data: null, error: null });
   chain = chain.then(async () => {
     try {
-      const res = await fetch(`/api/studio/races/${iuf}`);
+      const res = await fetchPatiently(`/api/studio/races/${iuf}`);
       const body = await res.json();
       if (!res.ok) throw new Error(body.error ?? "Historique indisponible");
       histories.set(iuf, { data: body as History, error: null });
