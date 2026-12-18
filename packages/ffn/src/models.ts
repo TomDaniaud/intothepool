@@ -331,6 +331,13 @@ export const ExtranatSwimmerSchema = z.object({
   clubName: z.string().nullable(),
 });
 
+/** Temps de passage cumulé à une distance */
+export const PassageSchema = z.object({
+  distance: z.number().int().positive(),
+  cumulativeCs: centiseconds,
+});
+export type Passage = z.infer<typeof PassageSchema>;
+
 export const PerformanceSchema = z.object({
   race: RaceSchema,
   poolSize: z.union([z.literal(25), z.literal(50)]),
@@ -346,6 +353,8 @@ export const PerformanceSchema = z.object({
   competitionId: z.string().nullable(),
   eventId: z.string().nullable(),
   clubName: z.string().nullable(),
+  /** Temps de passage cumulés, arrivée exclue ; vide quand Extranat n'en publie pas */
+  splits: z.array(PassageSchema),
 });
 
 export const SwimmerPerformancesSchema = z.object({
@@ -360,6 +369,58 @@ export type CompetitionLevelCode = z.infer<typeof CompetitionLevelCodeSchema>;
 export type ExtranatSwimmer = z.infer<typeof ExtranatSwimmerSchema>;
 export type Performance = z.infer<typeof PerformanceSchema>;
 export type SwimmerPerformances = z.infer<typeof SwimmerPerformancesSchema>;
+
+// ---------------------------------------------------------------------------
+// Classements nationaux par épreuve, saison et âge (Extranat)
+// ---------------------------------------------------------------------------
+
+/** Critères d'un classement ; `age` null = toutes catégories */
+export interface RankingQuery {
+  /** Saison Extranat (`idsai`) : année civile depuis 2022, voir `rankingSeasonBounds` */
+  season: number;
+  poolSize: 25 | 50;
+  gender: "F" | "M";
+  distance: number;
+  stroke: "NL" | "DOS" | "BRASSE" | "PAP" | "4N";
+  age: number | null;
+}
+
+export const RankingRowSchema = z.object({
+  rank: z.number().int().positive(),
+  iuf: z.string().regex(/^\d+$/),
+  lastName: z.string().min(1),
+  firstName: z.string(),
+  birthYear: z.number().int().nullable(),
+  nationality: z.string().nullable(),
+  clubName: z.string().nullable(),
+  timeCs: centiseconds,
+  points: z.number().int().nonnegative().nullable(),
+  /** Rangs dans la région et le département : dans la catégorie d'âge, sinon toutes catégories */
+  region: z.string().nullable(),
+  regionRank: z.number().int().positive().nullable(),
+  department: z.string().nullable(),
+  departmentRank: z.number().int().positive().nullable(),
+  competitionName: z.string().nullable(),
+  city: z.string().nullable(),
+  /** Premier jour de la compétition (Extranat ne donne pas le jour de la course) */
+  date: isoDate.nullable(),
+  splits: z.array(PassageSchema),
+});
+
+export const RankingSchema = z.object({
+  /** Nombre de nageurs classés ; Extranat n'en montre que les 100 premiers */
+  total: z.number().int().nonnegative(),
+  rows: z.array(RankingRowSchema),
+});
+
+/** Tous les classés, du plus rapide au plus lent : identifiants et temps, dans le même ordre */
+export interface RankingField {
+  iufs: string[];
+  times: number[];
+}
+
+export type RankingRow = z.infer<typeof RankingRowSchema>;
+export type Ranking = z.infer<typeof RankingSchema>;
 
 // ---------------------------------------------------------------------------
 // Grilles de qualification aux championnats nationaux (Extranat)

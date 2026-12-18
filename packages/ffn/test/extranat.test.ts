@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { parsePerformances, parseSwimmerSearch } from "../src/extranat/parsers";
+import { extranatUrls } from "../src/extranat/client";
+import { parsePassages, parsePerformances, parseSwimmerSearch } from "../src/extranat/parsers";
+import { parseRanking, parseRankingField } from "../src/extranat/rankings";
 import { extranatFixture } from "./helpers";
 
 describe("parseSwimmerSearch", () => {
@@ -69,6 +71,7 @@ describe("parsePerformances", () => {
       competitionId: "4707",
       eventId: "1",
       clubName: "CN MARSEILLE",
+      splits: [],
     });
   });
 
@@ -85,5 +88,80 @@ describe("parsePerformances", () => {
     expect(() => parsePerformances("<html><body>Aucun individu</body></html>")).toThrow(
       expect.objectContaining({ code: "NOT_FOUND" }),
     );
+  });
+});
+
+describe("classements", () => {
+  const query = {
+    season: 2026,
+    poolSize: 25,
+    gender: "F",
+    distance: 100,
+    stroke: "NL",
+    age: 16,
+  } as const;
+
+  it("lit les rangs, la compétition et les passages", () => {
+    const ranking = parseRanking(extranatFixture("ranking.html"), query);
+    expect(ranking.total).toBe(926);
+    expect(ranking.rows).toHaveLength(3);
+    expect(ranking.rows[0]).toEqual({
+      rank: 1,
+      iuf: "9000001",
+      lastName: "NAGEUR",
+      firstName: "Alix",
+      birthYear: 2010,
+      nationality: "FRA",
+      clubName: "AS CORBEIL-ESSONNE",
+      timeCs: 5604,
+      points: 1251,
+      region: "ILE-DE-FRANCE",
+      regionRank: 1,
+      department: "ESSONNE",
+      departmentRank: 1,
+      competitionName: "5es Championnats de France Juniors 25m",
+      city: "MASSY",
+      date: "2026-12-08",
+      splits: [{ distance: 50, cumulativeCs: 2696 }],
+    });
+  });
+
+  it("réduit le classement complet aux temps", () => {
+    const field = parseRankingField(extranatFixture("ranking.html"));
+    expect(field.iufs).toEqual(["9000001", "9000002", "9000003"]);
+    expect(field.times[0]).toBe(5604);
+    // Temps sans passages : pas de bouton autour
+    const bare = extranatFixture("ranking.html").replace(
+      /<button[^>]*tippy-button[\s\S]*?<\/button>/,
+      "00:56.04",
+    );
+    expect(parseRankingField(bare).times).toEqual(field.times);
+  });
+
+  it("page sans classement : changement de la source", () => {
+    expect(() => parseRanking("<html></html>", query)).toThrow(
+      expect.objectContaining({ code: "SOURCE_CHANGED" }),
+    );
+  });
+
+  it("construit l'adresse selon l'âge et le genre", () => {
+    expect(extranatUrls.ranking(query)).toContain("idepr=2&idcat=16");
+    expect(extranatUrls.ranking({ ...query, gender: "M", age: 19 })).toContain(
+      "idepr=52&idcat=999&idmin=19&idmax=19",
+    );
+    expect(extranatUrls.ranking(query, true)).toContain("idcat=999&idmin=16&idmax=16");
+    expect(() => extranatUrls.ranking({ ...query, distance: 25 })).toThrow();
+  });
+});
+
+describe("parsePassages", () => {
+  it("garde les passages cohérents, sans l'arrivée", () => {
+    const row = (d: number, t: string) => `<tr><td>${d} m : </td><td>${t}</td></tr>`;
+    const html = `<table>${row(50, "00:30.00")}${row(100, "00:29.00")}${row(150, "01:35.00")}${row(200, "02:10.00")}</table>`;
+    expect(parsePassages(html, 200, 13000)).toEqual([
+      { distance: 50, cumulativeCs: 3000 },
+      { distance: 150, cumulativeCs: 9500 },
+    ]);
+    expect(parsePassages(undefined, 200, 13000)).toEqual([]);
   });
 });

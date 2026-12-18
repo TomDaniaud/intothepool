@@ -29,6 +29,9 @@ importers:
       '@intothepool/ffn':
         specifier: workspace:*
         version: link:../../packages/ffn
+      '@intothepool/studio':
+        specifier: workspace:*
+        version: link:../../packages/studio
       '@neon/auth':
         specifier: 0.8.2
         version: 0.8.2(drizzle-kit@0.31.11)(drizzle-orm@0.45.4(@neondatabase/serverless@1.2.2)(kysely@0.29.9))(kysely@0.29.9)(nanostores@1.5.5)(next@16.4.6(@types/node@24.19.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.1.2(@types/node@24.19.4)(vite@8.4.0(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)))
@@ -75,6 +78,9 @@ importers:
       '@intothepool/ffn':
         specifier: workspace:*
         version: link:../ffn
+      '@intothepool/studio':
+        specifier: workspace:*
+        version: link:../studio
       '@neondatabase/serverless':
         specifier: ^1.2.2
         version: 1.2.2
@@ -110,6 +116,8 @@ importers:
       tsup:
         specifier: ^9.0.0
         version: 9.0.0(jiti@2.7.0)(postcss@8.5.34)(tsx@4.23.15)(typescript@6.0.3)
+
+  packages/studio: {}
 
 packages:
 

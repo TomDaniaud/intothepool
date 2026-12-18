@@ -6,7 +6,7 @@
  * - les temps sont stockés en centièmes de seconde (entier) : `timeCs` ;
  * - une compétition « figée » ne change plus : elle est servie uniquement depuis la base.
  */
-import type { HeatLane, SwimmerEntries } from "@intothepool/ffn";
+import type { HeatLane, Passage, RankingField, RankingRow, SwimmerEntries } from "@intothepool/ffn";
 import { sql } from "drizzle-orm";
 import {
   boolean,
@@ -372,6 +372,8 @@ export const performances = pgTable(
     extranatCompetitionId: text("extranat_competition_id"),
     extranatEventId: text("extranat_event_id"),
     clubName: text("club_name"),
+    /** Temps de passage cumulés, arrivée exclue ; null : historique lu avant leur prise en charge */
+    splits: jsonb("splits").$type<Passage[]>(),
   },
   (t) => [
     index("performances_swimmer_event").on(
@@ -402,6 +404,33 @@ export const swimmerHistorySync = pgTable("swimmer_history_sync", {
   syncedAt: timestamp("synced_at", { withTimezone: true }).notNull(),
   performanceCount: integer("performance_count").notNull(),
 });
+
+/**
+ * Classements nationaux Extranat, lus à la demande par le studio : une ligne par épreuve, saison,
+ * bassin et âge. Une saison terminée n'est lue qu'une fois.
+ */
+export const rankings = pgTable(
+  "rankings",
+  {
+    /** Saison Extranat : année civile depuis 2022 */
+    season: smallint("season").notNull(),
+    poolSize: poolSizeEnum("pool_size").notNull(),
+    gender: genderEnum("gender").notNull(),
+    distance: smallint("distance").notNull(),
+    stroke: strokeEnum("stroke").notNull(),
+    /** Âge (12 à 24 ans) ; 0 : toutes catégories */
+    age: smallint("age").notNull(),
+    /** Nombre de nageurs classés */
+    total: integer("total").notNull(),
+    /** Les 100 premiers, tels que publiés */
+    rows: jsonb("rows").$type<RankingRow[]>().notNull(),
+    readAt: timestamp("read_at", { withTimezone: true }).notNull(),
+    /** Tous les classés (identifiants et temps), null tant que la page complète n'a pas été lue */
+    field: jsonb("field").$type<RankingField>(),
+    fieldReadAt: timestamp("field_read_at", { withTimezone: true }),
+  },
+  (t) => [primaryKey({ columns: [t.season, t.poolSize, t.gender, t.distance, t.stroke, t.age] })],
+);
 
 // ---------------------------------------------------------------------------
 // Suivi de nageurs (comptes)

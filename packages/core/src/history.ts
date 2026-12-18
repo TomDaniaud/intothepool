@@ -28,7 +28,12 @@ export interface SwimmerHistory {
 export async function getSwimmerHistory(
   { db, extranat }: HistoryDeps,
   iuf: string,
-  options: { maxAgeMs?: number; force?: boolean } = {},
+  options: {
+    maxAgeMs?: number;
+    force?: boolean;
+    /** Relit un historique gardé avant la prise en charge des temps de passage (une seule fois) */
+    withSplits?: boolean;
+  } = {},
 ): Promise<SwimmerHistory> {
   const maxAgeMs = options.maxAgeMs ?? HISTORY_MAX_AGE_MS;
   const [sync] = await db
@@ -37,11 +42,11 @@ export async function getSwimmerHistory(
     .where(eq(swimmerHistorySync.swimmerIuf, iuf));
   const fresh = sync && Date.now() - sync.syncedAt.getTime() < maxAgeMs;
   if (fresh && !options.force) {
-    return {
-      syncedAt: sync.syncedAt,
-      refreshed: false,
-      performances: await readPerformances(db, iuf),
-    };
+    const stored = await readPerformances(db, iuf);
+    const kept = { syncedAt: sync.syncedAt, refreshed: false, performances: stored };
+    if (!options.withSplits || !stored.some((p) => p.splits === null)) return kept;
+    // Passages manquants : relecture ; en cas d'échec, l'historique gardé suffit
+    return getSwimmerHistory({ db, extranat }, iuf, { force: true }).catch(() => kept);
   }
 
   // Bassins lus l'un après l'autre : la file d'attente de la librairie espace déjà les requêtes
@@ -107,6 +112,7 @@ function toRow(iuf: string, p: Performance): typeof performances.$inferInsert {
     extranatCompetitionId: p.competitionId,
     extranatEventId: p.eventId,
     clubName: p.clubName,
+    splits: p.splits,
   };
 }
 

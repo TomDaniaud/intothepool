@@ -15,6 +15,7 @@ import {
 import type {
   CompetitionLevelCode,
   ExtranatSwimmer,
+  Passage,
   Performance,
   SwimmerPerformances,
 } from "../models";
@@ -56,6 +57,30 @@ export function parseSwimmerSearch(json: string, url?: string): ExtranatSwimmer[
     };
   });
   return validate(z.array(ExtranatSwimmerSchema), swimmers, "Recherche Extranat", url);
+}
+
+/**
+ * Temps de passage, dans l'infobulle du temps : une ligne « 50 m : 00:26.49 (00:26.49) » par
+ * passage. L'arrivée est écartée, comme un passage incohérent (hors distance, temps qui recule).
+ */
+export function parsePassages(
+  tooltip: string | undefined,
+  raceDistance: number,
+  timeCs: number,
+): Passage[] {
+  if (!tooltip) return [];
+  const $ = load(tooltip);
+  const passages: Passage[] = [];
+  $("tr").each((_, element) => {
+    const cells = $(element).children("td");
+    const distance = toInt(cells.eq(0).text());
+    const cumulativeCs = parseTimeCs(cells.eq(1).text());
+    const last = passages.at(-1);
+    if (!distance || !cumulativeCs || distance >= raceDistance || cumulativeCs >= timeCs) return;
+    if (last && (distance <= last.distance || cumulativeCs <= last.cumulativeCs)) return;
+    passages.push({ distance, cumulativeCs });
+  });
+  return passages;
 }
 
 const LEVELS: CompetitionLevelCode[] = ["INT", "NAT", "ZON", "REG", "DEP"];
@@ -111,6 +136,11 @@ export function parsePerformances(html: string, url?: string): SwimmerPerformanc
       competitionId: queryParam(link, "idcpt"),
       eventId: queryParam(link, "idepr"),
       clubName: nullable(cells.eq(7).text()),
+      splits: parsePassages(
+        cells.eq(0).find("[data-tippy-content]").attr("data-tippy-content"),
+        race.distance,
+        timeCs,
+      ),
     });
   });
 

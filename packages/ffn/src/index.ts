@@ -13,6 +13,13 @@ export {
   parseQualificationGridList,
 } from "./extranat/qualifications";
 export {
+  parseRanking,
+  parseRankingField,
+  RANKING_MAX_AGE,
+  RANKING_MIN_AGE,
+  rankingEventId,
+} from "./extranat/rankings";
+export {
   createHttpClient,
   DEFAULT_USER_AGENT,
   type FfnErrorEvent,

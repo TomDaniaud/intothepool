@@ -1,14 +1,23 @@
 import { FfnError } from "../errors";
-import { type FfnErrorEvent, type HttpClient, reportingErrors } from "../http/client";
+import {
+  type FfnErrorEvent,
+  type HttpClient,
+  type RequestLimits,
+  reportingErrors,
+} from "../http/client";
 import type {
   ExtranatSwimmer,
   QualificationGrid,
   QualificationGridRef,
+  Ranking,
+  RankingField,
+  RankingQuery,
   SwimmerPerformances,
 } from "../models";
 import { EXTRANAT_ORIGIN } from "../sources";
 import { parsePerformances, parseSwimmerSearch } from "./parsers";
 import { parseQualificationGrid, parseQualificationGridList } from "./qualifications";
+import { parseRanking, parseRankingField, rankingParams } from "./rankings";
 
 const BASE = `${EXTRANAT_ORIGIN}/webffn`;
 
@@ -29,6 +38,8 @@ export const extranatUrls = {
     if (!/^\d+$/.test(id)) throw new FfnError("NOT_FOUND", `Grille invalide : "${id}"`);
     return `${BASE}/nat_perfs.php?idact=nat&go=clt_tps&idsai=${season}&idclt=${id}`;
   },
+  ranking: (query: RankingQuery, full = false) =>
+    `${BASE}/nat_rankings.php?${rankingParams(query, full)}`,
 };
 
 export interface ExtranatClient {
@@ -40,6 +51,10 @@ export interface ExtranatClient {
   getQualificationGrids(season?: number): Promise<QualificationGridRef[]>;
   /** Temps de qualification d'un championnat pour une saison */
   getQualificationGrid(season: number, id: string): Promise<QualificationGrid>;
+  /** Les 100 premiers Français d'une épreuve, pour une saison et un âge */
+  getRanking(query: RankingQuery): Promise<Ranking>;
+  /** Tous les classés (identifiants et temps) : page lourde, à garder en base ; âge obligatoire */
+  getRankingField(query: RankingQuery & { age: number }): Promise<RankingField>;
 }
 
 export interface ExtranatClientOptions {
@@ -55,12 +70,13 @@ export function createExtranatClient(
     operation: keyof ExtranatClient,
     buildUrl: () => string,
     parse: (body: string, url: string) => T,
+    limits?: RequestLimits,
   ): Promise<T> {
     return reportingErrors(
       options.onError,
       { source: "extranat", operation },
       buildUrl,
-      async (url) => parse(await http.getText(url), url),
+      async (url) => parse(await http.getText(url, limits), url),
     );
   }
   return {
@@ -82,5 +98,16 @@ export function createExtranatClient(
         () => extranatUrls.qualificationGrid(season, id),
         (body, url) => parseQualificationGrid(body, { id, season }, url),
       ),
+    getRanking: (query) =>
+      get(
+        "getRanking",
+        () => extranatUrls.ranking(query),
+        (body, url) => parseRanking(body, query, url),
+      ),
+    getRankingField: (query) =>
+      get("getRankingField", () => extranatUrls.ranking(query, true), parseRankingField, {
+        timeoutMs: 40_000,
+        retries: 0,
+      }),
   };
 }
