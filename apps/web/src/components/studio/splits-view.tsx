@@ -105,7 +105,9 @@ export function SplitsView() {
   ];
   const usable = references.filter((r) => r.swim && compareLaps(race, r.swim).length > 0);
   const against = usable.find((r) => r.value === url.get("face")) ?? usable[0];
-  const even = url.get("allure") === "1";
+  // Face à bien plus rapide, tout est en rouge : seule la gestion de course se compare
+  const far = !!against?.swim && race.timeCs > against.swim.timeCs * 1.08;
+  const even = (url.get("allure") ?? (far ? "1" : "0")) === "1";
   const reference = against?.swim
     ? even
       ? scaleSwim(against.swim, race.timeCs)
@@ -118,7 +120,7 @@ export function SplitsView() {
   const half = halfGapCs(race);
   const rivalHalves = rivals
     .slice(0, 10)
-    .map(halfGapCs)
+    .map((r) => halfGapCs(even ? scaleSwim(r, race.timeCs) : r))
     .filter((h): h is number => h !== null);
   const rivalHalf = rivalHalves.length
     ? Math.round(rivalHalves.reduce((a, b) => a + b, 0) / rivalHalves.length)
@@ -164,7 +166,7 @@ export function SplitsView() {
         items={[
           {
             label: even ? "Où vous ralentissez le plus" : "Où vous perdez le plus",
-            value: worst && worst.deltaCs > 0 ? portion(worst) : "—",
+            value: !worst ? "—" : worst.deltaCs > 0 ? portion(worst) : "Nulle part",
             detail: worst && worst.deltaCs > 0 ? <Delta cs={worst.deltaCs} /> : undefined,
           },
           {
@@ -201,7 +203,7 @@ export function SplitsView() {
             <Choice
               label="Mode de comparaison"
               value={even ? "1" : "0"}
-              onChange={(v) => url.set({ allure: v === "1" ? "1" : null })}
+              onChange={(v) => url.set({ allure: v })}
               options={[
                 { value: "0", label: "Temps réels" },
                 { value: "1", label: "À temps égal" },
