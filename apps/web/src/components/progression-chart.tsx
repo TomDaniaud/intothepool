@@ -11,7 +11,7 @@ export interface ChartPoint {
   city: string | null;
 }
 
-/** Temps visé, tracé en pointillé (grille de qualification de l'épreuve) */
+/** Grille de qualification, tracée en pointillé rouge avec son nom court */
 export interface ChartTarget {
   label: string;
   timeCs: number;
@@ -34,7 +34,7 @@ const time = (iso: string) => Date.parse(`${iso}T00:00:00Z`);
  */
 export function ProgressionChart({
   points,
-  target,
+  targets,
   label,
   rest,
   transition,
@@ -42,7 +42,8 @@ export function ProgressionChart({
   action,
 }: {
   points: ChartPoint[];
-  target: ChartTarget | null;
+  /** Grilles de l'épreuve, de la plus exigeante à la moins */
+  targets: ChartTarget[];
   /** Épreuve, pour le libellé lu par les lecteurs d'écran */
   label: string;
   /** Ligne sous le temps au repos (écart sur 12 mois) */
@@ -71,16 +72,31 @@ export function ProgressionChart({
   const times = points.map((p) => p.timeCs);
   let lo = Math.min(...times);
   let hi = Math.max(...times);
-  // Grille montrée si elle est à portée (pas plus loin que l'amplitude des temps)
-  const showTarget = target !== null && target.timeCs >= lo - Math.max(hi - lo, 100);
-  if (showTarget && target) lo = Math.min(lo, target.timeCs);
+  // Grilles à portée : pas plus d'un quart de l'amplitude des temps sous le record
+  const reach = lo - Math.max((hi - lo) * 0.25, 50);
+  const grids = targets.filter((g) => g.timeCs >= reach && g.timeCs <= hi);
+  for (const g of grids) lo = Math.min(lo, g.timeCs);
   const margin = Math.max(20, (hi - lo) * 0.08);
   lo -= margin;
   hi += margin;
   // Temps plus faible = meilleur = plus haut
   const y = (cs: number) => PAD + ((cs - lo) / (hi - lo)) * (H - 2 * PAD);
   const line = smoothPath(points.map((p, i) => [x(ts[i] ?? 0), y(p.timeCs)]));
-  const targetY = showTarget && target ? y(target.timeCs) : null;
+  // Chaque grille court depuis la gauche jusqu'à la première course qui l'atteint (toute la
+  // largeur si elle n'est pas encore atteinte) ; étiquettes trop proches d'une autre omises
+  const placed: number[] = [];
+  const gridLines = grids.map((g) => {
+    const reached = points.findIndex((p) => p.timeCs <= g.timeCs);
+    const gy = y(g.timeCs);
+    const labelled = placed.every((other) => Math.abs(other - gy) >= 13);
+    if (labelled) placed.push(gy);
+    return {
+      ...g,
+      y: gy,
+      x2: reached < 0 ? W : x(ts[reached] ?? 0),
+      labelled,
+    };
+  });
 
   // Course sous le curseur : écart au meilleur temps d'avant
   const shown = points[current];
@@ -186,17 +202,18 @@ export function ProgressionChart({
           onPointerLeave={release}
           onPointerCancel={release}
         >
-          {targetY !== null && (
+          {gridLines.map((g) => (
             <line
+              key={g.timeCs}
               x1={0}
-              x2={W}
-              y1={targetY}
-              y2={targetY}
-              className="stroke-text-muted"
-              strokeWidth={1}
-              strokeDasharray="2 4"
+              x2={g.x2}
+              y1={g.y}
+              y2={g.y}
+              className="stroke-level-nat"
+              strokeWidth={1.25}
+              strokeDasharray="5 4"
             />
-          )}
+          ))}
           <path
             d={line}
             fill="none"
@@ -236,14 +253,17 @@ export function ProgressionChart({
             />
           )}
         </svg>
-        {target && targetY !== null && (
-          <span
-            className="pointer-events-none absolute right-0 -translate-y-full pb-0.5 text-[0.625rem] font-semibold text-text-muted"
-            style={{ top: `${(targetY / H) * 100}%` }}
-          >
-            {target.label} · {formatTime(target.timeCs)}
-          </span>
-        )}
+        {gridLines
+          .filter((g) => g.labelled)
+          .map((g) => (
+            <span
+              key={g.timeCs}
+              className="pointer-events-none absolute left-0 -translate-y-full pb-0.5 text-[0.6875rem] font-semibold text-level-nat-text"
+              style={{ top: `${(g.y / H) * 100}%` }}
+            >
+              {g.label} · {formatTime(g.timeCs)}
+            </span>
+          ))}
       </div>
 
       <div className="flex items-center justify-between gap-2 text-[0.6875rem] text-text-muted">

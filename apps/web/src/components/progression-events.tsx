@@ -23,7 +23,8 @@ export interface ProgressionEvent {
   /** Gain sur 12 mois (> 0 = progrès), null sans comparaison possible */
   yearImprovementCs: number | null;
   points: ChartPoint[];
-  target: ChartTarget | null;
+  /** Grilles de qualification de l'épreuve, de la plus exigeante à la moins */
+  targets: ChartTarget[];
 }
 
 const eventName = progressionEventName;
@@ -132,7 +133,7 @@ export function ProgressionEvents({
               <div id={panel} className="border-line border-b px-4 pt-1 pb-4">
                 <ProgressionChart
                   points={e.points}
-                  target={e.target}
+                  targets={e.targets}
                   label={eventName(e)}
                   transition={name}
                   action={

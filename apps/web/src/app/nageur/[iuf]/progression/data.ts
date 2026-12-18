@@ -8,13 +8,13 @@ import {
   getSwimmerRaces,
   personalRecords,
   qualificationStatus,
-  referenceGap,
   seasonStart,
   seasonTimes,
   todayInParis,
 } from "@intothepool/core";
 import { isFfnError } from "@intothepool/ffn";
 import type { ProgressionEvent } from "@/components/progression-events";
+import { gridShortName } from "@/lib/format";
 import { getQualificationGrids } from "@/lib/qualification-grids";
 import { getDb, getFfn } from "@/lib/server";
 
@@ -91,7 +91,7 @@ export async function loadProgression(iuf: string, swimmer: Swimmer, userId: str
         personalBest: p.personalBest,
         city: p.city,
       })),
-      target: eventTarget(qualifications, e),
+      targets: eventTargets(qualifications, e),
     };
   };
 
@@ -99,22 +99,19 @@ export async function loadProgression(iuf: string, swimmer: Swimmer, userId: str
 }
 
 /**
- * Grille tracée sur le graphique d'une épreuve : la plus proche encore à valider, sinon la plus
- * exigeante déjà validée. Aucune si l'épreuve n'a pas de grille dans ce bassin.
+ * Grilles tracées sur le graphique d'une épreuve : toutes celles de l'épreuve dans ce bassin
+ * (les grilles nationales sont en 50 m), une seule par temps, de la plus exigeante à la moins.
  */
-function eventTarget(
+function eventTargets(
   list: EventQualification[],
   e: { distance: number; stroke: string; poolSize: "25" | "50" },
-): ProgressionEvent["target"] {
-  const same = list.filter(
-    (q) => q.distance === e.distance && q.stroke === e.stroke && q.poolSize === e.poolSize,
-  );
-  const ahead = same
-    .filter((q) => !q.qualified && (referenceGap(q)?.gapCs ?? 0) > 0)
-    .sort((a, b) => b.targetCs - a.targetCs)[0];
-  const done = same.filter((q) => q.qualified).sort((a, b) => a.targetCs - b.targetCs)[0];
-  const q = ahead ?? done;
-  return q ? { label: q.gridName, timeCs: q.targetCs } : null;
+): ProgressionEvent["targets"] {
+  const byTime = new Map<number, string>();
+  for (const q of list) {
+    if (q.distance !== e.distance || q.stroke !== e.stroke || q.poolSize !== e.poolSize) continue;
+    if (!byTime.has(q.targetCs)) byTime.set(q.targetCs, gridShortName(q.gridName));
+  }
+  return [...byTime].sort(([a], [b]) => a - b).map(([timeCs, label]) => ({ label, timeCs }));
 }
 
 /** Segment d'adresse d'une épreuve dans l'analyse : bassin, nage, distance (« 25-DOS-200 ») */

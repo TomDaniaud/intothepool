@@ -130,7 +130,7 @@ async function Studio({
         <ProgressionChart
           shape="wide"
           points={e.points}
-          target={e.target}
+          targets={e.targets}
           label={progressionEventName(e)}
           rest={
             <span className="flex items-baseline gap-1.5 text-[0.8125rem] text-text-muted">

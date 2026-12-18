@@ -243,3 +243,15 @@ const STROKE_PROGRESSION: Record<string, string> = {
 /** Nom court d'une épreuve de la progression : « 200 Dos », « 100 4 Nages » */
 export const progressionEventName = (e: { distance: number; stroke: string }) =>
   `${e.distance} ${STROKE_PROGRESSION[e.stroke] ?? e.stroke}`;
+
+/**
+ * Nom court d'une grille de qualification, pour une étiquette de graphique :
+ * « Championnats de France Elite » → « France Elite », « OPEN d'été » → « Open d'été »
+ */
+export function gridShortName(name: string): string {
+  const short = name
+    .replace(/^championnats? de france\b\s*/i, "France ")
+    .replace(/^OPEN\b/, "Open")
+    .trim();
+  return short || name;
+}
