@@ -12,6 +12,7 @@ const PAGES = [
   { path: "/courses", label: "Mes courses", question: "Quand et où suis-je rapide ?" },
   { path: "/passages", label: "Passages", question: "Où est-ce que je perds du temps ?" },
   { path: "/classements", label: "Classements", question: "Qui sont les meilleurs ?" },
+  { path: "/club", label: "Mon club", question: "Qui nage quoi ?" },
   { path: "/comparer", label: "Comparer", question: "Qui est devant, et où ?" },
   { path: "/nageurs", label: "Mes nageurs", question: "Qui progresse ?" },
 ];

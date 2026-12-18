@@ -6,6 +6,8 @@ import {
   reportingErrors,
 } from "../http/client";
 import type {
+  ClubRanking,
+  ClubRankingQuery,
   ExtranatSwimmer,
   QualificationGrid,
   QualificationGridRef,
@@ -15,6 +17,7 @@ import type {
   SwimmerPerformances,
 } from "../models";
 import { EXTRANAT_ORIGIN } from "../sources";
+import { clubRankingParams, parseClubRanking } from "./club";
 import { parsePerformances, parseSwimmerSearch } from "./parsers";
 import { parseQualificationGrid, parseQualificationGridList } from "./qualifications";
 import { parseRanking, parseRankingField, rankingParams } from "./rankings";
@@ -40,6 +43,7 @@ export const extranatUrls = {
   },
   ranking: (query: RankingQuery, full = false) =>
     `${BASE}/nat_rankings.php?${rankingParams(query, full)}`,
+  clubRanking: (query: ClubRankingQuery) => `${BASE}/nat_rankings.php?${clubRankingParams(query)}`,
 };
 
 export interface ExtranatClient {
@@ -55,6 +59,8 @@ export interface ExtranatClient {
   getRanking(query: RankingQuery): Promise<Ranking>;
   /** Tous les classés (identifiants et temps) : page lourde, à garder en base ; âge obligatoire */
   getRankingField(query: RankingQuery & { age: number }): Promise<RankingField>;
+  /** Tous les nageurs classés d'un club, toutes épreuves réunies */
+  getClubRanking(query: ClubRankingQuery): Promise<ClubRanking>;
 }
 
 export interface ExtranatClientOptions {
@@ -109,5 +115,7 @@ export function createExtranatClient(
         timeoutMs: 40_000,
         retries: 0,
       }),
+    getClubRanking: (query) =>
+      get("getClubRanking", () => extranatUrls.clubRanking(query), parseClubRanking),
   };
 }

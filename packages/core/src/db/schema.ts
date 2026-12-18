@@ -6,7 +6,14 @@
  * - les temps sont stockés en centièmes de seconde (entier) : `timeCs` ;
  * - une compétition « figée » ne change plus : elle est servie uniquement depuis la base.
  */
-import type { HeatLane, Passage, RankingField, RankingRow, SwimmerEntries } from "@intothepool/ffn";
+import type {
+  ClubRanking,
+  HeatLane,
+  Passage,
+  RankingField,
+  RankingRow,
+  SwimmerEntries,
+} from "@intothepool/ffn";
 import { sql } from "drizzle-orm";
 import {
   boolean,
@@ -436,6 +443,21 @@ export const rankings = pgTable(
       columns: [t.season, t.poolSize, t.gender, t.distance, t.stroke, t.age, t.area],
     }),
   ],
+);
+
+/** Nageurs classés d'un club sur une saison, toutes épreuves individuelles réunies */
+export const clubRankings = pgTable(
+  "club_rankings",
+  {
+    /** Identifiant FFN du club (`structures.id`) ; sans clé étrangère, un club peut manquer */
+    clubId: text("club_id").notNull(),
+    season: smallint("season").notNull(),
+    poolSize: poolSizeEnum("pool_size").notNull(),
+    gender: genderEnum("gender").notNull(),
+    content: jsonb("content").$type<ClubRanking>().notNull(),
+    readAt: timestamp("read_at", { withTimezone: true }).notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.clubId, t.season, t.poolSize, t.gender] })],
 );
 
 // ---------------------------------------------------------------------------

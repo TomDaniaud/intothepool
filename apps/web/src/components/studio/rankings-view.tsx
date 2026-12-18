@@ -23,7 +23,7 @@ import { buttonClass, Notice } from "@/components/ui";
 import { displayName, formatIsoDate, formatTime, titleCase } from "@/lib/format";
 import { latestSeasonBests, standingOf } from "@/lib/studio/standing";
 import type { RankingKey } from "@/lib/studio/types";
-import { useNearAreas } from "@/lib/studio/use-near-areas";
+import { areasOf, useClub } from "@/lib/studio/use-club";
 import { retryRankings, useRankings } from "@/lib/studio/use-rankings";
 import { ClubsTable } from "./clubs-table";
 import { useStudio } from "./context";
@@ -77,7 +77,7 @@ interface Row extends RankingRow {
 }
 
 export function RankingsView() {
-  const { swimmer, races, followed, today } = useStudio();
+  const { swimmer, clubId, races, followed, today } = useStudio();
   const url = useUrlState();
   const current = rankingSeasonOf(today);
   const bests = latestSeasonBests(swimmer, races, today);
@@ -100,15 +100,15 @@ export function RankingsView() {
   const allEvents = tab === "clubs" && url.get("epreuves") === "toutes";
   // Le tableau des régions n'a de sens que pour toute la France
   const area = tab === "regions" ? null : rankingArea(Number(url.get("zone")));
-  const national: RankingKey = {
+  const query: RankingKey = {
     season,
     pool: event.pool,
     gender,
     distance: event.distance,
     stroke: event.stroke,
     age,
+    area: area?.id ?? null,
   };
-  const query: RankingKey = { ...national, area: area?.id ?? null };
 
   // Le nageur a-t-il sa place dans ce classement, et avec quel temps ?
   const eligible = gender === swimmer.gender && (age === null || age === ownAge);
@@ -120,7 +120,14 @@ export function RankingsView() {
   const light = useRankings([query], "rows")(query);
   const beyond =
     mine !== null && standingOf(light.data, mine.timeCs)?.rank === null && age !== null;
-  const areas = useNearAreas(swimmer, national);
+  // Sa région et son département, d'après son club : la FFN ne les donne pas ailleurs
+  const areas = areasOf(
+    useClub(
+      clubId && swimmer.gender
+        ? { club: clubId, season: current, pool: event.pool, gender: swimmer.gender }
+        : null,
+    ).data,
+  );
   const full = useRankings(beyond ? [query] : [], "full")(query);
   const state = beyond ? { ...full, data: light.data } : light;
   const { data } = light;

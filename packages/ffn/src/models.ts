@@ -421,6 +421,41 @@ export interface RankingField {
   times: number[];
 }
 
+/** Critères du classement d'un club */
+export interface ClubRankingQuery {
+  /** Identifiant FFN du club, le même sur LiveFFN et Extranat */
+  clubId: string;
+  season: number;
+  poolSize: 25 | 50;
+  gender: "F" | "M";
+}
+
+export const ClubRankingSchema = z.object({
+  /** Région et département du club, tels qu'écrits par Extranat ; null sans nageur classé */
+  region: z.string().nullable(),
+  department: z.string().nullable(),
+  rows: z.array(
+    z.object({
+      iuf: z.string().regex(/^\d+$/),
+      lastName: z.string().min(1),
+      firstName: z.string(),
+      birthYear: z.number().int().nullable(),
+      distance: z.number().int().positive(),
+      stroke: StrokeSchema,
+      timeCs: centiseconds,
+      points: z.number().int().nonnegative().nullable(),
+      city: z.string().nullable(),
+      date: isoDate.nullable(),
+      /** Rang français toutes catégories */
+      rank: z.number().int().positive().nullable(),
+      /** Rang français à son âge ; null quand la FFN ne classe pas cet âge */
+      ageRank: z.number().int().positive().nullable(),
+    }),
+  ),
+});
+export type ClubRanking = z.infer<typeof ClubRankingSchema>;
+export type ClubRankingRow = ClubRanking["rows"][number];
+
 export type RankingRow = z.infer<typeof RankingRowSchema>;
 export type Ranking = z.infer<typeof RankingSchema>;
 

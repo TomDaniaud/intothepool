@@ -3,6 +3,8 @@
  * bouge plus et n'est lue qu'une fois ; celle en cours est relue au plus une fois par semaine.
  */
 import type {
+  ClubRanking,
+  ClubRankingQuery,
   ExtranatClient,
   Ranking,
   RankingField,
@@ -12,7 +14,7 @@ import type {
 import { rankingSeasonBounds } from "@intothepool/studio";
 import { and, eq, gt, inArray, isNotNull, lt, sql } from "drizzle-orm";
 import type { Database } from "./db/client";
-import { rankings, swimmers } from "./db/schema";
+import { clubRankings, rankings, swimmers } from "./db/schema";
 
 export const RANKING_MAX_AGE_MS = 7 * 24 * 3600 * 1000;
 /** Résultats encore homologués quelque temps après la fin d'une saison */
@@ -114,22 +116,64 @@ export async function getRanking(
   };
 }
 
-/** Durée de garde d'un classement de région ou de département, relu à la demande ensuite */
-const AREA_RANKING_KEEP_MS = 60 * 24 * 3600 * 1000;
+/** Durée de garde d'un classement de région, de département ou de club, relu à la demande ensuite */
+const LOCAL_RANKING_KEEP_MS = 60 * 24 * 3600 * 1000;
 
 /**
- * Retire les classements locaux anciens : régions et départements multiplient les combinaisons,
+ * Retire les classements locaux anciens : régions, départements et clubs multiplient les combinaisons,
  * la base gratuite est petite. Les classements nationaux, eux, servent à tous et restent.
  */
-export async function purgeAreaRankings(db: Database, now: Date = new Date()): Promise<void> {
-  await db
-    .delete(rankings)
+export async function purgeLocalRankings(db: Database, now: Date = new Date()): Promise<void> {
+  const before = new Date(now.getTime() - LOCAL_RANKING_KEEP_MS);
+  await db.delete(rankings).where(and(gt(rankings.area, 0), lt(rankings.readAt, before)));
+  await db.delete(clubRankings).where(lt(clubRankings.readAt, before));
+}
+
+/** Nageurs classés d'un club, gardés et relus comme les classements nationaux */
+export async function getClubRanking(
+  { db, extranat }: { db: Database; extranat: Pick<ExtranatClient, "getClubRanking"> },
+  query: ClubRankingQuery,
+): Promise<ClubRanking> {
+  const id = {
+    clubId: query.clubId,
+    season: query.season,
+    poolSize: String(query.poolSize) as "25" | "50",
+    gender: query.gender,
+  };
+  const [stored] = await db
+    .select()
+    .from(clubRankings)
     .where(
       and(
-        gt(rankings.area, 0),
-        lt(rankings.readAt, new Date(now.getTime() - AREA_RANKING_KEEP_MS)),
+        eq(clubRankings.clubId, id.clubId),
+        eq(clubRankings.season, id.season),
+        eq(clubRankings.poolSize, id.poolSize),
+        eq(clubRankings.gender, id.gender),
       ),
     );
+  let content = stored?.content;
+  if (!stored || !isRankingFresh(query.season, stored.readAt)) {
+    try {
+      content = await extranat.getClubRanking(query);
+      const values = { content, readAt: new Date() };
+      await db
+        .insert(clubRankings)
+        .values({ ...id, ...values })
+        .onConflictDoUpdate({
+          target: [
+            clubRankings.clubId,
+            clubRankings.season,
+            clubRankings.poolSize,
+            clubRankings.gender,
+          ],
+          set: values,
+        });
+    } catch (error) {
+      if (!content) throw error;
+    }
+  }
+  const { rows, ...place } = content as ClubRanking;
+  return { ...place, rows: await withoutHidden(db, rows) };
 }
 
 export interface StoredRankingTimes {
@@ -187,7 +231,7 @@ export async function listStoredRankingTimes(
 }
 
 /** Nageurs retirés du site à leur demande : absents des classements affichés */
-async function withoutHidden(db: Database, rows: RankingRow[]): Promise<RankingRow[]> {
+async function withoutHidden<T extends { iuf: string }>(db: Database, rows: T[]): Promise<T[]> {
   if (rows.length === 0) return rows;
   const hidden = await db
     .select({ iuf: swimmers.iuf })

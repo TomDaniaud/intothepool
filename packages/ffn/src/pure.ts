@@ -21,3 +21,4 @@ export {
   roundsForQualification,
   sameRaceSameDay,
 } from "./liveffn/rounds";
+export type { ClubRanking } from "./models";

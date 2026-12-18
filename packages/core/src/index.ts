@@ -184,6 +184,7 @@ export {
 export { getResultCard, getStoredHistory, getSwimmerRaces, type ResultCard } from "./races";
 export {
   findRivals,
+  getClubRanking,
   getRanking,
   isRankingFresh,
   listStoredRankingTimes,

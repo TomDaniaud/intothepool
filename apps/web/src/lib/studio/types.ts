@@ -20,6 +20,8 @@ export interface StudioGrid {
 /** Tout ce que les pages du studio partagent sur le nageur affiché */
 export interface StudioData {
   swimmer: StudioSwimmer;
+  /** Identifiant FFN de son club, null sans club français connu */
+  clubId: string | null;
   races: Race[];
   grids: StudioGrid[];
   /** Nageurs suivis par le compte, pour changer de nageur et comparer */

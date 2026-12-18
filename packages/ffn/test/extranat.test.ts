@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { findRankingArea, RANKING_AREAS } from "../src/extranat/areas";
 import { extranatUrls } from "../src/extranat/client";
+import { parseClubRanking } from "../src/extranat/club";
 import { parsePassages, parsePerformances, parseSwimmerSearch } from "../src/extranat/parsers";
 import { parseRanking, parseRankingField } from "../src/extranat/rankings";
 import { extranatFixture } from "./helpers";
@@ -165,6 +166,53 @@ describe("classements", () => {
     expect(findRankingArea("department", "HAUTE-SAVOIE")?.id).toBe(1678);
     expect(findRankingArea("region", "HAUTE-SAVOIE")).toBeNull();
     expect(new Set(RANKING_AREAS.map((a) => a.id)).size).toBe(RANKING_AREAS.length);
+  });
+});
+
+describe("parseClubRanking", () => {
+  const ranks = (age: string) =>
+    `<p class='x'>Rang national toutes catégories → <b>61e</b></p><p>Rang national par catégories → <b>${age}</b></p><p>Rang régional (OCCITANIE) toutes catégories → <b>7e</b></p><p>Rang départ. (GARD) toutes catégories → <b>2e</b></p>`;
+  const line = (id: string, who: string, time: string, age: string) =>
+    `<tr><td>1.</td><td><a href="nat_recherche.php?idact=nat&idrch_id=${id}&idbas=25">${who}</a></td><td>${time}</td><td>MASSY (FRA)</td><td>10/12/2026</td><td>1260 pts</td><td></td><td></td><td><p data-tippy-content="${ranks(age)}"></p></td><td></td></tr>`;
+  const head = (label: string) =>
+    `<tr><th colspan="10">${label} - Saison : 2026 - Bassin : 25m</th></tr>`;
+  const page = (rows: string) =>
+    `<html><body><input id="idclb" value="1"><table>${rows}</table></body></html>`;
+
+  it("lit toutes les épreuves et les rangs de chaque nageur", () => {
+    const club = parseClubRanking(
+      page(
+        head("50 Nage Libre Messieurs") +
+          line("11", "DURAND Paul (2009/17 ans) FRA", "00:22.80", "4e : 17 ans") +
+          head("200 4 Nages Messieurs") +
+          line("12", "MARTIN Luc (2000/26 ans) FRA", "02:05.10", "--"),
+      ),
+    );
+    expect(club.region).toBe("OCCITANIE");
+    expect(club.department).toBe("GARD");
+    expect(club.rows).toEqual([
+      {
+        iuf: "11",
+        lastName: "DURAND",
+        firstName: "Paul",
+        birthYear: 2009,
+        distance: 50,
+        stroke: "NL",
+        timeCs: 2280,
+        points: 1260,
+        city: "MASSY",
+        date: "2026-12-10",
+        rank: 61,
+        ageRank: 4,
+      },
+      expect.objectContaining({ iuf: "12", distance: 200, stroke: "4N", rank: 61, ageRank: null }),
+    ]);
+  });
+
+  it("distingue un club sans classé d'une page qui a changé", () => {
+    expect(parseClubRanking(page("")).rows).toEqual([]);
+    expect(() => parseClubRanking("<html><body>Maintenance</body></html>")).toThrow();
+    expect(() => parseClubRanking(page(line("11", "X", "00:22.80", "--")))).toThrow();
   });
 });
 

@@ -165,6 +165,7 @@ export async function loadStudio(
   return {
     data: {
       swimmer: toStudioSwimmer(swimmer, swimmer.club?.name ?? null),
+      clubId: swimmer.club && /^\d+$/.test(swimmer.club.id) ? swimmer.club.id : null,
       races: history.performances.map(toRace),
       grids,
       followed,
