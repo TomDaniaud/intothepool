@@ -10,6 +10,7 @@ import {
   listFollowedSwimmers,
   type RateLimitRule,
   type StoredPerformance,
+  type SwimmerHistory,
   seasonStart,
   todayInParis,
 } from "@intothepool/core";
@@ -75,34 +76,30 @@ export const toStudioSwimmer = (
   clubName: clubName && titleCase(clubName),
 });
 
-/** Historique d'un nageur pour le studio, ou le message à montrer */
-export async function loadHistory(iuf: string, userId: string) {
+/**
+ * Nageur et historique, ou le message à montrer. Un nageur de classement que le site n'a jamais vu
+ * reçoit sa fiche en lisant son historique ; un nageur retiré à sa demande reste introuvable.
+ */
+export async function openSwimmer(
+  iuf: string,
+  userId: string,
+): Promise<{ swimmer: Swimmer; history: SwimmerHistory } | { error: string }> {
+  const unknown = { error: "Aucun historique FFN trouvé pour ce nageur." };
+  if (!(await getSwimmer(getDb(), iuf)) && (await hasSwimmerRecord(getDb(), iuf))) return unknown;
   if (!(await allowRead(userId, HISTORY_LIMITS)))
-    return { error: "Beaucoup de consultations d'affilée : réessayez dans une minute." } as const;
+    return { error: "Beaucoup de consultations d'affilée : réessayez dans une minute." };
   try {
     const history = await getSwimmerHistory({ db: getDb(), extranat: getFfn().extranat }, iuf, {
       withSplits: true,
     });
-    return { history } as const;
+    // Relu après l'historique, qui complète l'identité (année, genre)
+    const swimmer = await getSwimmer(getDb(), iuf);
+    return swimmer ? { swimmer, history } : unknown;
   } catch (error) {
-    return {
-      error:
-        isFfnError(error) && error.code === "NOT_FOUND"
-          ? "Aucun historique trouvé sur Extranat pour ce nageur."
-          : "Extranat est momentanément indisponible. Réessayez dans quelques minutes.",
-    } as const;
+    return isFfnError(error) && error.code === "NOT_FOUND"
+      ? unknown
+      : { error: "Extranat est momentanément indisponible. Réessayez dans quelques minutes." };
   }
-}
-
-/**
- * Nageur du site, ou nageur d'un classement que le site n'a jamais vu : sa fiche naît alors de son
- * historique. null s'il est inconnu de la FFN ou retiré à sa demande.
- */
-export async function findSwimmer(iuf: string, userId: string): Promise<Swimmer | null> {
-  const known = await getSwimmer(getDb(), iuf);
-  if (known || (await hasSwimmerRecord(getDb(), iuf))) return known;
-  await loadHistory(iuf, userId);
-  return getSwimmer(getDb(), iuf);
 }
 
 export async function listFollowed(userId: string): Promise<StudioSwimmer[]> {
@@ -117,29 +114,25 @@ export async function defaultSwimmer(userId: string): Promise<string | null> {
 }
 
 export async function loadStudio(
-  swimmer: Swimmer,
+  iuf: string,
   userId: string,
 ): Promise<{ data: StudioData } | { error: string }> {
-  const { iuf } = swimmer;
-  const result = await loadHistory(iuf, userId);
-  if ("error" in result) return { error: result.error as string };
-  const { history } = result;
+  const opened = await openSwimmer(iuf, userId);
+  if ("error" in opened) return opened;
+  const { swimmer, history } = opened;
   if (history.performances.length === 0)
     return { error: "Aucune performance individuelle enregistrée." };
   const today = todayInParis();
-  // L'historique vient de compléter l'identité (année, genre) d'un nageur connu par LiveFFN seul
-  const [current, live, grids, followed] = await Promise.all([
-    getSwimmer(getDb(), iuf),
+  const [live, grids, followed] = await Promise.all([
     getSwimmerRaces(getDb(), iuf).catch(() => []),
     getQualificationGrids(),
     listFollowed(userId),
   ]);
-  const identity = current ?? swimmer;
   return {
     data: {
-      swimmer: toStudioSwimmer(identity, identity.club?.name ?? null),
+      swimmer: toStudioSwimmer(swimmer, swimmer.club?.name ?? null),
       races: history.performances.map(toRace),
-      grids: swimmerGrids(iuf, identity, grids, live, history.performances, seasonStart(today)).map(
+      grids: swimmerGrids(iuf, swimmer, grids, live, history.performances, seasonStart(today)).map(
         (g) => ({
           key: eventKey({
             distance: g.distance,

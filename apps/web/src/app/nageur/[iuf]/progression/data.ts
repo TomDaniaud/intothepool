@@ -19,8 +19,7 @@ export type Swimmer = NonNullable<Awaited<ReturnType<typeof getSwimmer>>>;
 type Computed = ReturnType<typeof computeProgression>[number];
 
 /**
- * Données de la progression d'un nageur, partagées par la page Progression et l'analyse d'une
- * épreuve : historique Extranat (limité par compte), épreuves, records et qualifications.
+ * Données de la page Progression d'un nageur : historique Extranat (limité par compte), épreuves, records et qualifications.
  * En cas d'échec, le message à montrer.
  */
 export async function loadProgression(iuf: string, swimmer: Swimmer, userId: string) {

@@ -85,6 +85,9 @@ describe("parsePerformances", () => {
   });
 
   it("nageur introuvable", () => {
+    expect(() => parsePerformances("<html><body><h5> [] </h5></body></html>")).toThrow(
+      "Nageur introuvable",
+    );
     expect(() => parsePerformances("<html><body>Aucun individu</body></html>")).toThrow(
       expect.objectContaining({ code: "NOT_FOUND" }),
     );

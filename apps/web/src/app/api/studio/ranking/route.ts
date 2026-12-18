@@ -1,27 +1,20 @@
 import { getRanking } from "@intothepool/core";
-import { isFfnError, RANKING_MAX_AGE, RANKING_MIN_AGE, rankingEventId } from "@intothepool/ffn";
+import { isFfnError, rankingEventId } from "@intothepool/ffn";
 import { FIRST_RANKING_SEASON, rankingSeasonOf } from "@intothepool/studio";
 import { z } from "zod";
 import { getDb, getStudioFfn } from "@/lib/server";
+import { fail, noStore, RankingParams } from "@/lib/studio/api";
 import { allowRead, studioAccess } from "@/lib/studio/server";
 import type { RankingData } from "@/lib/studio/types";
 
 // Un classement complet pèse plusieurs Mo chez Extranat : une dizaine de secondes la première fois
 export const maxDuration = 60;
 
-const noStore = { "Cache-Control": "private, no-store" };
-const Query = z.object({
-  season: z.coerce.number().int().min(FIRST_RANKING_SEASON),
-  pool: z.enum(["25", "50"]),
-  gender: z.enum(["F", "M"]),
-  distance: z.coerce.number().int(),
-  stroke: z.enum(["NL", "DOS", "BRASSE", "PAP", "4N"]),
-  age: z.coerce.number().int().min(RANKING_MIN_AGE).max(RANKING_MAX_AGE).optional(),
+const Query = RankingParams.extend({
+  season: RankingParams.shape.season.min(FIRST_RANKING_SEASON),
+  age: RankingParams.shape.age.optional(),
   depth: z.enum(["times", "rows", "full"]).default("times"),
 });
-
-const fail = (status: number, error: string) =>
-  Response.json({ error }, { status, headers: noStore });
 
 /** Classement d'une épreuve (saison, bassin, âge), lu en base ou chez Extranat */
 export async function GET(request: Request) {

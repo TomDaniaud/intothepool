@@ -89,7 +89,8 @@ const LEVELS: CompetitionLevelCode[] = ["INT", "NAT", "ZON", "REG", "DEP"];
 export function parsePerformances(html: string, url?: string): SwimmerPerformances {
   const $ = load(html);
   const header = $("h5").first();
-  if (header.length === 0)
+  // Numéro inconnu : Extranat rend la page d'un nageur sans nom, titrée « [] »
+  if (header.length === 0 || clean(header.text()) === "[]")
     throw new FfnError("NOT_FOUND", "Nageur introuvable sur Extranat", { ...(url ? { url } : {}) });
 
   const headerText = clean(header.text());

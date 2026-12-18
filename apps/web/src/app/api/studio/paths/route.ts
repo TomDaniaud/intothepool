@@ -1,29 +1,20 @@
 import { getRanking } from "@intothepool/core";
-import { isFfnError, RANKING_MAX_AGE, RANKING_MIN_AGE, rankingEventId } from "@intothepool/ffn";
+import { isFfnError, RANKING_MAX_AGE, rankingEventId } from "@intothepool/ffn";
 import { FIRST_RANKING_SEASON, followCohort, rankingSeasonOf } from "@intothepool/studio";
 import { z } from "zod";
 import { getDb, getStudioFfn } from "@/lib/server";
+import { fail, noStore, RankingParams } from "@/lib/studio/api";
 import { allowRead, studioAccess } from "@/lib/studio/server";
 import type { PathsData } from "@/lib/studio/types";
 
 // Deux classements complets à lire la première fois, une dizaine de secondes chacun
 export const maxDuration = 60;
 
-const noStore = { "Cache-Control": "private, no-store" };
-const Query = z.object({
+const Query = RankingParams.extend({
   iuf: z.string().regex(/^\d+$/),
-  season: z.coerce.number().int(),
-  pool: z.enum(["25", "50"]),
-  gender: z.enum(["F", "M"]),
-  distance: z.coerce.number().int(),
-  stroke: z.enum(["NL", "DOS", "BRASSE", "PAP", "4N"]),
-  age: z.coerce.number().int().min(RANKING_MIN_AGE).max(RANKING_MAX_AGE),
   time: z.coerce.number().int().positive(),
   years: z.coerce.number().int().min(1).max(4),
 });
-
-const fail = (status: number, error: string) =>
-  Response.json({ error }, { status, headers: noStore });
 
 /**
  * Ce que sont devenus ceux qui nageaient ce temps au même âge, `years` saisons plus tôt. Seules

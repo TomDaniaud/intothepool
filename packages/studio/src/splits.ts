@@ -111,9 +111,6 @@ export function referenceSwim(swims: Swim[]): (Swim & { count: number }) | null 
   };
 }
 
-/** Part de chaque portion dans le temps total, en % : compare la gestion de course, pas le niveau */
-export const lapShares = (swim: Swim) => laps(swim).map((l) => (l.lapCs / swim.timeCs) * 100);
-
 /** Seconde moitié − première moitié ; null sans passage à mi-course */
 export function halfGapCs(swim: Swim): number | null {
   const half = swim.splits.find((p) => p.distance === swim.distance / 2);

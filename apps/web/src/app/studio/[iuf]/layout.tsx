@@ -4,7 +4,7 @@ import { StudioProvider } from "@/components/studio/context";
 import { StudioNotice } from "@/components/studio/gate";
 import { StudioShell } from "@/components/studio/shell";
 import { Skeleton } from "@/components/ui";
-import { findSwimmer, loadStudio, studioAccess } from "@/lib/studio/server";
+import { loadStudio, studioAccess } from "@/lib/studio/server";
 
 export const dynamic = "force-dynamic";
 // Première lecture d'un historique : deux pages Extranat
@@ -43,10 +43,7 @@ async function Loaded({
   userId: string;
   children: ReactNode;
 }) {
-  const swimmer = await findSwimmer(iuf, userId);
-  if (!swimmer)
-    return <StudioNotice state="error" message="Aucun historique FFN trouvé pour ce nageur." />;
-  const result = await loadStudio(swimmer, userId);
+  const result = await loadStudio(iuf, userId);
   if ("error" in result) return <StudioNotice state="error" message={result.error} />;
   return (
     <StudioProvider data={result.data}>

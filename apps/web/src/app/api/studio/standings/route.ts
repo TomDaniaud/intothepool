@@ -1,10 +1,9 @@
 import { getSwimmer, listStoredRankingTimes, todayInParis } from "@intothepool/core";
 import { rankingSeasonOf } from "@intothepool/studio";
 import { getDb } from "@/lib/server";
+import { noStore } from "@/lib/studio/api";
 import { studioAccess } from "@/lib/studio/server";
 import { type RankingData, rankingKey } from "@/lib/studio/types";
-
-const noStore = { "Cache-Control": "private, no-store" };
 
 /**
  * Classements déjà en base pour l'âge d'un nageur, cette saison et la précédente : remplit d'un
