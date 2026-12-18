@@ -10,15 +10,18 @@ interface Point {
 /**
  * Courbe des temps dans le temps (plus haut = plus rapide), records personnels en évidence.
  * `compact` : petite courbe d'une ligne de liste, seul le meilleur temps est marqué.
+ * `transitionName` : nom de View Transition, pour que la courbe se change en une autre.
  */
 export function Sparkline({
   points,
   muted = false,
   compact = false,
+  transitionName,
 }: {
   points: Point[];
   muted?: boolean;
   compact?: boolean;
+  transitionName?: string;
 }) {
   if (points.length < 2) return null;
   const width = compact ? 64 : 320;
@@ -39,6 +42,7 @@ export function Sparkline({
     <svg
       viewBox={`0 0 ${width} ${height}`}
       className={`${compact ? "h-6 w-16 shrink-0" : "h-16 w-full"} ${muted ? "text-line-strong" : "text-ink"}`}
+      style={transitionName ? { viewTransitionName: transitionName } : undefined}
       role="img"
       aria-label={`Évolution des temps, de ${formatTime(times[0])} à ${formatTime(times.at(-1))}, record ${formatTime(min)}`}
     >

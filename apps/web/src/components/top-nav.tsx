@@ -75,7 +75,7 @@ export function TopNav() {
   return (
     <nav
       aria-label="Navigation principale"
-      className="sticky top-0 z-20 flex items-center justify-between gap-2 bg-ink py-2 pr-2 pl-3 pt-[max(8px,env(safe-area-inset-top))] text-on-ink"
+      className="sticky top-0 z-20 flex items-center justify-between gap-2 bg-ink py-2 pr-2 pl-3 pt-[max(8px,env(safe-area-inset-top))] text-on-ink [view-transition-name:barre]"
     >
       {/* Historique interne de l'onglet, pour les boutons retour des en-têtes */}
       <BackTracker />

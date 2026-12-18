@@ -1,6 +1,6 @@
 "use client";
 
-import { type KeyboardEvent, type PointerEvent, useState } from "react";
+import { type KeyboardEvent, type PointerEvent, type ReactNode, useState } from "react";
 import { formatIsoDate, formatTime } from "@/lib/format";
 import { smoothPath } from "@/lib/smooth-path";
 
@@ -18,8 +18,6 @@ export interface ChartTarget {
 }
 
 const DAY = 86_400_000;
-/** Période montrée : les trois dernières années de l'épreuve */
-const WINDOW = 3 * 365.25 * DAY;
 // Repère du dessin (le SVG s'étire à la largeur de la page)
 const W = 340;
 const H = 150;
@@ -28,29 +26,37 @@ const PAD = 8;
 const time = (iso: string) => Date.parse(`${iso}T00:00:00Z`);
 
 /**
- * Courbe d'une épreuve, à la manière d'une appli de bourse : un gros temps en titre, une
- * courbe nue dessous. Glisser le doigt (ou survoler à la souris) sur la courbe : le titre suit
+ * Courbe d'une épreuve sur toute la carrière, à la manière d'une appli de bourse : un gros
+ * temps en titre, aligné à droite, une courbe nue dessous. Au repos, le titre montre le record
+ * (avec `rest`, l'écart sur 12 mois). Glisser le doigt (ou survoler à la souris) : le titre suit
  * la course touchée, avec son écart au record d'avant, sa date et sa ville ; en lâchant, il
- * revient à la dernière course. Flèches au clavier. Trois dernières années de l'épreuve.
+ * revient au record. Flèches au clavier. `transition` nomme la courbe et le titre pour les
+ * View Transitions : la petite courbe et le temps de la ligne s'y changent à l'ouverture.
  */
 export function ProgressionChart({
-  points: all,
+  points,
   target,
   label,
+  rest,
+  transition,
 }: {
   points: ChartPoint[];
   target: ChartTarget | null;
   /** Épreuve, pour le libellé lu par les lecteurs d'écran */
   label: string;
+  /** Ligne sous le temps au repos (écart sur 12 mois) */
+  rest?: ReactNode;
+  /** Suffixe des noms de View Transition (courbe-…, temps-…) */
+  transition?: string;
 }) {
-  const lastT = time(all.at(-1)?.date ?? "1970-01-01");
-  const firstIndex = Math.max(
-    0,
-    all.findIndex((p) => time(p.date) >= lastT - WINDOW),
-  );
-  const points = all.slice(firstIndex);
   const [selected, setSelected] = useState<number | null>(null);
-  const current = Math.min(selected ?? points.length - 1, points.length - 1);
+  // Au repos : la course du record (la première à l'atteindre)
+  let recordIndex = 0;
+  points.forEach((p, i) => {
+    if (p.timeCs < (points[recordIndex]?.timeCs ?? Number.POSITIVE_INFINITY)) recordIndex = i;
+  });
+  const current = Math.min(selected ?? recordIndex, points.length - 1);
+  const lastT = time(points.at(-1)?.date ?? "1970-01-01");
 
   const ts = points.map((p) => time(p.date));
   const from = ts[0] ?? lastT;
@@ -70,9 +76,9 @@ export function ProgressionChart({
   const line = smoothPath(points.map((p, i) => [x(ts[i] ?? 0), y(p.timeCs)]));
   const targetY = showTarget && target ? y(target.timeCs) : null;
 
-  // Course sous le curseur : écart au meilleur temps d'avant (toutes années)
+  // Course sous le curseur : écart au meilleur temps d'avant
   const shown = points[current];
-  const before = all.slice(0, firstIndex + current).map((p) => p.timeCs);
+  const before = points.slice(0, current).map((p) => p.timeCs);
   const previous = before.length ? Math.min(...before) : null;
   const diff = shown && previous !== null ? shown.timeCs - previous : null;
 
@@ -109,35 +115,49 @@ export function ProgressionChart({
       onBlur={release}
       className="flex flex-col gap-2.5 rounded-md outline-offset-2 focus-visible:outline-3 focus-visible:outline-ink"
     >
-      {/* Course sous le curseur : temps en vedette, écart, date et ville */}
-      <p className="flex min-h-16 flex-col gap-0.5" aria-live="polite">
-        <span className="figure-l">{formatTime(shown.timeCs)}</span>
-        <span className="flex flex-wrap items-baseline gap-x-1.5 text-[0.8125rem]">
-          <span
-            className={`font-bold tabular-nums ${
-              diff === null ? "text-text-muted" : diff < 0 ? "text-better-text" : "text-worse-text"
-            }`}
-          >
-            {diff === null
-              ? "1re course"
-              : `${diff < 0 ? "−" : "+"}${formatTime(Math.abs(diff))} s`}
+      {/* Course sous le curseur (au repos, le record) : date et ville à gauche, temps à droite */}
+      <div className="flex min-h-16 items-end justify-between gap-3" aria-live="polite">
+        <p className="flex min-w-0 flex-col gap-0.5 pb-0.5 text-[0.8125rem] text-text-muted">
+          <span className="font-semibold text-text-secondary">
+            {selected === null
+              ? "Record"
+              : diff === null
+                ? "1re course"
+                : diff < 0
+                  ? "Nouveau record"
+                  : "Sur le record"}
           </span>
-          <span className="text-text-muted">
-            {[
-              diff === null ? null : diff < 0 ? "nouveau record" : "sur le record",
-              formatIsoDate(shown.date),
-              shown.city,
-            ]
-              .filter(Boolean)
-              .join(" · ")}
-          </span>
-        </span>
-      </p>
+          <span>{formatIsoDate(shown.date)}</span>
+          {shown.city ? <span className="truncate">{shown.city}</span> : null}
+        </p>
+        <p
+          className="flex shrink-0 flex-col items-end gap-1"
+          style={transition ? { viewTransitionName: `temps-${transition}` } : undefined}
+        >
+          <span className="figure-l">{formatTime(shown.timeCs)}</span>
+          {selected === null && rest !== undefined ? (
+            rest
+          ) : (
+            <span
+              className={`text-[0.8125rem] font-bold tabular-nums ${
+                diff === null
+                  ? "text-text-muted"
+                  : diff < 0
+                    ? "text-better-text"
+                    : "text-worse-text"
+              }`}
+            >
+              {diff === null ? "—" : `${diff < 0 ? "−" : "+"}${formatTime(Math.abs(diff))} s`}
+            </span>
+          )}
+        </p>
+      </div>
 
       <div className="relative">
         <svg
           viewBox={`0 0 ${W} ${H}`}
           className="block h-auto w-full cursor-crosshair touch-pan-y select-none"
+          style={transition ? { viewTransitionName: `courbe-${transition}` } : undefined}
           role="img"
           aria-label={`${label} : ${points.length} course${points.length > 1 ? "s" : ""}, de ${formatTime(points[0]?.timeCs ?? 0)} à ${formatTime(points.at(-1)?.timeCs ?? 0)}`}
           onPointerDown={pick}
