@@ -1,6 +1,7 @@
 "use client";
 
-import { RANKING_AREAS, type RankingRow, rankingArea } from "@intothepool/ffn";
+import type { RankingRow } from "@intothepool/ffn";
+import { RANKING_AREAS, rankingArea } from "@intothepool/ffn/pure";
 import {
   type EventRef,
   eventKey,

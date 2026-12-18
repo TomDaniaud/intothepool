@@ -1,4 +1,4 @@
-import { findRankingArea, type RankingArea } from "@intothepool/ffn";
+import { findRankingArea, type RankingArea } from "@intothepool/ffn/pure";
 import type { RankingKey, StudioSwimmer } from "./types";
 import { useRankings } from "./use-rankings";
 
