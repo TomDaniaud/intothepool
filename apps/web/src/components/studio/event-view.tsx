@@ -81,12 +81,16 @@ export function EventView() {
   const seasons = summarizeSeasons(list, swimmer.birthYear);
   const current = rankingSeasonOf(today);
   const first = seasons[0]?.season ?? current;
+  const latest = seasons.at(-1)?.season ?? current;
 
   // Le classement de chaque saison depuis la première course, à l'âge du nageur cette année-là
   const queries = summary
     ? Array.from({ length: current - first + 1 }, (_, i) =>
         swimmerRanking(swimmer, summary, current - i),
-      ).filter((q): q is RankingKey => q !== null)
+      ).filter(
+        // Après 24 ans, toutes catégories : seules les dernières saisons valent une lecture
+        (q): q is RankingKey => q !== null && (q.age !== null || q.season >= latest - 1),
+      )
     : [];
   const read = useRankings(queries, "times", swimmer.iuf);
   const rows: Row[] = seasons.map((s) => {
@@ -115,6 +119,8 @@ export function EventView() {
   if (!summary || !last) return <Notice>Aucune course à analyser.</Notice>;
 
   const { birthYear } = swimmer;
+  // Sans classement par âge (moins de 12 ans, plus de 24), pas de top à suivre
+  const byAge = queries.some((q) => q.age !== null);
   const band = queries
     .flatMap((q) => {
       const { data } = read(q);
@@ -164,7 +170,9 @@ export function EventView() {
           />
         }
       >
-        Votre progression face aux meilleurs Français de chaque âge.
+        {byAge
+          ? "Votre progression face aux meilleurs Français de chaque âge."
+          : "Vos meilleurs temps de chaque saison."}
       </ViewTitle>
       <Figures
         items={[
@@ -204,14 +212,18 @@ export function EventView() {
         ]}
       />
       <div className="flex flex-wrap items-center justify-between gap-3 px-4 pt-4 pb-2">
-        <h2 className="text-[0.9375rem] font-bold">Suivez-vous le top {percent} % ?</h2>
+        <h2 className="text-[0.9375rem] font-bold">
+          {byAge ? `Suivez-vous le top ${percent} % ?` : "D'année en année"}
+        </h2>
         <div className="flex flex-wrap gap-2">
-          <Choice
-            label="Niveau de référence"
-            value={percent}
-            onChange={(v) => url.set({ top: v === 5 ? null : String(v) })}
-            options={[1, 5, 10, 25].map((p) => ({ value: p, label: `Top ${p} %` }))}
-          />
+          {byAge ? (
+            <Choice
+              label="Niveau de référence"
+              value={percent}
+              onChange={(v) => url.set({ top: v === 5 ? null : String(v) })}
+              options={[1, 5, 10, 25].map((p) => ({ value: p, label: `Top ${p} %` }))}
+            />
+          ) : null}
           {canZoom ? (
             <Choice
               label="Période"
@@ -272,7 +284,7 @@ export function EventView() {
         name="saisons"
         caption="Bilan par saison"
         rows={rows}
-        columns={seasonColumns(percent)}
+        columns={seasonColumns(percent).filter((c) => byAge || c.id !== "entry")}
         rowKey={(r) => String(r.season)}
         sort={{ id: "season", dir: "desc" }}
       />
@@ -456,9 +468,15 @@ function NextRaceBlock({ event }: { event: string }) {
 }
 
 function Projection({ rows, bestCs, percent }: { rows: Row[]; bestCs: number; percent: number }) {
-  const { grids, swimmer } = useStudio();
+  const { grids, swimmer, today } = useStudio();
+  const current = rankingSeasonOf(today);
   const last = rows.at(-1) as Row;
-  const p = pace(rows);
+  // Un record ancien ne se projette pas : le nageur ne progresse plus
+  const stale =
+    current -
+      rankingSeasonOf(rows.reduce((a, r) => (r.best.timeCs < a.best.timeCs ? r : a)).best.date) >=
+    3;
+  const p = stale ? null : pace(rows);
   const key = eventKey(last.best);
   const { age } = last;
   // Les âges suivants dans le classement d'aujourd'hui : le niveau à atteindre en vieillissant
@@ -472,6 +490,8 @@ function Projection({ rows, bestCs, percent }: { rows: Row[]; bestCs: number; pe
     ...grids
       .filter((g) => g.key === key && g.timeCs < bestCs)
       .sort((a, b) => b.timeCs - a.timeCs)
+      // La prochaine grille, puis celles qui restent à portée
+      .filter((g, i) => i === 0 || (p !== null && reach(bestCs, g.timeCs, p).fastYears !== null))
       .slice(0, 4)
       .map((g) => ({ label: g.label, timeCs: g.timeCs, loading: false })),
     ...ahead.map((q) => {
@@ -497,52 +517,56 @@ function Projection({ rows, bestCs, percent }: { rows: Row[]; bestCs: number; pe
         </p>
       ) : (
         <p className="px-4 pb-3 text-sm text-text-secondary">
-          Il faut au moins trois saisons nagées dans cette épreuve pour estimer un rythme.
+          {stale
+            ? "Votre record a plus de deux saisons : le rythme de l'époque ne dit rien de la prochaine."
+            : "Il faut au moins trois saisons nagées dans cette épreuve pour estimer un rythme."}
         </p>
       )}
-      <table className="w-full text-[0.8125rem] tabular-nums">
-        <thead>
-          <tr className="text-xs text-text-muted [&>th]:px-2 [&>th]:py-1.5 [&>th]:font-semibold">
-            <th scope="col" className="!pl-4 text-left">
-              Objectif
-            </th>
-            <th scope="col" className="text-right">
-              Temps
-            </th>
-            <th scope="col" className="text-right">
-              À gagner
-            </th>
-            <th scope="col" className="!pr-4 text-right">
-              Saisons
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {targets.map((t) => {
-            const r = t.timeCs === null ? null : reach(bestCs, t.timeCs, p);
-            return (
-              <tr key={t.label} className="border-t border-line [&>td]:px-2 [&>td]:py-2">
-                <th scope="row" className="py-2 pl-4 text-left font-medium">
-                  {t.label}
-                </th>
-                <td className="text-right font-semibold">
-                  {t.timeCs !== null ? formatTime(t.timeCs) : t.loading ? <Pending /> : "—"}
-                </td>
-                <td className="text-right">
-                  {!r ? (
-                    "—"
-                  ) : r.missingCs === 0 ? (
-                    <span className="font-semibold text-better-text">déjà fait</span>
-                  ) : (
-                    formatTime(r.missingCs)
-                  )}
-                </td>
-                <td className="!pr-4 text-right text-text-secondary">{yearsText(r)}</td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+      {targets.length > 0 ? (
+        <table className="w-full text-[0.8125rem] tabular-nums">
+          <thead>
+            <tr className="text-xs text-text-muted [&>th]:px-2 [&>th]:py-1.5 [&>th]:font-semibold">
+              <th scope="col" className="!pl-4 text-left">
+                Objectif
+              </th>
+              <th scope="col" className="text-right">
+                Temps
+              </th>
+              <th scope="col" className="text-right">
+                À gagner
+              </th>
+              <th scope="col" className="!pr-4 text-right">
+                Saisons
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {targets.map((t) => {
+              const r = t.timeCs === null ? null : reach(bestCs, t.timeCs, p);
+              return (
+                <tr key={t.label} className="border-t border-line [&>td]:px-2 [&>td]:py-2">
+                  <th scope="row" className="py-2 pl-4 text-left font-medium">
+                    {t.label}
+                  </th>
+                  <td className="text-right font-semibold">
+                    {t.timeCs !== null ? formatTime(t.timeCs) : t.loading ? <Pending /> : "—"}
+                  </td>
+                  <td className="text-right">
+                    {!r ? (
+                      "—"
+                    ) : r.missingCs === 0 ? (
+                      <span className="font-semibold text-better-text">déjà fait</span>
+                    ) : (
+                      formatTime(r.missingCs)
+                    )}
+                  </td>
+                  <td className="!pr-4 text-right text-text-secondary">{p ? yearsText(r) : "—"}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      ) : null}
       {targets.length === 0 ? (
         <Hint>Aucune grille ouverte à {swimmer.name} dans cette épreuve.</Hint>
       ) : (

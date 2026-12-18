@@ -9,6 +9,7 @@ import { Delta } from "./parts";
 import { Pending } from "./standing-cell";
 
 const PERCENTS = [1, 5, 10, 25, 50];
+const PLACES = [1, 10, 25, 50, 100];
 
 /** Temps à réaliser pour entrer dans chaque top, et ce qu'il reste à gagner */
 export function LevelsTable({
@@ -24,7 +25,14 @@ export function LevelsTable({
 }) {
   const { data } = state;
   if (!data) return null;
-  const rows = PERCENTS.map((percent) => ({ percent, level: level(data, percent) }));
+  // Toutes catégories, les 100 premiers ne font pas 1 % : des places plutôt que des parts
+  const rows =
+    query.age === null
+      ? PLACES.filter((n) => n <= data.times.length).map((n) => ({
+          label: n === 1 ? "1re place" : `${n} premiers`,
+          level: { count: n, entryCs: data.times[n - 1] as number },
+        }))
+      : PERCENTS.map((percent) => ({ label: `top ${percent} %`, level: level(data, percent) }));
   const missing = query.age !== null && rows.some((r) => !r.level);
   return (
     <>
@@ -32,7 +40,7 @@ export function LevelsTable({
         <thead>
           <tr className="text-xs text-text-muted [&>th]:px-2 [&>th]:py-1.5 [&>th]:font-semibold">
             <th scope="col" className="!pl-4 text-left">
-              Pour entrer dans le
+              {query.age === null ? "Place visée" : "Pour entrer dans le"}
             </th>
             <th scope="col" className="text-right">
               Nageurs
@@ -46,12 +54,12 @@ export function LevelsTable({
           </tr>
         </thead>
         <tbody>
-          {rows.map(({ percent, level: l }) => {
+          {rows.map(({ label, level: l }) => {
             const inside = standing?.rank != null && l !== null && standing.rank <= l.count;
             return (
-              <tr key={percent} className="border-t border-line [&>td]:px-2 [&>td]:py-2">
+              <tr key={label} className="border-t border-line [&>td]:px-2 [&>td]:py-2">
                 <th scope="row" className="py-2 pl-4 text-left font-medium">
-                  top {percent} %
+                  {label}
                 </th>
                 <td className="text-right text-text-secondary">{l?.count ?? "—"}</td>
                 <td className="text-right font-semibold">

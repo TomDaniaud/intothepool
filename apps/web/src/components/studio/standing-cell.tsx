@@ -15,7 +15,9 @@ export function TopPercent({
         className="text-text-muted"
         title="Rang exact au-delà des 100 premiers : ouvrez l'épreuve"
       >
-        hors top {Math.floor(standing.topPercent)} %
+        {standing.topPercent < 1
+          ? "hors des 100 premiers"
+          : `hors top ${Math.floor(standing.topPercent)} %`}
       </span>
     ) : (
       <span className={standing.topPercent <= 5 ? "font-bold" : ""}>

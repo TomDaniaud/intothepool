@@ -196,9 +196,9 @@ export function EventsView() {
         />
       )}
       <Hint>
-        Top % et rang : parmi les nageurs de votre âge classés par la FFN sur l'épreuve, avec votre
-        meilleur temps de la saison de classement (l'année civile). Évolution : meilleur temps des
-        12 derniers mois face aux 12 mois d'avant.
+        Top % et rang : parmi les nageurs de votre âge (toutes catégories après 24 ans) classés par
+        la FFN sur l'épreuve, avec votre meilleur temps de la saison de classement (l'année civile).
+        Évolution : meilleur temps des 12 derniers mois face aux 12 mois d'avant.
       </Hint>
     </WithPanel>
   );
