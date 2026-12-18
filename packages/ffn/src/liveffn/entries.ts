@@ -20,12 +20,18 @@ export interface ParseEntriesOptions {
 }
 
 /**
- * Série ou couloir : LiveFFN affiche « série 0 couloir 0 » tant que l'engagé
- * n'est pas placé (relais composé plus tard, par exemple) ; c'est alors inconnu.
+ * Série : LiveFFN affiche « série 0 couloir 0 » tant que l'engagé n'est pas placé
+ * (relais composé plus tard, par exemple) ; c'est alors inconnu.
  */
-function placement(text: string): number | null {
+function heatNumber(text: string): number | null {
   const n = toInt(text);
   return n !== null && n > 0 ? n : null;
+}
+
+/** Couloir : le 0 est un vrai couloir dans certaines piscines, sauf si la série est inconnue */
+function laneNumber(text: string, heat: number | null): number | null {
+  const n = toInt(text);
+  return heat !== null && n !== null && n >= 0 ? n : null;
 }
 
 /** Engagements d'un nageur dans une compétition (individuels et relais) */
@@ -57,12 +63,13 @@ export function parseSwimmerEntries(
     const label = clean(row.find("td").first().text());
     const date = parseFrenchDate(row.find(".startlist_date").text());
     const year = date?.year ?? options.year ?? null;
+    const heat = heatNumber(row.find(".startlist_serie").text());
     entries.push({
       label,
       race: parseRaceLabel(label).race,
       relayLeg: toInt(row.find(".resStructureRelayeur").text()),
-      heat: placement(row.find(".startlist_serie").text()),
-      lane: placement(row.find(".startlist_couloir").text()),
+      heat,
+      lane: laneNumber(row.find(".startlist_couloir").text(), heat),
       entryTimeCs: parseTimeCs(row.find(".temps").text()),
       day: date?.day ?? null,
       month: date?.month ?? null,

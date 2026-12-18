@@ -596,7 +596,7 @@ export async function notifyFollowers(
       const raceLabel = finalRound && round ? `${l.race} ${lowerFirst(round)}` : l.race;
       const facts = { at, race: raceLabel, round, heat: entry.heat, lane: entry.lane };
       const where = (heat?: number | null, lane?: number | null) =>
-        [heat ? `série ${heat}` : null, lane ? `couloir ${lane}` : null].filter(
+        [heat ? `série ${heat}` : null, lane != null ? `couloir ${lane}` : null].filter(
           (s): s is string => s !== null,
         );
 
@@ -628,7 +628,7 @@ export async function notifyFollowers(
       }
 
       // Composition connue : séries (premier tour) ou finale
-      if (wait > 0 && entry.lane) {
+      if (wait > 0 && entry.lane !== null) {
         candidates.push({
           ...base,
           type: finalRound ? "finalLane" : "heats",
