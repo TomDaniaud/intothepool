@@ -135,6 +135,15 @@
 }
 
 /* Chiffres (temps, écarts) : la police du texte, chiffres à chasse fixe */
+/* Chiffre vedette, en titre d'un graphique (temps sous le curseur de la progression) */
+@utility figure-l {
+  font-family: var(--font-body);
+  font-size: 2.125rem;
+  line-height: 1.05;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
 @utility figure-m {
   font-family: var(--font-body);
   font-size: 1.375rem;
@@ -266,5 +275,31 @@
   }
   20% {
     transform: translateX(-1px) rotate(0);
+  }
+}
+
+/* View Transitions (ouverture d'une épreuve de la progression) : la petite courbe et le temps
+   de la ligne glissent jusqu'au graphique ; rien ne bouge si l'appareil demande moins d'animations */
+::view-transition-group(*),
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation-duration: 260ms;
+  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+/* La barre du site reste au-dessus des lignes qui glissent dessous */
+::view-transition-group(barre) {
+  z-index: 1;
+  animation: none;
+}
+/* Le reste de la page ne change pas : pas de fondu, qui doublerait les lignes */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none;
   }
 }

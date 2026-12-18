@@ -237,6 +237,7 @@ export function Tile({
   smallClassName = "text-on-ink-secondary",
   bigClassName = "display-m",
   compact = false,
+  wrap = false,
 }: {
   big: ReactNode;
   small?: ReactNode;
@@ -245,6 +246,8 @@ export function Tile({
   bigClassName?: string;
   /** Moins de marge et un petit texte plus fin (rappel dans un en-tête) */
   compact?: boolean;
+  /** Petit texte sur deux lignes au besoin, au lieu d'être rogné */
+  wrap?: boolean;
 }) {
   return (
     <span
@@ -255,7 +258,7 @@ export function Tile({
       <span className={`${bigClassName} truncate`}>{big}</span>
       {small ? (
         <span
-          className={`truncate font-semibold ${compact ? "text-xs" : "text-[0.8125rem]"} ${smallClassName}`}
+          className={`${wrap ? "line-clamp-2 leading-snug" : "truncate"} font-semibold ${compact ? "text-xs" : "text-[0.8125rem]"} ${smallClassName}`}
         >
           {small}
         </span>
@@ -288,6 +291,30 @@ export function PoolBadge({ size }: { size: number | string }) {
     <span className="shrink-0 rounded border border-current px-1 text-[0.6875rem] leading-4 font-semibold">
       {size} m
     </span>
+  );
+}
+
+/** Action discrète, sans fond au repos (« Ouvrir dans l'analyse ») : texte secondaire, icône à gauche */
+export const QUIET_ACTION =
+  "inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[0.8125rem] font-semibold text-text-secondary hover:bg-tile-soft hover:text-ink";
+
+/** Icône plein écran : quatre coins tournés vers l'extérieur */
+export function ExpandIcon({ className = "" }: { className?: string }) {
+  return (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={`shrink-0 ${className}`}
+    >
+      <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
+    </svg>
   );
 }
 
@@ -549,7 +576,8 @@ export function CompetitionCard({
 /**
  * Ligne de liste du nouveau style, sans carte : surtitre facultatif, titre en casse normale,
  * détail en petit, valeur et chevron à droite, filet en dessous. Toutes les listes de liens
- * passent par ici.
+ * passent par ici. Sans `href`, avec `onToggle`, la ligne déplie un panneau (`controls`) : un
+ * bouton dont le chevron pointe vers le bas, ou vers le haut une fois ouvert (`expanded`).
  */
 export function ListRow({
   href,
@@ -558,8 +586,11 @@ export function ListRow({
   eyebrow,
   aside,
   external = false,
+  expanded = false,
+  onToggle,
+  controls,
 }: {
-  href: string;
+  href?: string;
   title: ReactNode;
   meta?: ReactNode;
   eyebrow?: ReactNode;
@@ -567,9 +598,14 @@ export function ListRow({
   aside?: ReactNode;
   /** Site extérieur, ouvert dans un nouvel onglet */
   external?: boolean;
+  /** Ligne dépliable : panneau ouvert */
+  expanded?: boolean;
+  onToggle?: () => void;
+  /** Identifiant du panneau déplié */
+  controls?: string;
 }) {
   const className =
-    "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 border-b border-line py-3 pr-4 pl-4";
+    "grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 border-b border-line py-3 pr-4 pl-4 text-left";
   const content = (
     <>
       <span className="flex min-w-0 flex-col gap-0.5">
@@ -579,10 +615,24 @@ export function ListRow({
       </span>
       <span className="flex items-center gap-2 text-[0.8125rem] font-semibold text-text-secondary">
         {aside}
-        <Chevron />
+        <Chevron
+          className={`text-text-muted ${onToggle ? (expanded ? "-rotate-90" : "rotate-90") : ""}`}
+        />
       </span>
     </>
   );
+  if (onToggle || !href)
+    return (
+      <button
+        type="button"
+        aria-expanded={expanded}
+        aria-controls={controls}
+        onClick={onToggle}
+        className={className}
+      >
+        {content}
+      </button>
+    );
   return external ? (
     <a href={href} target="_blank" rel="noreferrer" className={className}>
       {content}

@@ -3,6 +3,8 @@
  * et du record personnel. Fonction pure : elle ne lit que des performances.
  */
 
+import { capitalizePlace } from "./moments";
+
 export interface PerformanceInput {
   distance: number;
   stroke: string;
@@ -11,6 +13,8 @@ export interface PerformanceInput {
   performedOn: string;
   level: string;
   points: number | null;
+  /** Ville de la compétition (historique Extranat, souvent en capitales) */
+  city?: string | null;
 }
 
 export interface ProgressionPoint {
@@ -18,6 +22,7 @@ export interface ProgressionPoint {
   timeCs: number;
   points: number | null;
   level: string;
+  city: string | null;
   /** Nouveau record personnel à cette date */
   personalBest: boolean;
 }
@@ -66,6 +71,7 @@ export function computeProgression(list: PerformanceInput[], today: string): Eve
         timeCs: p.timeCs,
         points: p.points,
         level: p.level,
+        city: p.city ? capitalizePlace(p.city) : null,
         personalBest,
       };
     });
@@ -101,6 +107,43 @@ export function computeProgression(list: PerformanceInput[], today: string): Eve
       STROKE_ORDER.indexOf(a.stroke) - STROKE_ORDER.indexOf(b.stroke) ||
       a.distance - b.distance,
   );
+}
+
+export interface SeasonSummary {
+  /** Records battus depuis `since` : courses sous le record d'avant (une première course n'en est pas un) */
+  recordsBeaten: number;
+  /** Course la mieux cotée (points FFN) depuis `since`, null sans points */
+  bestPerformance: {
+    distance: number;
+    stroke: string;
+    poolSize: "25" | "50";
+    timeCs: number;
+    date: string;
+    points: number;
+  } | null;
+}
+
+/** Bilan de la saison commencée à `since` (AAAA-MM-JJ), tous bassins */
+export function seasonSummary(events: EventProgression[], since: string): SeasonSummary {
+  let recordsBeaten = 0;
+  let bestPerformance: SeasonSummary["bestPerformance"] = null;
+  for (const e of events) {
+    e.points.forEach((p, i) => {
+      if (p.date < since) return;
+      if (p.personalBest && i > 0) recordsBeaten++;
+      if (p.points !== null && (!bestPerformance || p.points > bestPerformance.points)) {
+        bestPerformance = {
+          distance: e.distance,
+          stroke: e.stroke,
+          poolSize: e.poolSize,
+          timeCs: p.timeCs,
+          date: p.date,
+          points: p.points,
+        };
+      }
+    });
+  }
+  return { recordsBeaten, bestPerformance };
 }
 
 function shiftYear(iso: string, years: number): string {
