@@ -151,7 +151,8 @@ export const HeatSwimmerSchema = z.object({
 });
 
 export const HeatLaneSchema = z.object({
-  lane: z.number().int().positive(),
+  /** Numéro de couloir : certaines piscines numérotent à partir de 0 */
+  lane: z.number().int().nonnegative(),
   /** Nageur (course individuelle) ou premier relayeur */
   swimmer: HeatSwimmerSchema,
   structureName: z.string().nullable(),
@@ -185,7 +186,8 @@ export const SwimmerEntrySchema = z.object({
   /** Position dans le relais (1 = premier relayeur), null en individuel */
   relayLeg: z.number().int().positive().nullable(),
   heat: z.number().int().positive().nullable(),
-  lane: z.number().int().positive().nullable(),
+  /** Couloir 0 possible (piscines numérotées à partir de 0) */
+  lane: z.number().int().nonnegative().nullable(),
   entryTimeCs: centiseconds.nullable(),
   /** Jour et mois tels qu'affichés (LiveFFN n'indique pas l'année ici) */
   day: z.number().int().min(1).max(31).nullable(),

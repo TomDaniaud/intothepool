@@ -504,7 +504,7 @@ async function loadLive(
         [
           categoryLabel(event?.category),
           e.heat ? `série ${e.heat}` : null,
-          e.lane ? `couloir ${e.lane}` : null,
+          e.lane !== null ? `couloir ${e.lane}` : null,
           e.relayLeg ? `relayeur ${e.relayLeg}` : null,
           engaged,
         ]
@@ -528,7 +528,7 @@ async function loadLive(
               race: raceName(event.distance, event.stroke, event.isRelay, false),
               round: [event.round, categoryLabel(event.category)].filter(Boolean).join(" · "),
               entry: e.entryTimeCs ? formatTime(e.entryTimeCs) : "—",
-              lane: e.lane ? `couloir ${e.lane}` : e.heat ? `série ${e.heat}` : "",
+              lane: e.lane !== null ? `couloir ${e.lane}` : e.heat ? `série ${e.heat}` : "",
               at: startsAt ? formatClock(startsAt).replace(":", "h") : "",
             }
           : undefined,

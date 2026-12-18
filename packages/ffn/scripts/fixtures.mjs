@@ -32,6 +32,8 @@ const FIXTURES = {
   // Programme détaillé pas encore publié : alerte d'information, la compétition reste ouverte
   "liveffn/programme-not-published.html": `${BASE}/programme.php?competition=95224&langue=fra`,
   "liveffn/heats.html": `${BASE}/programme.php?competition=95053&langue=fra&cat_id=0&epr_id=3&typ_id=60&num_epreuve=0`,
+  // Piscine aux couloirs numérotés à partir de 0
+  "liveffn/heats-lane-zero.html": `${BASE}/programme.php?competition=95431&langue=fra&cat_id=681702&epr_id=13&typ_id=60&num_epreuve=5`,
   "liveffn/results-index.html": `${BASE}/resultats.php?competition=95053&langue=fra&go=epreuve`,
   "liveffn/results-individual.html": `${BASE}/resultats.php?competition=95053&langue=fra&go=epreuve&epreuve=3`,
   // Interclubs : relais
