@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useSyncExternalStore } from "react";
+import { fetchPatiently } from "./fetch-patiently";
 import { type RankingData, type RankingDepth, type RankingKey, rankingKey } from "./types";
 
 /**
@@ -16,10 +17,6 @@ interface Entry {
   failed: Array<{ query: RankingKey; depth: RankingDepth }>;
   error: string | null;
 }
-
-/** Attente entre deux essais quand les lectures sont rationnées, et nombre d'essais */
-const WAIT_MS = 10_000;
-const MAX_WAITS = 12;
 
 const entries = new Map<string, Entry>();
 const listeners = new Set<() => void>();
@@ -77,12 +74,7 @@ export function requestRanking(query: RankingKey, depth: RankingDepth, urgent = 
         depth,
         ...(query.age === null ? {} : { age: String(query.age) }),
       });
-      let res = await fetch(`/api/studio/ranking?${params}`);
-      // Lectures rationnées pour tout le site : on attend son tour plutôt que d'échouer
-      for (let i = 0; res.status === 429 && i < MAX_WAITS; i++) {
-        await new Promise((resolve) => setTimeout(resolve, WAIT_MS));
-        res = await fetch(`/api/studio/ranking?${params}`);
-      }
+      const res = await fetchPatiently(`/api/studio/ranking?${params}`);
       const body = await res.json();
       if (!res.ok) throw new Error(body.error ?? "Classement indisponible");
       const data = body as RankingData;
