@@ -119,3 +119,42 @@ export function halfGapCs(swim: Swim): number | null {
   const half = swim.splits.find((p) => p.distance === swim.distance / 2);
   return half ? swim.timeCs - 2 * half.cumulativeCs : null;
 }
+
+/**
+ * Course idéale : la meilleure portion de chaque course mise bout à bout, aux passages standard.
+ * `from` donne la course d'où vient chaque portion ; null sous deux courses complètes.
+ */
+export function idealSwim<T extends Swim>(swims: T[]): (Swim & { from: T[] }) | null {
+  const distance = swims[0]?.distance;
+  if (!distance) return null;
+  const distances = standardDistances(distance);
+  const usable = swims.flatMap((source) => {
+    const cut = atDistances(source, distances);
+    return cut ? [{ source, laps: laps(cut) }] : [];
+  });
+  if (distances.length === 0 || usable.length < 2) return null;
+  let cumulative = 0;
+  const from: T[] = [];
+  const all = [...distances, distance].map((to, i) => {
+    const best = usable.reduce((a, b) =>
+      (b.laps[i] as Lap).lapCs < (a.laps[i] as Lap).lapCs ? b : a,
+    );
+    from.push(best.source);
+    cumulative += (best.laps[i] as Lap).lapCs;
+    return { distance: to, cumulativeCs: cumulative };
+  });
+  return { distance, timeCs: cumulative, splits: all.slice(0, -1), from };
+}
+
+/** Course ramenée à un autre temps final, répartition inchangée : compare l'allure, pas le niveau */
+export function scaleSwim(swim: Swim, timeCs: number): Swim {
+  const ratio = timeCs / swim.timeCs;
+  return {
+    distance: swim.distance,
+    timeCs,
+    splits: swim.splits.map((p) => ({
+      distance: p.distance,
+      cumulativeCs: Math.round(p.cumulativeCs * ratio),
+    })),
+  };
+}

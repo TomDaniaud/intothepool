@@ -7,6 +7,7 @@ import {
   formatPercent,
   formBy,
   halfGapCs,
+  idealSwim,
   laps,
   level,
   markRecords,
@@ -19,6 +20,7 @@ import {
   rankingSeasonOf,
   reach,
   referenceSwim,
+  scaleSwim,
   standing,
   summarizeEvents,
   summarizeSeasons,
@@ -185,6 +187,20 @@ describe("passages", () => {
     ];
     expect(referenceSwim(list)).toMatchObject({ timeCs: 12200, count: 3 });
     expect(referenceSwim(list.slice(0, 2))).toBeNull();
+  });
+  it("assemble la course idéale avec les meilleures portions", () => {
+    const list = [swim([2900, 6000, 9100], 12200), swim([3000, 6050, 9100], 12100)];
+    const ideal = idealSwim(list);
+    // 29.00 + 30.50 + 30.50 + 30.00
+    expect(ideal?.timeCs).toBe(12000);
+    expect(ideal?.from.map((s) => list.indexOf(s))).toEqual([0, 1, 1, 1]);
+    expect(idealSwim(list.slice(0, 1))).toBeNull();
+  });
+  it("ramène une course à un autre temps sans changer sa répartition", () => {
+    expect(scaleSwim(swim([3000, 6000, 9000], 12000), 6000)).toMatchObject({
+      timeCs: 6000,
+      splits: [{ cumulativeCs: 1500 }, { cumulativeCs: 3000 }, { cumulativeCs: 4500 }],
+    });
   });
 });
 
