@@ -78,6 +78,8 @@ export {
   type EventProgression,
   type PerformanceInput,
   type ProgressionPoint,
+  type SeasonSummary,
+  seasonSummary,
 } from "./analysis/progression";
 export {
   columnIndex,

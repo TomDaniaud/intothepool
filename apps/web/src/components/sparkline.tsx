@@ -6,12 +6,23 @@ interface Point {
   personalBest: boolean;
 }
 
-/** Courbe des temps dans le temps (plus haut = plus rapide), records personnels en évidence */
-export function Sparkline({ points, muted = false }: { points: Point[]; muted?: boolean }) {
+/**
+ * Courbe des temps dans le temps (plus haut = plus rapide), records personnels en évidence.
+ * `compact` : petite courbe d'une ligne de liste, seul le meilleur temps est marqué.
+ */
+export function Sparkline({
+  points,
+  muted = false,
+  compact = false,
+}: {
+  points: Point[];
+  muted?: boolean;
+  compact?: boolean;
+}) {
   if (points.length < 2) return null;
-  const width = 320;
-  const height = 64;
-  const pad = 4;
+  const width = compact ? 64 : 320;
+  const height = compact ? 24 : 64;
+  const pad = compact ? 2.5 : 4;
   const times = points.map((p) => p.timeCs);
   const min = Math.min(...times);
   const max = Math.max(...times);
@@ -28,13 +39,19 @@ export function Sparkline({ points, muted = false }: { points: Point[]; muted?: 
   return (
     <svg
       viewBox={`0 0 ${width} ${height}`}
-      className={`h-16 w-full ${muted ? "text-line-strong" : "text-ink"}`}
+      className={`${compact ? "h-6 w-16 shrink-0" : "h-16 w-full"} ${muted ? "text-line-strong" : "text-ink"}`}
       role="img"
       aria-label={`Évolution des temps, de ${formatTime(times[0])} à ${formatTime(times.at(-1))}, record ${formatTime(min)}`}
     >
-      <path d={path} fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinejoin="round" />
+      <path
+        d={path}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={compact ? 1.75 : 2.5}
+        strokeLinejoin="round"
+      />
       {points
-        .filter((p) => p.personalBest)
+        .filter((p) => (compact ? p.timeCs === min : p.personalBest))
         .map((p) => (
           <circle
             key={`${p.date}-${p.timeCs}`}

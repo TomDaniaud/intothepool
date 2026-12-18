@@ -237,6 +237,7 @@ export function Tile({
   smallClassName = "text-on-ink-secondary",
   bigClassName = "display-m",
   compact = false,
+  wrap = false,
 }: {
   big: ReactNode;
   small?: ReactNode;
@@ -245,6 +246,8 @@ export function Tile({
   bigClassName?: string;
   /** Moins de marge et un petit texte plus fin (rappel dans un en-tête) */
   compact?: boolean;
+  /** Petit texte sur deux lignes au besoin, au lieu d'être rogné */
+  wrap?: boolean;
 }) {
   return (
     <span
@@ -255,7 +258,7 @@ export function Tile({
       <span className={`${bigClassName} truncate`}>{big}</span>
       {small ? (
         <span
-          className={`truncate font-semibold ${compact ? "text-xs" : "text-[0.8125rem]"} ${smallClassName}`}
+          className={`${wrap ? "line-clamp-2 leading-snug" : "truncate"} font-semibold ${compact ? "text-xs" : "text-[0.8125rem]"} ${smallClassName}`}
         >
           {small}
         </span>
