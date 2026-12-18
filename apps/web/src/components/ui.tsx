@@ -271,8 +271,8 @@ export function Tile({
 const CARD_TONE = {
   neutral: "bg-tile",
   // Objectif à aller chercher : un voile bleu parti du coin haut droit (près d'« Objectif »),
-  // effacé au tiers de la carte
-  objective: "bg-linear-to-bl from-signal-soon-tint from-0% via-tile via-35% to-tile",
+  // qui s'étend sur la carte et s'efface vers le coin bas gauche
+  objective: "bg-linear-to-bl from-signal-soon-tint from-0% via-tile via-75% to-tile",
   qualified: "bg-level-nat-tint",
   gold: "bg-medal-gold",
   silver: "bg-medal-silver",
