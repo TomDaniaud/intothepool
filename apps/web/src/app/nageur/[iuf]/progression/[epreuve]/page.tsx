@@ -121,7 +121,7 @@ async function Studio({
         À venir
       </p>
       <h1 className="sr-only">
-        {progressionEventName(e)}, bassin de {e.poolSize} m : studio d'analyse à venir
+        Analyse {progressionEventName(e)} · {e.poolSize} m
       </h1>
       <div
         className="relative w-full"

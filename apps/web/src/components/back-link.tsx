@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { type MouseEvent, useEffect, useState } from "react";
 /**
  * Bouton retour des en-têtes. Si l'utilisateur est arrivé depuis une page du site, il revient en
  * arrière dans l'historique (avec le titre de la page précédente) ; sinon (lien partagé, nouvel
@@ -127,7 +127,11 @@ export function BackTracker() {
   return null;
 }
 
-export function BackLink({ href, label }: { href: string; label: string }) {
+/**
+ * Cible d'un retour : la page précédente de l'onglet (retour arrière dans l'historique), sinon
+ * `href`. Partagé par le bouton retour des en-têtes et la croix du studio.
+ */
+function useBack(href: string) {
   const pathname = usePathname();
   const router = useRouter();
   const [previous, setPrevious] = useState<Entry | null>(null);
@@ -142,18 +146,28 @@ export function BackLink({ href, label }: { href: string; label: string }) {
     return () => window.removeEventListener(EVENT, update);
   }, [pathname]);
 
-  return (
-    <Link
-      href={previous?.path ?? href}
+  return {
+    previous,
+    link: {
+      href: previous?.path ?? href,
       // Sans page précédente, le retour remonte à la page parente en remplaçant celle-ci : sinon
       // le retour de la parente ramènerait ici, et les deux pages se renverraient l'une à l'autre
-      replace={!previous}
-      data-history={previous ? undefined : "replace"}
-      onClick={(e) => {
+      replace: !previous,
+      "data-history": previous ? undefined : "replace",
+      onClick: (e: MouseEvent) => {
         if (!previous || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
         e.preventDefault();
         router.back();
-      }}
+      },
+    },
+  };
+}
+
+export function BackLink({ href, label }: { href: string; label: string }) {
+  const { previous, link } = useBack(href);
+  return (
+    <Link
+      {...link}
       className="flex min-h-8 min-w-0 items-center gap-1.5 text-[0.9375rem] font-semibold text-on-ink"
     >
       <svg
@@ -171,6 +185,36 @@ export function BackLink({ href, label }: { href: string; label: string }) {
         <path d="M15 18l-6-6 6-6" />
       </svg>
       <span className="truncate">{previous ? (previous.label ?? "Retour") : label}</span>
+    </Link>
+  );
+}
+
+/** Croix de fermeture (studio) : comme le bouton retour, sans libellé visible */
+export function CloseLink({
+  href,
+  label,
+  className,
+}: {
+  href: string;
+  /** Libellé lu par les lecteurs d'écran */
+  label: string;
+  className?: string;
+}) {
+  const { link } = useBack(href);
+  return (
+    <Link {...link} aria-label={label} className={className}>
+      <svg
+        width="20"
+        height="20"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.4"
+        strokeLinecap="round"
+        aria-hidden="true"
+      >
+        <path d="M6 6l12 12M18 6L6 18" />
+      </svg>
     </Link>
   );
 }
