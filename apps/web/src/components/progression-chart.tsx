@@ -1,6 +1,7 @@
 "use client";
 
 import { type KeyboardEvent, type PointerEvent, type ReactNode, useState } from "react";
+import Link from "@/components/link";
 import { formatIsoDate, formatTime } from "@/lib/format";
 import { smoothPath } from "@/lib/smooth-path";
 
@@ -15,6 +16,8 @@ export interface ChartPoint {
 export interface ChartTarget {
   label: string;
   timeCs: number;
+  /** Page Qualifications où retrouver la grille */
+  href: string;
 }
 
 const DAY = 86_400_000;
@@ -42,7 +45,7 @@ export function ProgressionChart({
   action,
 }: {
   points: ChartPoint[];
-  /** Grilles de l'épreuve : la plus dure encore à faire, puis la plus dure déjà réussie */
+  /** Grilles de l'épreuve : la prochaine à franchir, puis la plus dure déjà réussie */
   targets: ChartTarget[];
   /** Épreuve, pour le libellé lu par les lecteurs d'écran */
   label: string;
@@ -256,10 +259,18 @@ export function ProgressionChart({
           .map((g) => (
             <span
               key={g.timeCs}
-              className={`pointer-events-none absolute left-0 -translate-y-1/2 rounded bg-surface-sunken px-1 text-[0.6875rem] leading-4 font-semibold ${g.reached ? "text-text-muted" : "text-text-secondary"}`}
+              className={`absolute left-0 -translate-y-1/2 rounded bg-surface-sunken px-1 text-[0.6875rem] leading-4 font-semibold ${g.reached ? "text-text-muted" : "text-text-secondary"}`}
               style={{ top: `${(g.y / H) * 100}%` }}
             >
-              {g.label} <span className="tabular-nums">{formatTime(g.timeCs)}</span>
+              {/* Nom souligné : lien vers la grille sur la page Qualifications */}
+              <Link
+                href={g.href}
+                prefetch={false}
+                className="underline decoration-1 underline-offset-2 hover:text-ink"
+              >
+                {g.label}
+              </Link>{" "}
+              <span className="tabular-nums">{formatTime(g.timeCs)}</span>
             </span>
           ))}
       </div>

@@ -66,9 +66,16 @@ export async function loadProgression(iuf: string, swimmer: Swimmer, userId: str
   const records = personalRecords(races, history.performances);
   // Même calcul que la page Qualifications, grilles nationales et internationales ouvertes à son âge
   const times = seasonTimes(races, history.performances);
-  const qualifications = [
-    ...qualificationStatus(grids, swimmer, times, since),
-    ...qualificationStatus(SWIMMER_INTERNATIONAL_GRIDS, swimmer, times, since),
+  const qualificationsHref = `/nageur/${iuf}/qualifications`;
+  const qualifications: Graded[] = [
+    ...qualificationStatus(grids, swimmer, times, since).map((q) => ({
+      ...q,
+      href: qualificationsHref,
+    })),
+    ...qualificationStatus(SWIMMER_INTERNATIONAL_GRIDS, swimmer, times, since).map((q) => ({
+      ...q,
+      href: `${qualificationsHref}#international`,
+    })),
   ];
 
   /** Épreuve prête pour la liste et le graphique */
@@ -98,26 +105,35 @@ export async function loadProgression(iuf: string, swimmer: Swimmer, userId: str
   return { history, since, events, toEvent };
 }
 
+/** Grille de l'épreuve et la page Qualifications où la retrouver (onglet national ou international) */
+type Graded = EventQualification & { href: string };
+
 /**
  * Deux grilles tracées sur le graphique d'une épreuve, nationales et internationales, dans ce
- * bassin : la plus dure déjà réussie (sous le record de toute la carrière) et la plus dure encore
- * à faire. Avec une seule réussie ou à faire, une seule ligne.
+ * bassin : la plus dure déjà réussie (sous le record de toute la carrière) et la prochaine à
+ * franchir (la plus accessible au-dessus du record). Avec une seule des deux, une seule ligne.
  */
 function eventTargets(
-  list: EventQualification[],
+  list: Graded[],
   e: { distance: number; stroke: string; poolSize: "25" | "50" },
   recordCs: number,
 ): ProgressionEvent["targets"] {
   const same = list.filter(
     (q) => q.distance === e.distance && q.stroke === e.stroke && q.poolSize === e.poolSize,
   );
-  const hardest = (qs: EventQualification[]) =>
-    qs.reduce<EventQualification | null>((a, q) => (!a || q.targetCs < a.targetCs ? q : a), null);
-  const done = hardest(same.filter((q) => q.targetCs >= recordCs));
-  const todo = hardest(same.filter((q) => q.targetCs < recordCs));
-  return [todo, done]
-    .filter((q): q is EventQualification => q !== null)
-    .map((q) => ({ label: gridShortName(q.gridName), timeCs: q.targetCs }));
+  const pick = (qs: Graded[], better: (a: Graded, b: Graded) => boolean) =>
+    qs.reduce<Graded | null>((a, q) => (!a || better(q, a) ? q : a), null);
+  const done = pick(
+    same.filter((q) => q.targetCs >= recordCs),
+    (q, a) => q.targetCs < a.targetCs,
+  );
+  const next = pick(
+    same.filter((q) => q.targetCs < recordCs),
+    (q, a) => q.targetCs > a.targetCs,
+  );
+  return [next, done]
+    .filter((q): q is Graded => q !== null)
+    .map((q) => ({ label: gridShortName(q.gridName), timeCs: q.targetCs, href: q.href }));
 }
 
 /** Segment d'adresse d'une épreuve dans l'analyse : bassin, nage, distance (« 25-DOS-200 ») */
