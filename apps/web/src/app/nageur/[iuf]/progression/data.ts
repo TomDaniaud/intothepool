@@ -8,13 +8,14 @@ import {
   getSwimmerRaces,
   personalRecords,
   qualificationStatus,
-  referenceGap,
   seasonStart,
   seasonTimes,
   todayInParis,
 } from "@intothepool/core";
 import { isFfnError } from "@intothepool/ffn";
 import type { ProgressionEvent } from "@/components/progression-events";
+import { gridShortName } from "@/lib/format";
+import { SWIMMER_INTERNATIONAL_GRIDS } from "@/lib/international-grids";
 import { getQualificationGrids } from "@/lib/qualification-grids";
 import { getDb, getFfn } from "@/lib/server";
 
@@ -63,13 +64,19 @@ export async function loadProgression(iuf: string, swimmer: Swimmer, userId: str
     getQualificationGrids().catch(() => []),
   ]);
   const records = personalRecords(races, history.performances);
-  // Même calcul que la page Qualifications (temps de la saison face aux grilles nationales)
-  const qualifications = qualificationStatus(
-    grids,
-    swimmer,
-    seasonTimes(races, history.performances),
-    since,
-  );
+  // Même calcul que la page Qualifications, grilles nationales et internationales ouvertes à son âge
+  const times = seasonTimes(races, history.performances);
+  const qualificationsHref = `/nageur/${iuf}/qualifications`;
+  const qualifications: Graded[] = [
+    ...qualificationStatus(grids, swimmer, times, since).map((q) => ({
+      ...q,
+      href: qualificationsHref,
+    })),
+    ...qualificationStatus(SWIMMER_INTERNATIONAL_GRIDS, swimmer, times, since).map((q) => ({
+      ...q,
+      href: `${qualificationsHref}#international`,
+    })),
+  ];
 
   /** Épreuve prête pour la liste et le graphique */
   const toEvent = (e: Computed): ProgressionEvent => {
@@ -91,30 +98,42 @@ export async function loadProgression(iuf: string, swimmer: Swimmer, userId: str
         personalBest: p.personalBest,
         city: p.city,
       })),
-      target: eventTarget(qualifications, e),
+      targets: eventTargets(qualifications, e, Math.min(...e.points.map((p) => p.timeCs))),
     };
   };
 
-  return { history, since, events, qualifications, toEvent };
+  return { history, since, events, toEvent };
 }
 
+/** Grille de l'épreuve et la page Qualifications où la retrouver (onglet national ou international) */
+type Graded = EventQualification & { href: string };
+
 /**
- * Grille tracée sur le graphique d'une épreuve : la plus proche encore à valider, sinon la plus
- * exigeante déjà validée. Aucune si l'épreuve n'a pas de grille dans ce bassin.
+ * Deux grilles tracées sur le graphique d'une épreuve, nationales et internationales, dans ce
+ * bassin : la plus dure déjà réussie (sous le record de toute la carrière) et la prochaine à
+ * franchir (la plus accessible au-dessus du record). Avec une seule des deux, une seule ligne.
  */
-function eventTarget(
-  list: EventQualification[],
+function eventTargets(
+  list: Graded[],
   e: { distance: number; stroke: string; poolSize: "25" | "50" },
-): ProgressionEvent["target"] {
+  recordCs: number,
+): ProgressionEvent["targets"] {
   const same = list.filter(
     (q) => q.distance === e.distance && q.stroke === e.stroke && q.poolSize === e.poolSize,
   );
-  const ahead = same
-    .filter((q) => !q.qualified && (referenceGap(q)?.gapCs ?? 0) > 0)
-    .sort((a, b) => b.targetCs - a.targetCs)[0];
-  const done = same.filter((q) => q.qualified).sort((a, b) => a.targetCs - b.targetCs)[0];
-  const q = ahead ?? done;
-  return q ? { label: q.gridName, timeCs: q.targetCs } : null;
+  const pick = (qs: Graded[], better: (a: Graded, b: Graded) => boolean) =>
+    qs.reduce<Graded | null>((a, q) => (!a || better(q, a) ? q : a), null);
+  const done = pick(
+    same.filter((q) => q.targetCs >= recordCs),
+    (q, a) => q.targetCs < a.targetCs,
+  );
+  const next = pick(
+    same.filter((q) => q.targetCs < recordCs),
+    (q, a) => q.targetCs > a.targetCs,
+  );
+  return [next, done]
+    .filter((q): q is Graded => q !== null)
+    .map((q) => ({ label: gridShortName(q.gridName), timeCs: q.targetCs, href: q.href }));
 }
 
 /** Segment d'adresse d'une épreuve dans l'analyse : bassin, nage, distance (« 25-DOS-200 ») */

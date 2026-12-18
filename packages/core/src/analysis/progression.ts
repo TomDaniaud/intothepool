@@ -112,6 +112,14 @@ export function computeProgression(list: PerformanceInput[], today: string): Eve
 export interface SeasonSummary {
   /** Records battus depuis `since` : courses sous le record d'avant (une première course n'en est pas un) */
   recordsBeaten: number;
+  /** Épreuves (épreuve et bassin) nagées depuis `since` */
+  eventsSwum: number;
+  /** Parmi elles, celles où un record a été battu depuis `since` */
+  eventsWithRecord: number;
+  /** Courses nagées depuis `since` */
+  racesSwum: number;
+  /** Courses nagées depuis toujours */
+  racesTotal: number;
   /** Course la mieux cotée (points FFN) depuis `since`, null sans points */
   bestPerformance: {
     distance: number;
@@ -126,11 +134,23 @@ export interface SeasonSummary {
 /** Bilan de la saison commencée à `since` (AAAA-MM-JJ), tous bassins */
 export function seasonSummary(events: EventProgression[], since: string): SeasonSummary {
   let recordsBeaten = 0;
+  let eventsSwum = 0;
+  let eventsWithRecord = 0;
+  let racesSwum = 0;
+  let racesTotal = 0;
   let bestPerformance: SeasonSummary["bestPerformance"] = null;
   for (const e of events) {
+    let swum = false;
+    let beaten = false;
+    racesTotal += e.points.length;
     e.points.forEach((p, i) => {
       if (p.date < since) return;
-      if (p.personalBest && i > 0) recordsBeaten++;
+      swum = true;
+      racesSwum++;
+      if (p.personalBest && i > 0) {
+        recordsBeaten++;
+        beaten = true;
+      }
       if (p.points !== null && (!bestPerformance || p.points > bestPerformance.points)) {
         bestPerformance = {
           distance: e.distance,
@@ -142,8 +162,10 @@ export function seasonSummary(events: EventProgression[], since: string): Season
         };
       }
     });
+    if (swum) eventsSwum++;
+    if (beaten) eventsWithRecord++;
   }
-  return { recordsBeaten, bestPerformance };
+  return { recordsBeaten, eventsSwum, eventsWithRecord, racesSwum, racesTotal, bestPerformance };
 }
 
 function shiftYear(iso: string, years: number): string {

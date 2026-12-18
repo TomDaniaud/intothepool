@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "@/components/link";
+import { YearGap } from "@/components/progression-events";
 import { Sparkline } from "@/components/sparkline";
-import { cardClass, ITEM_TITLE, LockedCard, Skeleton } from "@/components/ui";
-import { formatIsoDate, formatTime, raceLabel } from "@/lib/format";
+import { ITEM_TITLE, ListRow, LockedCard, RESULT_TIME, Skeleton } from "@/components/ui";
+import { formatIsoDate, formatTime, progressionEventName } from "@/lib/format";
 
 interface PreviewEvent {
   distance: number;
@@ -30,8 +30,9 @@ const SAMPLE = [
 
 /**
  * Aperçu de la progression sur la fiche nageur (lu dans le navigateur : la fiche reste une page
- * publique en cache) : la courbe des temps de ses épreuves récentes. Sans accès, une courbe
- * d'exemple grisée et l'invitation à créer un compte.
+ * publique en cache) : ses épreuves récentes en lignes, comme sur la page Progression (petite
+ * courbe de la carrière, record, écart sur 12 mois). Sans accès, une ligne d'exemple grisée et
+ * l'invitation à créer un compte.
  */
 export function ProgressionPreview({ iuf }: { iuf: string }) {
   const [preview, setPreview] = useState<Preview>({ state: "loading" });
@@ -61,33 +62,31 @@ export function ProgressionPreview({ iuf }: { iuf: string }) {
   if (preview.state !== "ok") return <Locked href={href} state={preview.state} />;
 
   return (
-    <div className="flex flex-col gap-1.5 px-3">
+    <ul className="flex flex-col">
       {preview.events.map((e) => (
-        <Link
-          key={`${e.poolSize}-${e.stroke}-${e.distance}`}
-          href={href}
-          className={`gap-1 ${cardClass()}`}
-        >
-          <span className="flex items-baseline justify-between gap-3">
-            <span className={ITEM_TITLE}>
-              {raceLabel({ ...e, isRelay: false })}
-              <span className="text-text-muted"> · {e.poolSize} m</span>
-            </span>
-            <span className="figure-s">{formatTime(e.personalBest.timeCs)}</span>
-          </span>
-          <Sparkline points={e.points} />
-          <span className="text-xs text-text-muted">
-            Record le {formatIsoDate(e.personalBest.date)}
-            {e.yearImprovementCs !== null && e.yearImprovementCs > 0 && (
-              <span className="font-bold text-better-text">
-                {" "}
-                · −{formatTime(e.yearImprovementCs)} sur 12 mois
-              </span>
-            )}
-          </span>
-        </Link>
+        <li key={`${e.poolSize}-${e.stroke}-${e.distance}`}>
+          <ListRow
+            href={`${href}?bassin=${e.poolSize}&epreuve=${e.stroke}-${e.distance}`}
+            title={
+              <>
+                {progressionEventName(e)}
+                <span className="text-text-muted"> · {e.poolSize} m</span>
+              </>
+            }
+            meta={`record le ${formatIsoDate(e.personalBest.date)}`}
+            aside={
+              <>
+                <Sparkline points={e.points} compact />
+                <span className="flex w-[4.75rem] flex-col items-end gap-1 text-ink">
+                  <span className={RESULT_TIME}>{formatTime(e.personalBest.timeCs)}</span>
+                  <YearGap cs={e.yearImprovementCs} size="text-xs font-bold tabular-nums" />
+                </span>
+              </>
+            }
+          />
+        </li>
       ))}
-    </div>
+    </ul>
   );
 }
 
@@ -98,12 +97,14 @@ function Locked({ href, state }: { href: string; state: Exclude<Preview["state"]
     <LockedCard
       href={anonymous ? `/connexion?suite=${encodeURIComponent(href)}` : href}
       sample={
-        <span className="flex flex-col gap-2">
-          <span className="flex items-baseline justify-between gap-3">
-            <span className={ITEM_TITLE}>100 Nage libre</span>
-            <span className="figure-s">1:06.50</span>
+        <span className="flex flex-col">
+          <span className="flex items-center justify-between gap-3">
+            <span className={ITEM_TITLE}>100 NL</span>
+            <span className="flex items-center gap-3">
+              <Sparkline points={SAMPLE} muted compact />
+              <span className={RESULT_TIME}>1:06.50</span>
+            </span>
           </span>
-          <Sparkline points={SAMPLE} muted />
         </span>
       }
       text={

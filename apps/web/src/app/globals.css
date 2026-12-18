@@ -303,3 +303,22 @@
     animation: none;
   }
 }
+
+/* Scène en paysage (LandscapeStage) : plein écran ; sur un écran tactile tenu droit (téléphone),
+   tournée d'un quart de tour, jamais sur un ordinateur, même en fenêtre étroite. Le verrouillage
+   d'orientation du navigateur n'est possible qu'en plein écran sur Android, pas sur iPhone.
+   --stage-h : sa hauteur, pour dimensionner ce qu'elle contient */
+.landscape-stage {
+  --stage-h: 100dvh;
+  width: 100dvw;
+  height: 100dvh;
+}
+@media (orientation: portrait) and (pointer: coarse) and (hover: none) {
+  .landscape-stage {
+    --stage-h: 100dvw;
+    width: 100dvh;
+    height: 100dvw;
+    transform-origin: top left;
+    transform: translateX(100dvw) rotate(90deg);
+  }
+}

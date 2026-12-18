@@ -1,11 +1,4 @@
-import {
-  canAccess,
-  type EventQualification,
-  getSwimmer,
-  referenceGap,
-  seasonSummary,
-  targetQualification,
-} from "@intothepool/core";
+import { canAccess, getSwimmer, seasonSummary } from "@intothepool/core";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { type ReactNode, Suspense } from "react";
@@ -60,10 +53,12 @@ export default async function ProgressionPage({
   searchParams,
 }: {
   params: Promise<{ iuf: string }>;
-  searchParams: Promise<{ bassin?: string }>;
+  searchParams: Promise<{ bassin?: string; epreuve?: string }>;
 }) {
   const { iuf } = await params;
-  const requested = (await searchParams).bassin;
+  const { bassin: requested, epreuve } = await searchParams;
+  // Épreuve à ouvrir à l'arrivée (« NL-100 »), depuis l'aperçu de la fiche nageur
+  const openEvent = epreuve && /^[A-Z0-9]+-\d{2,4}$/.test(epreuve) ? epreuve : null;
   const pool = requested === "25" || requested === "50" ? requested : null;
   if (!/^\d+$/.test(iuf)) notFound();
   const swimmer = await getSwimmer(getDb(), iuf);
@@ -98,7 +93,13 @@ export default async function ProgressionPage({
           </>
         }
       >
-        <Progression iuf={iuf} swimmer={swimmer} userId={user.id} pool={pool} />
+        <Progression
+          iuf={iuf}
+          swimmer={swimmer}
+          userId={user.id}
+          pool={pool}
+          openEvent={openEvent}
+        />
       </Suspense>
     </main>
   );
@@ -109,12 +110,14 @@ async function Progression({
   swimmer,
   userId,
   pool: requested,
+  openEvent,
 }: {
   iuf: string;
   swimmer: Swimmer;
   userId: string;
   /** Bassin choisi dans l'adresse (?bassin=25|50) ; sinon celui le plus nagé récemment */
   pool: "25" | "50" | null;
+  openEvent: string | null;
 }) {
   const data = await loadProgression(iuf, swimmer, userId);
   if ("error" in data)
@@ -124,7 +127,7 @@ async function Progression({
         <Notice tone={data.tone}>{data.error}</Notice>
       </>
     );
-  const { history, since, events, qualifications, toEvent } = data;
+  const { history, since, events, toEvent } = data;
   const summary = seasonSummary(events, since);
 
   // Bassin montré : celui demandé, sinon celui de la course la plus récente
@@ -138,7 +141,7 @@ async function Progression({
       <Header
         iuf={iuf}
         swimmer={swimmer}
-        tiles={<SeasonTiles summary={summary} qualifications={qualifications} swimmer={swimmer} />}
+        tiles={<SeasonTiles summary={summary} />}
         tabs={
           <ToggleLinks
             deep
@@ -153,7 +156,7 @@ async function Progression({
       {list.length === 0 ? (
         <Notice>Aucune course en bassin de {pool} m dans l'historique FFN.</Notice>
       ) : (
-        <ProgressionEvents iuf={iuf} events={list} />
+        <ProgressionEvents iuf={iuf} events={list} initialOpen={openEvent} />
       )}
       <p className="px-4 pt-4 pb-6 text-xs text-text-muted">
         Historique FFN (Extranat) mis à jour le {history.syncedAt.toLocaleDateString("fr-FR")} ·{" "}
@@ -163,48 +166,36 @@ async function Progression({
   );
 }
 
-/** Bilan de la saison, en trois cases : records battus, meilleure course, qualification visée */
-function SeasonTiles({
-  summary,
-  qualifications,
-  swimmer,
-}: {
-  summary: ReturnType<typeof seasonSummary>;
-  qualifications: EventQualification[];
-  swimmer: Swimmer;
-}) {
-  const best = summary.bestPerformance;
-  const target = targetQualification(qualifications);
-  const gap = target && !target.qualified ? referenceGap(target) : null;
+/**
+ * Bilan en trois cases : rang français sur la spécialité (à venir), la spécialité (temps et points
+ * FFN de la course la mieux cotée de la saison), courses nagées cette saison et depuis toujours
+ */
+function SeasonTiles({ summary }: { summary: ReturnType<typeof seasonSummary> }) {
+  const spe = summary.bestPerformance;
   return (
     <Tiles columns="repeat(3, minmax(0, 1fr))">
       <Tile
         wrap
         className="bg-ink-raised"
-        big={summary.recordsBeaten}
-        small={summary.recordsBeaten > 1 ? "records battus" : "record battu"}
+        // Rang français sur la spécialité (top n %) : pas encore calculé
+        big="À venir"
+        small="top français sur sa spécialité"
       />
       <Tile
         wrap
         className="bg-ink-raised-2"
-        big={best ? best.points : "—"}
-        small={best ? `pts · ${shortRaceLabel(best)} ${best.poolSize} m` : "meilleure perf"}
+        big={spe ? formatTime(spe.timeCs) : "—"}
+        small={
+          spe
+            ? `spé · ${shortRaceLabel(spe)} ${spe.poolSize} m · ${spe.points} pts`
+            : "spécialité de la saison"
+        }
       />
       <Tile
         wrap
         className="bg-ink-raised-3"
-        big={
-          !target
-            ? "—"
-            : target.qualified
-              ? swimmer.gender === "F"
-                ? "Qualifiée"
-                : "Qualifié"
-              : gap
-                ? `${gap.gapCs > 0 ? "+" : "−"}${formatTime(Math.abs(gap.gapCs))}`
-                : "—"
-        }
-        small={target ? `${shortRaceLabel(target)} · ${target.gridName}` : "qualification"}
+        big={String(summary.racesSwum)}
+        small={`courses cette saison · ${summary.racesTotal} au total`}
       />
     </Tiles>
   );

@@ -1,13 +1,14 @@
 import { canAccess, getSwimmer } from "@intothepool/core";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
+import { type ReactNode, Suspense } from "react";
+import { LandscapeStage } from "@/components/landscape-stage";
 import Link from "@/components/link";
 import { ProgressionChart } from "@/components/progression-chart";
 import { YearGap } from "@/components/progression-events";
-import { buttonClass, Notice, PageHeader, PageTitle } from "@/components/ui";
+import { buttonClass } from "@/components/ui";
 import { getViewer } from "@/lib/auth/server";
-import { progressionEventName as eventName, formatIsoDate } from "@/lib/format";
+import { progressionEventName } from "@/lib/format";
 import { getDb } from "@/lib/server";
 import { swimmerMetadata } from "../../meta";
 import { loadProgression, type Swimmer } from "../data";
@@ -22,8 +23,10 @@ export async function generateMetadata({
   return swimmerMetadata((await params).iuf, "progression");
 }
 
+type Event = { poolSize: "25" | "50"; stroke: string; distance: number };
+
 /** Épreuve lue dans l'adresse : « 25-DOS-200 » (bassin, nage, distance) */
-function parseEvent(slug: string) {
+function parseEvent(slug: string): Event | null {
   const match = /^(25|50)-(NL|DOS|BRASSE|PAP|4N)-(\d{2,4})$/.exec(decodeURIComponent(slug));
   if (!match) return null;
   return {
@@ -33,27 +36,16 @@ function parseEvent(slug: string) {
   };
 }
 
-function Header({
-  iuf,
-  event,
-  sub,
-}: {
-  iuf: string;
-  event: NonNullable<ReturnType<typeof parseEvent>>;
-  sub?: string;
-}) {
-  return (
-    <PageHeader
-      back={{ href: `/nageur/${iuf}/progression?bassin=${event.poolSize}`, label: "Progression" }}
-    >
-      <PageTitle sub={sub ?? `Bassin de ${event.poolSize} m`}>{eventName(event)}</PageTitle>
-    </PageHeader>
-  );
-}
+/** Message centré sur la scène (accès, chargement, erreur) */
+const Message = ({ children }: { children: ReactNode }) => (
+  <div className="flex h-full flex-col items-center justify-center gap-4 px-20 text-center text-[0.9375rem] text-text-secondary">
+    {children}
+  </div>
+);
 
 /**
- * Analyse d'une épreuve : première page du studio d'analyse, ouverte depuis la ligne dépliée de
- * la progression. Pour l'instant, le graphique de l'épreuve en grand.
+ * Studio d'analyse d'une épreuve, ouvert depuis la ligne dépliée de la progression : la courbe
+ * seule, en paysage et plein écran, avec une croix pour revenir. Le studio est annoncé « À venir ».
  */
 export default async function EventAnalysisPage({
   params,
@@ -67,44 +59,39 @@ export default async function EventAnalysisPage({
   if (!swimmer) notFound();
   const { user, viewer } = await getViewer();
 
-  if (!user || !canAccess("premium", viewer)) {
-    return (
-      <main>
-        <Header iuf={iuf} event={event} />
+  return (
+    <main>
+      <LandscapeStage
+        close={`/nageur/${iuf}/progression?bassin=${event.poolSize}`}
+        closeLabel="la progression"
+      >
         {!user ? (
-          <div className="flex flex-col gap-3 px-4 pt-5 text-[0.9375rem] text-text-secondary">
-            Les analyses sont réservées aux comptes.{" "}
+          <Message>
+            Les analyses sont réservées aux comptes.
             <Link
               className={buttonClass()}
               href={`/connexion?suite=/nageur/${iuf}/progression/${epreuve}`}
             >
               Se connecter ou créer un compte
             </Link>
-          </div>
+          </Message>
+        ) : !canAccess("premium", viewer) ? (
+          <Message>Cette analyse fait partie de l'offre premium.</Message>
         ) : (
-          <Notice>Cette analyse fait partie de l'offre premium.</Notice>
+          <Suspense
+            fallback={
+              <Message>Récupération de l'historique sur Extranat… (quelques secondes)</Message>
+            }
+          >
+            <Studio iuf={iuf} swimmer={swimmer} userId={user.id} event={event} />
+          </Suspense>
         )}
-      </main>
-    );
-  }
-
-  return (
-    <main>
-      <Suspense
-        fallback={
-          <>
-            <Header iuf={iuf} event={event} />
-            <Notice>Récupération de l'historique sur Extranat… (quelques secondes)</Notice>
-          </>
-        }
-      >
-        <Analysis iuf={iuf} swimmer={swimmer} userId={user.id} event={event} />
-      </Suspense>
+      </LandscapeStage>
     </main>
   );
 }
 
-async function Analysis({
+async function Studio({
   iuf,
   swimmer,
   userId,
@@ -113,42 +100,38 @@ async function Analysis({
   iuf: string;
   swimmer: Swimmer;
   userId: string;
-  event: NonNullable<ReturnType<typeof parseEvent>>;
+  event: Event;
 }) {
   const data = await loadProgression(iuf, swimmer, userId);
-  if ("error" in data)
-    return (
-      <>
-        <Header iuf={iuf} event={event} />
-        <Notice tone={data.tone}>{data.error}</Notice>
-      </>
-    );
+  if ("error" in data) return <Message>{data.error}</Message>;
   const found = data.events.find(
     (e) =>
       e.poolSize === event.poolSize && e.stroke === event.stroke && e.distance === event.distance,
   );
-  if (!found)
-    return (
-      <>
-        <Header iuf={iuf} event={event} />
-        <Notice>Aucune course sur cette épreuve dans l'historique FFN.</Notice>
-      </>
-    );
+  if (!found) return <Message>Aucune course sur cette épreuve dans l'historique FFN.</Message>;
   const e = data.toEvent(found);
 
   return (
-    <>
-      <Header
-        iuf={iuf}
-        event={event}
-        sub={`Bassin de ${e.poolSize} m · ${e.count} course${e.count > 1 ? "s" : ""} · record le ${formatIsoDate(e.record.date)}${e.record.place ? ` à ${e.record.place}` : ""}`}
-      />
-      <div className="px-4 pt-4">
+    <div className="relative flex h-full items-center justify-center px-16 py-4">
+      {/* Le studio arrive : annonce en grand, en filigrane derrière la courbe */}
+      <p
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 flex items-center justify-center font-display text-[calc(var(--stage-h)*0.3)] leading-none font-extrabold text-tile-soft uppercase select-none"
+      >
+        À venir
+      </p>
+      <h1 className="sr-only">
+        Analyse {progressionEventName(e)} · {e.poolSize} m
+      </h1>
+      <div
+        className="relative w-full"
+        style={{ maxWidth: "calc((var(--stage-h) - 8.5rem) * 340 / 110)" }}
+      >
         <ProgressionChart
-          tall
+          shape="wide"
           points={e.points}
-          target={e.target}
-          label={eventName(e)}
+          targets={e.targets}
+          label={progressionEventName(e)}
           rest={
             <span className="flex items-baseline gap-1.5 text-[0.8125rem] text-text-muted">
               <YearGap cs={e.yearImprovementCs} size="font-bold tabular-nums" />
@@ -157,9 +140,6 @@ async function Analysis({
           }
         />
       </div>
-      <p className="px-4 pt-6 pb-6 text-xs text-text-muted">
-        Historique FFN (Extranat) mis à jour le {data.history.syncedAt.toLocaleDateString("fr-FR")}.
-      </p>
-    </>
+    </div>
   );
 }

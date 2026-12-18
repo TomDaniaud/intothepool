@@ -1,6 +1,7 @@
 "use client";
 
 import { type KeyboardEvent, type PointerEvent, type ReactNode, useState } from "react";
+import Link from "@/components/link";
 import { formatIsoDate, formatTime } from "@/lib/format";
 import { smoothPath } from "@/lib/smooth-path";
 
@@ -11,10 +12,12 @@ export interface ChartPoint {
   city: string | null;
 }
 
-/** Temps visé, tracé en pointillé (grille de qualification de l'épreuve) */
+/** Grille de qualification, tracée en pointillé rouge avec son nom court */
 export interface ChartTarget {
   label: string;
   timeCs: number;
+  /** Page Qualifications où retrouver la grille */
+  href: string;
 }
 
 const DAY = 86_400_000;
@@ -34,27 +37,28 @@ const time = (iso: string) => Date.parse(`${iso}T00:00:00Z`);
  */
 export function ProgressionChart({
   points,
-  target,
+  targets,
   label,
   rest,
   transition,
-  tall = false,
+  shape = "row",
   action,
 }: {
   points: ChartPoint[];
-  target: ChartTarget | null;
+  /** Grilles de l'épreuve : la prochaine à franchir, puis la plus dure déjà réussie */
+  targets: ChartTarget[];
   /** Épreuve, pour le libellé lu par les lecteurs d'écran */
   label: string;
   /** Ligne sous le temps au repos (écart sur 12 mois) */
   rest?: ReactNode;
   /** Suffixe des noms de View Transition (courbe-…, temps-…) */
   transition?: string;
-  /** Courbe plus haute, pour une page à elle seule (analyse d'une épreuve) */
-  tall?: boolean;
+  /** Proportions : `row` dans une ligne dépliée, `wide` plus allongée (studio en paysage) */
+  shape?: "row" | "wide";
   /** Action sous la courbe, entre les dates (« Ouvrir dans l'analyse ») ; sinon l'aide au geste */
   action?: ReactNode;
 }) {
-  const H = tall ? 230 : 150;
+  const H = shape === "wide" ? 110 : 150;
   const [selected, setSelected] = useState<number | null>(null);
   // Au repos : la course du record (la première à l'atteindre)
   let recordIndex = 0;
@@ -71,16 +75,31 @@ export function ProgressionChart({
   const times = points.map((p) => p.timeCs);
   let lo = Math.min(...times);
   let hi = Math.max(...times);
-  // Grille montrée si elle est à portée (pas plus loin que l'amplitude des temps)
-  const showTarget = target !== null && target.timeCs >= lo - Math.max(hi - lo, 100);
-  if (showTarget && target) lo = Math.min(lo, target.timeCs);
+  // Grilles toujours tracées. Une grille encore à faire très loin du record écraserait la courbe :
+  // elle est dessinée à une petite distance au-dessus (15 % de l'amplitude des temps), son
+  // étiquette gardant le vrai temps
+  const best = lo;
+  const pull = Math.max((hi - lo) * 0.15, 30);
+  const grids = targets.map((g) => ({ ...g, drawnCs: Math.max(g.timeCs, best - pull) }));
+  for (const g of grids) {
+    lo = Math.min(lo, g.drawnCs);
+    hi = Math.max(hi, g.drawnCs);
+  }
   const margin = Math.max(20, (hi - lo) * 0.08);
   lo -= margin;
   hi += margin;
   // Temps plus faible = meilleur = plus haut
   const y = (cs: number) => PAD + ((cs - lo) / (hi - lo)) * (H - 2 * PAD);
   const line = smoothPath(points.map((p, i) => [x(ts[i] ?? 0), y(p.timeCs)]));
-  const targetY = showTarget && target ? y(target.timeCs) : null;
+  // Grilles en filet pointillé sur toute la largeur ; atteintes, elles s'effacent (la courbe les a
+  // passées). Étiquettes trop proches d'une autre omises
+  const placed: number[] = [];
+  const gridLines = grids.map((g) => {
+    const gy = y(g.drawnCs);
+    const labelled = placed.every((other) => Math.abs(other - gy) >= 14);
+    if (labelled) placed.push(gy);
+    return { ...g, y: gy, reached: points.some((p) => p.timeCs <= g.timeCs), labelled };
+  });
 
   // Course sous le curseur : écart au meilleur temps d'avant
   const shown = points[current];
@@ -89,9 +108,10 @@ export function ProgressionChart({
   const diff = shown && previous !== null ? shown.timeCs - previous : null;
 
   const pick = (e: PointerEvent<SVGSVGElement>) => {
-    const box = e.currentTarget.getBoundingClientRect();
-    if (box.width === 0) return;
-    const at = ((e.clientX - box.left) / box.width) * W;
+    // Position dans le repère de la courbe, même tournée (studio en paysage sur un téléphone en portrait)
+    const ctm = e.currentTarget.getScreenCTM();
+    if (!ctm) return;
+    const at = new DOMPoint(e.clientX, e.clientY).matrixTransform(ctm.inverse()).x;
     let best = 0;
     ts.forEach((t, i) => {
       if (Math.abs(x(t) - at) < Math.abs(x(ts[best] ?? 0) - at)) best = i;
@@ -164,11 +184,20 @@ export function ProgressionChart({
       <div className="relative">
         <svg
           viewBox={`0 0 ${W} ${H}`}
-          className="block h-auto w-full cursor-crosshair touch-pan-y select-none"
+          className="block h-auto w-full cursor-crosshair touch-none select-none"
           style={transition ? { viewTransitionName: `courbe-${transition}` } : undefined}
           role="img"
           aria-label={`${label} : ${points.length} course${points.length > 1 ? "s" : ""}, de ${formatTime(points[0]?.timeCs ?? 0)} à ${formatTime(points.at(-1)?.timeCs ?? 0)}`}
-          onPointerDown={pick}
+          onPointerDown={(e) => {
+            // Doigt : la page ne défile pas sur la courbe, et le survol suit le doigt même
+            // s'il sort de la courbe, jusqu'à ce qu'il se lève
+            if (e.pointerType !== "mouse") {
+              try {
+                e.currentTarget.setPointerCapture(e.pointerId);
+              } catch {}
+            }
+            pick(e);
+          }}
           onPointerMove={pick}
           onPointerUp={(e) => {
             if (e.pointerType !== "mouse") release();
@@ -176,17 +205,19 @@ export function ProgressionChart({
           onPointerLeave={release}
           onPointerCancel={release}
         >
-          {targetY !== null && (
+          {gridLines.map((g) => (
             <line
+              key={g.timeCs}
               x1={0}
               x2={W}
-              y1={targetY}
-              y2={targetY}
-              className="stroke-text-muted"
+              y1={g.y}
+              y2={g.y}
+              className={g.reached ? "stroke-line-strong" : "stroke-text-muted"}
               strokeWidth={1}
-              strokeDasharray="2 4"
+              strokeDasharray="1 3"
+              strokeLinecap="round"
             />
-          )}
+          ))}
           <path
             d={line}
             fill="none"
@@ -226,14 +257,22 @@ export function ProgressionChart({
             />
           )}
         </svg>
-        {target && targetY !== null && (
-          <span
-            className="pointer-events-none absolute right-0 -translate-y-full pb-0.5 text-[0.625rem] font-semibold text-text-muted"
-            style={{ top: `${(targetY / H) * 100}%` }}
-          >
-            {target.label} · {formatTime(target.timeCs)}
-          </span>
-        )}
+        {/* Étiquette des grilles : nom court et temps, dans le style des pastilles de bassin */}
+        {gridLines
+          .filter((g) => g.labelled)
+          .map((g) => (
+            <span
+              key={g.timeCs}
+              className={`absolute left-0 -translate-y-1/2 rounded bg-surface-sunken px-1 text-[0.6875rem] leading-4 font-semibold ${g.reached ? "text-text-muted" : "text-text-secondary"}`}
+              style={{ top: `${(g.y / H) * 100}%` }}
+            >
+              {/* Nom en lien (souligné au survol seulement) vers la grille sur la page Qualifications */}
+              <Link href={g.href} prefetch={false} className="hover:text-ink hover:underline">
+                {g.label}
+              </Link>{" "}
+              <span className="tabular-nums">{formatTime(g.timeCs)}</span>
+            </span>
+          ))}
       </div>
 
       <div className="flex items-center justify-between gap-2 text-[0.6875rem] text-text-muted">

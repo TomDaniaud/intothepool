@@ -8,9 +8,8 @@ import {
 import { getViewer } from "@/lib/auth/server";
 import { getDb } from "@/lib/server";
 
-/** Épreuves montrées en aperçu, et points de courbe gardés pour chacune */
-const EVENTS = 2;
-const POINTS = 30;
+/** Épreuves montrées en aperçu (la courbe garde toute la carrière, comme la page Progression) */
+const EVENTS = 3;
 const noStore = { headers: { "Cache-Control": "private, no-store" } };
 
 /**
@@ -41,9 +40,11 @@ export async function GET(_: Request, { params }: { params: Promise<{ iuf: strin
       poolSize: e.poolSize,
       personalBest: e.personalBest,
       yearImprovementCs: e.yearImprovementCs,
-      points: e.points
-        .slice(-POINTS)
-        .map((p) => ({ date: p.date, timeCs: p.timeCs, personalBest: p.personalBest })),
+      points: e.points.map((p) => ({
+        date: p.date,
+        timeCs: p.timeCs,
+        personalBest: p.personalBest,
+      })),
     }));
   if (events.length === 0) return Response.json({ state: "empty" }, noStore);
   return Response.json({ state: "ok", events }, noStore);

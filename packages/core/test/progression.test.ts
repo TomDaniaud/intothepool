@@ -90,6 +90,18 @@ describe("seasonSummary", () => {
     expect(seasonSummary(events, "2026-09-01").recordsBeaten).toBe(1);
   });
 
+  it("compte les épreuves nagées et celles en record cette saison", () => {
+    const s = seasonSummary(events, "2026-09-01");
+    expect(s.eventsSwum).toBe(2);
+    expect(s.eventsWithRecord).toBe(1);
+  });
+
+  it("compte les courses de la saison et de toujours", () => {
+    const s = seasonSummary(events, "2026-09-01");
+    expect(s.racesSwum).toBe(3);
+    expect(s.racesTotal).toBe(5);
+  });
+
   it("retient la course la mieux cotée de la saison", () => {
     expect(seasonSummary(events, "2026-09-01").bestPerformance).toEqual({
       distance: 50,
@@ -108,8 +120,11 @@ describe("seasonSummary", () => {
   });
 
   it("sans course cette saison : rien", () => {
-    expect(seasonSummary(events, "2027-09-01")).toEqual({
+    // La forme se mesure sur 12 mois, pas sur la saison : elle reste
+    expect(seasonSummary(events, "2027-09-01")).toMatchObject({
       recordsBeaten: 0,
+      eventsSwum: 0,
+      eventsWithRecord: 0,
       bestPerformance: null,
     });
   });
