@@ -26,6 +26,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       "La fourchette probable de la prochaine course, et les chances de battre le meilleur temps de l'année.",
       "Les passages montrent la portion où se perd le temps face aux dix meilleurs, et ceux à viser pour un objectif.",
       "Les classements de chaque âge depuis 2004, en France, dans votre région ou votre département ; et la place de votre club, toutes épreuves réunies.",
+      "Une page pour votre club : qui nage quoi, le rang français de chacun à son âge, et le relais le plus rapide possible.",
       "Comparez jusqu'à quatre nageurs, aujourd'hui ou au même âge : le studio propose les rivaux les plus proches.",
       "Un bilan de chaque saison : progression, records battus et meilleure course.",
       "Les nageurs que vous suivez sont réunis : bilan de l'année, derniers records, qualifications à portée et meilleur relais possible.",

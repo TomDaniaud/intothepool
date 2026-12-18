@@ -28,6 +28,7 @@ import {
   ViewTitle,
   WithPanel,
 } from "./parts";
+import { RelayBuilder } from "./relay-builder";
 
 type Swim = ClubRankingRow & EventRef;
 interface Member {
@@ -53,7 +54,8 @@ export function ClubView() {
   const { swimmer, clubId, followed, today } = useStudio();
   const url = useUrlState();
   const current = rankingSeasonOf(today);
-  const tab = url.get("vue") === "epreuves" ? "epreuves" : "nageurs";
+  const asked = url.get("vue");
+  const tab = asked === "epreuves" || asked === "relais" ? asked : "nageurs";
   const pool = url.get("bassin") === "50" ? 50 : 25;
   const gender = (url.get("genre") as "F" | "M" | null) ?? swimmer.gender ?? "F";
   const season = Number(url.get("saison")) || current;
@@ -133,6 +135,7 @@ export function ClubView() {
             options={[
               { value: "nageurs", label: "Nageurs" },
               { value: "epreuves", label: "Épreuves" },
+              { value: "relais", label: "Relais" },
             ]}
           />
         }
@@ -140,24 +143,29 @@ export function ClubView() {
         {swimmer.clubName} : les nageurs classés par la FFN, dès 12 ans, avec leur rang français.
       </ViewTitle>
       <div className="flex flex-wrap items-center gap-2 border-t border-line px-4 py-2">
-        <Choice
-          label="Genre"
-          value={gender}
-          onChange={(v) => url.set({ genre: v })}
-          options={[
-            { value: "F", label: "Dames" },
-            { value: "M", label: "Messieurs" },
-          ]}
-        />
-        <Choice
-          label="Bassin"
-          value={String(pool)}
-          onChange={(v) => url.set({ bassin: v })}
-          options={[
-            { value: "25", label: "25 m" },
-            { value: "50", label: "50 m" },
-          ]}
-        />
+        {/* Le relais choisit lui-même son bassin et son équipe */}
+        {tab !== "relais" ? (
+          <>
+            <Choice
+              label="Genre"
+              value={gender}
+              onChange={(v) => url.set({ genre: v })}
+              options={[
+                { value: "F", label: "Dames" },
+                { value: "M", label: "Messieurs" },
+              ]}
+            />
+            <Choice
+              label="Bassin"
+              value={String(pool)}
+              onChange={(v) => url.set({ bassin: v })}
+              options={[
+                { value: "25", label: "25 m" },
+                { value: "50", label: "50 m" },
+              ]}
+            />
+          </>
+        ) : null}
         <Select
           label="Saison"
           value={String(season)}
@@ -169,7 +177,7 @@ export function ClubView() {
         />
       </div>
       {error ? <Notice tone="warning">{error}.</Notice> : null}
-      {top ? (
+      {top && tab !== "relais" ? (
         <Figures
           items={[
             {
@@ -189,7 +197,9 @@ export function ClubView() {
           ]}
         />
       ) : null}
-      {tab === "nageurs" ? (
+      {tab === "relais" ? (
+        <ClubRelay club={clubId} season={season} pool={pool} />
+      ) : tab === "nageurs" ? (
         <DataTable
           key="nageurs"
           name="club-nageurs"
@@ -216,12 +226,38 @@ export function ClubView() {
           empty={empty}
         />
       )}
-      <Hint>
-        Saison {rankingSeasonLabel(season)}. Le rang « à son âge » s'arrête à l'âge où la FFN ne
-        classe plus par année ; le rang tous âges reste dans le détail de chaque nageur.
-      </Hint>
+      {tab === "relais" ? null : (
+        <Hint>
+          Saison {rankingSeasonLabel(season)}. Le rang « à son âge » s'arrête à l'âge où la FFN ne
+          classe plus par année ; le rang tous âges reste dans le détail de chaque nageur.
+        </Hint>
+      )}
     </WithPanel>
   );
+}
+
+/** Le relais le plus rapide du club, avec les temps de la saison */
+function ClubRelay({ club, season, pool }: { club: string; season: number; pool: 25 | 50 }) {
+  const women = useClub({ club, season, pool, gender: "F" });
+  const men = useClub({ club, season, pool, gender: "M" });
+  const error = women.error ?? men.error;
+  if (error) return <Notice tone="warning">{error}.</Notice>;
+  if (!women.data || !men.data) return <Hint>Lecture du classement du club…</Hint>;
+  const swimmers = [
+    { gender: "F" as const, rows: women.data.rows },
+    { gender: "M" as const, rows: men.data.rows },
+  ].flatMap(({ gender, rows }) =>
+    [...groupBy(rows, (r) => r.iuf).entries()].map(([iuf, list]) => {
+      const { lastName, firstName } = list[0] as ClubRankingRow;
+      return {
+        iuf,
+        name: displayName(lastName, firstName),
+        gender,
+        races: list.map((r) => ({ ...r, pool })),
+      };
+    }),
+  );
+  return <RelayBuilder swimmers={swimmers} />;
 }
 
 const memberColumns = (gender: "F" | "M"): Column<Member>[] => [

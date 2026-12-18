@@ -145,6 +145,8 @@ ses grilles sont chargés une fois par le `layout` (`useStudio`), les réglages 
 | `Choice`, `Select`, `TimeField`              | `parts.tsx`         | Choix court en boutons joints, liste au-delà de cinq options, saisie d'un temps.                                                                     |
 | `Delta`, `EventName`                         | `parts.tsx`         | Écart signé (vert : plus rapide), nom d'épreuve avec son bassin.                                                                                     |
 | `Figures`, `RivalPicker`, `ClubsTable`       | `studio/`           | Chiffres clés (la dernière case remplit la ligne), rivaux du même âge prêts à comparer, clubs toutes épreuves réunies.                               |
+| `ClubView`, `LocalRanks`, `CloseGridsTable`  | `studio/`           | Club du nageur (nageurs, épreuves, relais) ; rang dans le club, le département et la région ; qualifications proches des nageurs suivis.             |
+| `useClub`, `areasOf`                         | `lib/studio/`       | Nageurs classés d'un club, lus une fois par visite, et sa région et son département.                                                                 |
 | `useRankings`, `useHistories`                | `lib/studio/`       | Classements et historiques d'autres nageurs, lus une seule fois par visite.                                                                          |
 
 ## Ajouter ou modifier une brique

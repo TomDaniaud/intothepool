@@ -21,13 +21,16 @@ const RELAYS = [
   { value: "100-4N", label: "4 × 100 4 nages", distance: 100, strokes: MEDLEY_LEGS },
 ];
 
+type RelayRace = Pick<Race, "pool" | "distance" | "stroke" | "timeCs"> & { date: string | null };
+
 /** « Quel est notre meilleur relais ? », et ce que coûterait l'absence de chacun */
 export function RelayBuilder({
   swimmers,
   today,
 }: {
-  swimmers: Array<StudioSwimmer & { races: Race[] }>;
-  today: string;
+  swimmers: Array<Pick<StudioSwimmer, "iuf" | "name" | "gender"> & { races: RelayRace[] }>;
+  /** Absent : les courses sont déjà celles d'une saison, sans choix « 12 mois / Records » */
+  today?: string;
 }) {
   const url = useUrlState();
   const relay =
@@ -36,14 +39,15 @@ export function RelayBuilder({
   const team = url.get("equipe") ?? "mixte";
   const career = url.get("temps") === "records";
   const [absent, setAbsent] = useState<ReadonlySet<string>>(new Set());
-  const since = career ? "" : shiftYears(today, -1);
+  const since = career || !today ? null : shiftYears(today, -1);
 
-  const pool4: RelaySwimmer<Race>[] = swimmers
+  const pool4: RelaySwimmer<RelayRace>[] = swimmers
     .filter((s) => team === "mixte" || team === "libre" || s.gender === team)
     .map((s) => {
-      const swims: RelaySwimmer<Race>["swims"] = {};
+      const swims: RelaySwimmer<RelayRace>["swims"] = {};
       for (const race of s.races) {
-        if (race.distance !== relay.distance || race.pool !== pool || race.date <= since) continue;
+        if (race.distance !== relay.distance || race.pool !== pool) continue;
+        if (since && (race.date ?? "") <= since) continue;
         const known = swims[race.stroke];
         if (!known || race.timeCs < known.timeCs)
           swims[race.stroke] = { timeCs: race.timeCs, source: race };
@@ -52,7 +56,8 @@ export function RelayBuilder({
     })
     .filter((s) => relay.strokes.some((stroke) => s.swims[stroke]));
   const present = pool4.filter((s) => !absent.has(s.id));
-  const solve = (list: RelaySwimmer<Race>[]) => bestRelay(list, relay.strokes, team === "mixte");
+  const solve = (list: RelaySwimmer<RelayRace>[]) =>
+    bestRelay(list, relay.strokes, team === "mixte");
   const best = solve(present);
   const name = (iuf: string) => swimmers.find((s) => s.iuf === iuf)?.name ?? iuf;
   const without = (id: string) => {
@@ -89,15 +94,17 @@ export function RelayBuilder({
             { value: "libre", label: "Libre" },
           ]}
         />
-        <Choice
-          label="Temps pris en compte"
-          value={career ? "records" : "annee"}
-          onChange={(v) => url.set({ temps: v === "records" ? v : null })}
-          options={[
-            { value: "annee", label: "12 mois" },
-            { value: "records", label: "Records" },
-          ]}
-        />
+        {today ? (
+          <Choice
+            label="Temps pris en compte"
+            value={career ? "records" : "annee"}
+            onChange={(v) => url.set({ temps: v === "records" ? v : null })}
+            options={[
+              { value: "annee", label: "12 mois" },
+              { value: "records", label: "Records" },
+            ]}
+          />
+        ) : null}
       </div>
       {best ? (
         <>
@@ -145,7 +152,7 @@ export function RelayBuilder({
                     <td className="font-semibold">{name(leg.swimmer.id)}</td>
                     <td className="text-right font-semibold">{formatTime(leg.timeCs)}</td>
                     <td className="text-right text-text-secondary max-sm:hidden">
-                      {formatIsoDate(leg.source.date)}
+                      {leg.source.date ? formatIsoDate(leg.source.date) : "—"}
                     </td>
                     <td className="!pr-4 text-right">
                       {cost === null ? (
@@ -164,8 +171,8 @@ export function RelayBuilder({
         <Hint>
           Pas assez de nageurs pour ce relais : il en faut quatre qui ont nagé la distance
           {relay.strokes === MEDLEY_LEGS ? ", un par nage" : ""}
-          {team === "mixte" ? ", deux femmes et deux hommes" : ""}. Suivez-en d'autres, ou passez à
-          « Records ».
+          {team === "mixte" ? ", deux femmes et deux hommes" : ""}.
+          {today ? " Suivez-en d'autres, ou passez à « Records »." : ""}
         </Hint>
       )}
       {pool4.length > 0 ? (
