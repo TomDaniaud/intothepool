@@ -138,7 +138,7 @@ export function ProgressionEvents({
                   transition={name}
                   action={
                     <Link
-                      href={`/nageur/${iuf}/progression/${e.poolSize}-${e.stroke}-${e.distance}`}
+                      href={`/studio/${iuf}/epreuve?e=${e.poolSize}-${e.stroke}-${e.distance}`}
                       className={`${QUIET_ACTION} -my-1.5`}
                     >
                       <ExpandIcon />

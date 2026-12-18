@@ -88,7 +88,3 @@ export async function loadProgression(iuf: string, swimmer: Swimmer, userId: str
 
   return { history, since, events, toEvent };
 }
-
-/** Segment d'adresse d'une épreuve dans l'analyse : bassin, nage, distance (« 25-DOS-200 ») */
-export const eventSlug = (e: { poolSize: string; stroke: string; distance: number }) =>
-  `${e.poolSize}-${e.stroke}-${e.distance}`;

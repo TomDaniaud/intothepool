@@ -166,7 +166,9 @@ function parseRanks(tooltip: string | undefined) {
   if (!tooltip) return out;
   const $ = load(tooltip);
   $("p").each((_, el) => {
-    const m = clean($(el).text()).match(/^Rang (r[ée]gional|d[ée]part\.?) \((.+)\) .*→\s*(\d+)?/);
+    const m = clean($(el).text().replace(/\\/g, "")).match(
+      /^Rang (r[ée]gional|d[ée]part\.?) \((.+)\) .*→\s*(\d+)?/,
+    );
     if (!m) return;
     const rank = m[3] ? Number(m[3]) : null;
     if (m[1]?.startsWith("r")) {

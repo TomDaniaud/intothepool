@@ -40,7 +40,7 @@ export interface SeasonBest {
  * précédente : en janvier, une épreuve pas encore renagée garde son rang de l'an passé.
  */
 export function latestSeasonBests(
-  swimmer: StudioSwimmer,
+  swimmer: Pick<StudioSwimmer, "birthYear" | "gender">,
   races: Race[],
   today: string,
 ): Map<string, SeasonBest> {

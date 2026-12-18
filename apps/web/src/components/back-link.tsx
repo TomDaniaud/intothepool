@@ -129,7 +129,7 @@ export function BackTracker() {
 
 /**
  * Cible d'un retour : la page précédente de l'onglet (retour arrière dans l'historique), sinon
- * `href`. Partagé par le bouton retour des en-têtes et la croix du studio.
+ * `href`. Utilisé par le bouton retour des en-têtes.
  */
 function useBack(href: string) {
   const pathname = usePathname();
@@ -185,36 +185,6 @@ export function BackLink({ href, label }: { href: string; label: string }) {
         <path d="M15 18l-6-6 6-6" />
       </svg>
       <span className="truncate">{previous ? (previous.label ?? "Retour") : label}</span>
-    </Link>
-  );
-}
-
-/** Croix de fermeture (studio) : comme le bouton retour, sans libellé visible */
-export function CloseLink({
-  href,
-  label,
-  className,
-}: {
-  href: string;
-  /** Libellé lu par les lecteurs d'écran */
-  label: string;
-  className?: string;
-}) {
-  const { link } = useBack(href);
-  return (
-    <Link {...link} aria-label={label} className={className}>
-      <svg
-        width="20"
-        height="20"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2.4"
-        strokeLinecap="round"
-        aria-hidden="true"
-      >
-        <path d="M6 6l12 12M18 6L6 18" />
-      </svg>
     </Link>
   );
 }

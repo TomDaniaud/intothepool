@@ -41,7 +41,6 @@ export function ProgressionChart({
   label,
   rest,
   transition,
-  shape = "row",
   action,
 }: {
   points: ChartPoint[];
@@ -53,12 +52,10 @@ export function ProgressionChart({
   rest?: ReactNode;
   /** Suffixe des noms de View Transition (courbe-…, temps-…) */
   transition?: string;
-  /** Proportions : `row` dans une ligne dépliée, `wide` plus allongée (studio en paysage) */
-  shape?: "row" | "wide";
   /** Action sous la courbe, entre les dates (« Ouvrir dans l'analyse ») ; sinon l'aide au geste */
   action?: ReactNode;
 }) {
-  const H = shape === "wide" ? 110 : 150;
+  const H = 150;
   const [selected, setSelected] = useState<number | null>(null);
   // Au repos : la course du record (la première à l'atteindre)
   let recordIndex = 0;

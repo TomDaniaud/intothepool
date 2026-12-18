@@ -1,4 +1,5 @@
-import { canAccess, getSwimmer, seasonSummary } from "@intothepool/core";
+import { canAccess, getSwimmer, type StoredPerformance, seasonSummary } from "@intothepool/core";
+import { formatPercent } from "@intothepool/studio";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { type ReactNode, Suspense } from "react";
@@ -9,6 +10,7 @@ import { buttonClass, Notice, PageHeader, PageTitle, Tile, Tiles } from "@/compo
 import { getViewer } from "@/lib/auth/server";
 import { displayName, formatTime, shortRaceLabel } from "@/lib/format";
 import { getDb } from "@/lib/server";
+import { frenchStanding } from "@/lib/studio/french-standing";
 import { swimmerMetadata } from "../meta";
 import { loadProgression, type Swimmer } from "./data";
 
@@ -141,7 +143,18 @@ async function Progression({
       <Header
         iuf={iuf}
         swimmer={swimmer}
-        tiles={<SeasonTiles summary={summary} />}
+        tiles={
+          <SeasonTiles
+            summary={summary}
+            rank={
+              <FrenchRank
+                swimmer={swimmer}
+                performances={history.performances}
+                spe={summary.bestPerformance}
+              />
+            }
+          />
+        }
         tabs={
           <ToggleLinks
             deep
@@ -167,20 +180,27 @@ async function Progression({
 }
 
 /**
- * Bilan en trois cases : rang français sur la spécialité (à venir), la spécialité (temps et points
+ * Bilan en trois cases : place en France sur la spécialité, la spécialité (temps et points
  * FFN de la course la mieux cotée de la saison), courses nagées cette saison et depuis toujours
  */
-function SeasonTiles({ summary }: { summary: ReturnType<typeof seasonSummary> }) {
+function SeasonTiles({
+  summary,
+  rank,
+}: {
+  summary: ReturnType<typeof seasonSummary>;
+  rank: ReactNode;
+}) {
   const spe = summary.bestPerformance;
   return (
     <Tiles columns="repeat(3, minmax(0, 1fr))">
-      <Tile
-        wrap
-        className="bg-ink-raised"
-        // Rang français sur la spécialité (top n %) : pas encore calculé
-        big="À venir"
-        small="top français sur sa spécialité"
-      />
+      {/* Lu à part : le classement peut demander une lecture d'Extranat */}
+      <Suspense
+        fallback={
+          <Tile wrap className="bg-ink-raised" big="…" small="place française sur sa spécialité" />
+        }
+      >
+        {rank}
+      </Suspense>
       <Tile
         wrap
         className="bg-ink-raised-2"
@@ -198,5 +218,38 @@ function SeasonTiles({ summary }: { summary: ReturnType<typeof seasonSummary> })
         small={`courses cette saison · ${summary.racesTotal} au total`}
       />
     </Tiles>
+  );
+}
+
+/** Place parmi les Français du même âge sur la spécialité, saison de classement en cours */
+async function FrenchRank({
+  swimmer,
+  performances,
+  spe,
+}: {
+  swimmer: Swimmer;
+  performances: StoredPerformance[];
+  spe: ReturnType<typeof seasonSummary>["bestPerformance"];
+}) {
+  const place = spe ? await frenchStanding(swimmer, performances, spe).catch(() => null) : null;
+  return (
+    <Tile
+      wrap
+      className="bg-ink-raised"
+      big={
+        !place
+          ? "—"
+          : place.rank === null
+            ? `> ${Math.floor(place.topPercent)} %`
+            : `${place.rank}${place.rank > 1 ? "e" : swimmer.gender === "F" ? "re" : "er"}`
+      }
+      small={
+        !place
+          ? "place française sur sa spécialité"
+          : place.rank === null
+            ? "au-delà des 100 premiers Français de son âge"
+            : `sur ${place.total} à son âge · top ${formatPercent(place.topPercent)} % sur sa spé`
+      }
+    />
   );
 }
