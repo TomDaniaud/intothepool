@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { findRankingArea, RANKING_AREAS } from "../src/extranat/areas";
 import { extranatUrls } from "../src/extranat/client";
 import { parsePassages, parsePerformances, parseSwimmerSearch } from "../src/extranat/parsers";
 import { parseRanking, parseRankingField } from "../src/extranat/rankings";
@@ -154,6 +155,16 @@ describe("classements", () => {
     );
     expect(extranatUrls.ranking(query, true)).toContain("idcat=999&idmin=16&idmax=16");
     expect(() => extranatUrls.ranking({ ...query, distance: 25 })).toThrow();
+    expect(extranatUrls.ranking({ ...query, area: 3004 })).toContain("idreg=3004");
+    expect(extranatUrls.ranking({ ...query, area: 1678 })).toContain("iddep=1678");
+    expect(() => extranatUrls.ranking({ ...query, area: 74 })).toThrow();
+  });
+
+  it("retrouve une zone par le nom écrit dans un classement", () => {
+    expect(findRankingArea("region", "AUVERGNE-RHONE-ALPES")?.id).toBe(3004);
+    expect(findRankingArea("department", "HAUTE-SAVOIE")?.id).toBe(1678);
+    expect(findRankingArea("region", "HAUTE-SAVOIE")).toBeNull();
+    expect(new Set(RANKING_AREAS.map((a) => a.id)).size).toBe(RANKING_AREAS.length);
   });
 });
 

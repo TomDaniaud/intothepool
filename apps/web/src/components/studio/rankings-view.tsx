@@ -1,6 +1,6 @@
 "use client";
 
-import type { RankingRow } from "@intothepool/ffn";
+import { findRankingArea, RANKING_AREAS, type RankingRow, rankingArea } from "@intothepool/ffn";
 import {
   type EventRef,
   eventKey,
@@ -64,6 +64,9 @@ export const EVENT_OPTIONS = RANKED_EVENTS.map((e) => ({
   group: `Bassin de ${e.pool} m`,
 }));
 
+/** En dessous, 5 % des classés ne font pas un nageur entier (petit département) */
+const MIN_FOR_TOP = 20;
+
 const AGES = Array.from({ length: 13 }, (_, i) => i + 12);
 
 interface Row extends RankingRow {
@@ -93,7 +96,9 @@ export function RankingsView() {
   const gender = (url.get("genre") as "F" | "M" | null) ?? swimmer.gender ?? "F";
   const tab = url.get("vue") ?? "nageurs";
   const allEvents = tab === "clubs" && url.get("epreuves") === "toutes";
-  const query: RankingKey = {
+  // Le tableau des régions n'a de sens que pour toute la France
+  const area = tab === "regions" ? null : rankingArea(Number(url.get("zone")));
+  const national: RankingKey = {
     season,
     pool: event.pool,
     gender,
@@ -101,6 +106,7 @@ export function RankingsView() {
     stroke: event.stroke,
     age,
   };
+  const query: RankingKey = { ...national, area: area?.id ?? null };
 
   // Le nageur a-t-il sa place dans ce classement, et avec quel temps ?
   const eligible = gender === swimmer.gender && (age === null || age === ownAge);
@@ -112,12 +118,21 @@ export function RankingsView() {
   const light = useRankings([query], "rows")(query);
   const beyond =
     mine !== null && standingOf(light.data, mine.timeCs)?.rank === null && age !== null;
+  // Sa région et son département, d'après sa ligne ou celle d'un nageur du même club
+  const france = useRankings([national], "rows")(national).data?.rows ?? [];
+  const near =
+    france.find((r) => r.iuf === swimmer.iuf) ??
+    france.find((r) => r.clubName !== null && r.clubName === swimmer.clubName);
+  const areas = [
+    findRankingArea("region", near?.region),
+    findRankingArea("department", near?.department),
+  ].filter((a) => a !== null);
   const full = useRankings(beyond ? [query] : [], "full")(query);
   const state = beyond ? { ...full, data: light.data } : light;
   const { data } = light;
   const standing = mine ? standingOf(data, mine.timeCs) : null;
   const first = data?.times[0];
-  const top5 = data ? level(data, 5) : null;
+  const top5 = data && data.total >= MIN_FOR_TOP ? level(data, 5) : null;
 
   const rows: Row[] = (data?.rows ?? []).map((r) => ({
     ...r,
@@ -156,7 +171,8 @@ export function RankingsView() {
         {allEvents
           ? `Toutes les épreuves en ${event.pool} m, ${gender === "F" ? "dames" : "messieurs"}`
           : title}
-        , {age ? `${age} ans` : "toutes catégories"}, {rankingSeasonPeriod(season)}.
+        {area ? `, ${area.name}` : ""}, {age ? `${age} ans` : "toutes catégories"},{" "}
+        {rankingSeasonPeriod(season)}.
       </ViewTitle>
       <div className="flex flex-wrap items-center gap-2 border-t border-line px-4 py-2">
         {tab === "clubs" ? (
@@ -209,6 +225,23 @@ export function RankingsView() {
             })),
           ]}
         />
+        {tab !== "regions" ? (
+          <Select
+            label="Zone"
+            shrink
+            value={String(area?.id ?? 0)}
+            onChange={(v) => url.set({ zone: v === "0" ? null : v })}
+            options={[
+              { value: "0", label: "France" },
+              ...areas.map((a) => ({ value: String(a.id), label: a.name, group: "Près de vous" })),
+              ...RANKING_AREAS.filter((a) => !areas.includes(a)).map((a) => ({
+                value: String(a.id),
+                label: a.name,
+                group: a.kind === "region" ? "Régions" : "Départements",
+              })),
+            ]}
+          />
+        ) : null}
         {tab !== "niveau" ? (
           <Select
             label="Saison"
@@ -225,7 +258,7 @@ export function RankingsView() {
         <LevelHistory query={query} current={current} />
       ) : allEvents ? (
         <ClubsTable
-          key={`${event.pool}-${gender}-${age}-${season}`}
+          key={`${event.pool}-${gender}-${age}-${season}-${area?.id ?? 0}`}
           query={query}
           events={RANKED_EVENTS.filter((e) => e.pool === event.pool)}
           clubName={swimmer.clubName}
@@ -387,10 +420,7 @@ const COLUMNS: Column<Row>[] = [
     from: "lg",
     value: (r) => r.region && titleCase(r.region),
     cell: (r) => (
-      <span className="text-text-secondary">
-        {r.region ? titleCase(r.region) : "—"}
-        {r.regionRank ? <span className="text-text-muted"> · {r.regionRank}e</span> : null}
-      </span>
+      <span className="text-text-secondary">{r.region ? titleCase(r.region) : "—"}</span>
     ),
   },
   {
@@ -518,8 +548,8 @@ function LevelHistory({ query, current }: { query: RankingKey; current: number }
     const state = read(q);
     const { data } = state;
     const previous = queries[i + 1] ? read(queries[i + 1] as RankingKey).data : null;
-    const top = data ? level(data, 5) : null;
-    const before = previous ? level(previous, 5) : null;
+    const top = data && data.total >= MIN_FOR_TOP ? level(data, 5) : null;
+    const before = previous && previous.total >= MIN_FOR_TOP ? level(previous, 5) : null;
     return {
       season: q.season,
       state,

@@ -1,5 +1,6 @@
 export { createFfnClient, type FfnClient } from "./client";
 export { FfnError, type FfnErrorCode, isFfnError } from "./errors";
+export { findRankingArea, RANKING_AREAS, type RankingArea, rankingArea } from "./extranat/areas";
 export {
   createExtranatClient,
   type ExtranatClient,

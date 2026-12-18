@@ -21,6 +21,7 @@ import {
   type RankingRow,
   RankingSchema,
 } from "../models";
+import { rankingArea } from "./areas";
 import { parsePassages } from "./parsers";
 
 /** Identifiants Extranat des épreuves dames ; messieurs : +50 */
@@ -71,6 +72,11 @@ export function rankingParams(q: RankingQuery, full = false): string {
       params.set("idmin", String(q.age));
       params.set("idmax", String(q.age));
     }
+  }
+  if (q.area) {
+    const area = rankingArea(q.area);
+    if (!area) throw new FfnError("NOT_FOUND", `Zone sans classement : ${q.area}`);
+    params.set(area.kind === "region" ? "idreg" : "iddep", String(area.id));
   }
   return params.toString();
 }

@@ -85,11 +85,14 @@ export function Select({
   value,
   options,
   onChange,
+  shrink = false,
 }: {
   label: string;
   value: string;
   options: ReadonlyArray<{ value: string; label: string; group?: string }>;
   onChange: (value: string) => void;
+  /** Longs libellés : sur téléphone, prend la place qui reste sur la ligne */
+  shrink?: boolean;
 }) {
   const groups = [...new Set(options.map((o) => o.group ?? ""))];
   const items = (group: string) =>
@@ -105,7 +108,7 @@ export function Select({
       aria-label={label}
       value={value}
       onChange={(e) => onChange(e.target.value)}
-      className="h-9 max-w-full rounded-md border-r-8 border-transparent bg-tile-soft pl-2.5 text-[0.8125rem] font-semibold text-ink max-sm:text-base"
+      className={`h-9 max-w-full rounded-md border-r-8 border-transparent bg-tile-soft pl-2.5 text-[0.8125rem] font-semibold text-ink max-sm:text-base ${shrink ? "max-sm:w-0 max-sm:min-w-28 max-sm:flex-1" : ""}`}
     >
       {groups.map((g) =>
         g ? (

@@ -73,6 +73,7 @@ export function requestRanking(query: RankingKey, depth: RankingDepth, urgent = 
         stroke: query.stroke,
         depth,
         ...(query.age === null ? {} : { age: String(query.age) }),
+        ...(query.area ? { area: String(query.area) } : {}),
       });
       const res = await fetchPatiently(`/api/studio/ranking?${params}`);
       const body = await res.json();

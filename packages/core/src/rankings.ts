@@ -49,6 +49,7 @@ const where = (q: RankingQuery) =>
     eq(rankings.distance, q.distance),
     eq(rankings.stroke, q.stroke),
     eq(rankings.age, q.age ?? 0),
+    eq(rankings.area, q.area ?? 0),
   );
 
 /**
@@ -122,7 +123,7 @@ export interface StoredRankingTimes {
 }
 
 /**
- * Temps des classements déjà en base, sans lecture d'Extranat ni chargement des nageurs : sert aux
+ * Temps des classements nationaux déjà en base, sans lecture d'Extranat ni chargement des nageurs : sert aux
  * tableaux qui couvrent toutes les épreuves d'un nageur.
  */
 export async function listStoredRankingTimes(
@@ -149,6 +150,7 @@ export async function listStoredRankingTimes(
         eq(rankings.gender, query.gender),
         inArray(rankings.season, query.seasons),
         inArray(rankings.age, query.ages),
+        eq(rankings.area, 0),
       ),
     );
   return stored.map(({ total, times, readAt, ...r }) => ({
@@ -193,6 +195,7 @@ const keyColumns = [
   rankings.distance,
   rankings.stroke,
   rankings.age,
+  rankings.area,
 ];
 
 const key = (q: RankingQuery) => ({
@@ -202,6 +205,7 @@ const key = (q: RankingQuery) => ({
   distance: q.distance,
   stroke: q.stroke,
   age: q.age ?? 0,
+  area: q.area ?? 0,
 });
 
 export interface Rival {
@@ -250,7 +254,7 @@ export async function findRivals(
       from mine
       join rankings r on r.season = mine.season and r.pool_size::text = mine.pool
         and r.gender::text = mine.gender and r.distance = mine.distance
-        and r.stroke::text = mine.stroke and r.age = mine.age
+        and r.stroke::text = mine.stroke and r.age = mine.age and r.area = 0
       cross join lateral (
         select f.iuf, f.time::int as time
         from rows from (

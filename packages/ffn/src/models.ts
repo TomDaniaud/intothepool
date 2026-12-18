@@ -383,6 +383,8 @@ export interface RankingQuery {
   distance: number;
   stroke: "NL" | "DOS" | "BRASSE" | "PAP" | "4N";
   age: number | null;
+  /** Région ou département (voir `RANKING_AREAS`) ; absent : toute la France */
+  area?: number | null;
 }
 
 export const RankingRowSchema = z.object({

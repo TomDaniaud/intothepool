@@ -1,5 +1,5 @@
 import { getRanking } from "@intothepool/core";
-import { isFfnError, rankingEventId } from "@intothepool/ffn";
+import { isFfnError, rankingArea, rankingEventId } from "@intothepool/ffn";
 import { FIRST_RANKING_SEASON, rankingSeasonOf } from "@intothepool/studio";
 import { z } from "zod";
 import { getDb, getStudioFfn } from "@/lib/server";
@@ -13,6 +13,11 @@ export const maxDuration = 60;
 const Query = RankingParams.extend({
   season: RankingParams.shape.season.min(FIRST_RANKING_SEASON),
   age: RankingParams.shape.age.optional(),
+  area: z.coerce
+    .number()
+    .int()
+    .refine((id) => rankingArea(id) !== null)
+    .optional(),
   depth: z.enum(["times", "rows", "full"]).default("times"),
 });
 
@@ -22,7 +27,7 @@ export async function GET(request: Request) {
   if (access.state !== "ok") return fail(access.state === "anonymous" ? 401 : 403, access.state);
   const parsed = Query.safeParse(Object.fromEntries(new URL(request.url).searchParams));
   if (!parsed.success) return fail(400, "Critères invalides");
-  const { pool, depth, age, ...q } = parsed.data;
+  const { pool, depth, age, area, ...q } = parsed.data;
   const today = new Date().toISOString().slice(0, 10);
   if (rankingEventId(q) === null || q.season > rankingSeasonOf(today))
     return fail(404, "Classement inexistant");
@@ -35,7 +40,7 @@ export async function GET(request: Request) {
   try {
     const ranking = await getRanking(
       { db: getDb(), extranat: getStudioFfn().extranat },
-      { ...q, poolSize: Number(pool) as 25 | 50, age: age ?? null },
+      { ...q, poolSize: Number(pool) as 25 | 50, age: age ?? null, area: area ?? null },
       { full: depth === "full" },
     );
     if (depth === "full" && age && ranking.times.length < ranking.total)

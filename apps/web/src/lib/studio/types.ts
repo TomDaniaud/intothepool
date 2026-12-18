@@ -36,6 +36,8 @@ export interface RankingKey {
   stroke: string;
   /** null : toutes catégories */
   age: number | null;
+  /** Région ou département ; absent : toute la France */
+  area?: number | null;
 }
 
 /**
@@ -52,7 +54,7 @@ export interface RankingData {
 }
 
 export const rankingKey = (k: RankingKey) =>
-  [k.season, k.pool, k.gender, k.stroke, k.distance, k.age ?? 0].join("|");
+  [k.season, k.pool, k.gender, k.stroke, k.distance, k.age ?? 0, k.area ?? 0].join("|");
 
 /** Ce que sont devenus les nageurs du même niveau, `from` étant leur saison de départ */
 export interface PathsData {

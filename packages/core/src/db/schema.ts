@@ -420,6 +420,8 @@ export const rankings = pgTable(
     stroke: strokeEnum("stroke").notNull(),
     /** Âge (12 à 24 ans) ; 0 : toutes catégories */
     age: smallint("age").notNull(),
+    /** Région ou département (identifiant Extranat) ; 0 : toute la France */
+    area: smallint("area").notNull().default(0),
     /** Nombre de nageurs classés */
     total: integer("total").notNull(),
     /** Les 100 premiers, tels que publiés */
@@ -429,7 +431,11 @@ export const rankings = pgTable(
     field: jsonb("field").$type<RankingField>(),
     fieldReadAt: timestamp("field_read_at", { withTimezone: true }),
   },
-  (t) => [primaryKey({ columns: [t.season, t.poolSize, t.gender, t.distance, t.stroke, t.age] })],
+  (t) => [
+    primaryKey({
+      columns: [t.season, t.poolSize, t.gender, t.distance, t.stroke, t.age, t.area],
+    }),
+  ],
 );
 
 // ---------------------------------------------------------------------------
