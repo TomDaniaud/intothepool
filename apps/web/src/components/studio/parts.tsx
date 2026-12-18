@@ -57,7 +57,10 @@ export function Choice<T extends string | number>({
   onChange: (value: T) => void;
 }) {
   return (
-    <fieldset className="flex rounded-md bg-tile-soft p-0.5" aria-label={label}>
+    <fieldset
+      className="flex min-w-0 max-w-full overflow-x-auto rounded-md [scrollbar-width:none] bg-tile-soft p-0.5"
+      aria-label={label}
+    >
       {options.map((o) => (
         <button
           key={String(o.value)}

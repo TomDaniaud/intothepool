@@ -378,7 +378,9 @@ function Highlights({ rows }: { rows: Row[] }) {
     {
       label: "Records battus depuis un an",
       value: rows.filter((r) => r.state === "progress").length,
-      detail: `sur ${rows.filter((r) => r.state !== "inactive").length} épreuves nagées`,
+      detail: rows.some((r) => r.state !== "inactive")
+        ? `sur ${rows.filter((r) => r.state !== "inactive").length} épreuves nagées`
+        : "aucune course cette année",
     },
   ].filter((i) => !!i);
   return <Figures items={items} />;

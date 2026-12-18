@@ -88,7 +88,8 @@ export function RankingsView() {
   const age =
     ageParam === "tous"
       ? null
-      : Number(ageParam) || (ownAge !== null && ownAge >= 12 && ownAge <= 24 ? ownAge : null);
+      : // Avant 12 ans, le premier âge classé ; après 24 ans, toutes catégories
+        Number(ageParam) || (ownAge !== null && ownAge <= 24 ? Math.max(12, ownAge) : null);
   const gender = (url.get("genre") as "F" | "M" | null) ?? swimmer.gender ?? "F";
   const tab = url.get("vue") ?? "nageurs";
   const allEvents = tab === "clubs" && url.get("epreuves") === "toutes";
@@ -249,8 +250,17 @@ export function RankingsView() {
                 value: first ? formatTime(first) : data ? "—" : <Pending />,
               },
               {
-                label: "Entrée dans le top 5 %",
-                value: top5 ? formatTime(top5.entryCs) : data ? "—" : <Pending />,
+                label: age === null ? "Entrée dans les 100 premiers" : "Entrée dans le top 5 %",
+                value:
+                  age === null && data?.times[99] ? (
+                    formatTime(data.times[99])
+                  ) : top5 ? (
+                    formatTime(top5.entryCs)
+                  ) : data ? (
+                    "—"
+                  ) : (
+                    <Pending />
+                  ),
                 detail: top5 ? `${top5.count} places` : undefined,
               },
               ...(mine
@@ -259,7 +269,7 @@ export function RankingsView() {
                       label: `Votre place avec ${formatTime(mine.timeCs)}`,
                       value: standing?.rank ? (
                         `${standing.rank}${standing.rank === 1 ? (gender === "F" ? "re" : "er") : "e"}`
-                      ) : beyond && !state.loading ? (
+                      ) : data && (age === null || !state.loading) ? (
                         "au-delà de 100"
                       ) : (
                         <Pending />

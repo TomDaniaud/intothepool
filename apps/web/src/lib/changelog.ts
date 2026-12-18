@@ -28,7 +28,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       "Les classements français de chaque âge depuis 2004, par nageur, club ou région ; et la place de votre club, toutes épreuves réunies.",
       "Comparez jusqu'à quatre nageurs, aujourd'hui ou au même âge : le studio propose les rivaux les plus proches.",
       "Un bilan de chaque saison : progression, records battus et meilleure course.",
-      "Les nageurs que vous suivez sont réunis : bilan de l'année, derniers records et meilleur relais possible.",
+      "Les nageurs que vous suivez sont réunis : bilan de l'année, derniers records, qualifications à portée et meilleur relais possible.",
       "Le studio s'adapte au téléphone, et prend toute la place sur un ordinateur.",
     ],
   },

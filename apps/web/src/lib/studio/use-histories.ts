@@ -2,7 +2,7 @@
 
 import type { Race } from "@intothepool/studio";
 import { useEffect, useSyncExternalStore } from "react";
-import type { StudioSwimmer } from "./types";
+import type { StudioGrid, StudioSwimmer } from "./types";
 
 /**
  * Historiques d'autres nageurs (comparaison, nageurs suivis), gardés pour la visite. Lus un par
@@ -11,6 +11,7 @@ import type { StudioSwimmer } from "./types";
 export interface History {
   swimmer: StudioSwimmer;
   races: Race[];
+  grids: StudioGrid[];
 }
 
 export interface HistoryState {

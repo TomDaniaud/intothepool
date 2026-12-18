@@ -14,6 +14,7 @@ import { buttonClass, Notice, QUIET_ACTION } from "@/components/ui";
 import { formatIsoDate, formatTime } from "@/lib/format";
 import type { StudioSwimmer } from "@/lib/studio/types";
 import { type HistoryState, retryHistories, useHistories } from "@/lib/studio/use-histories";
+import { CloseGridsTable } from "./close-grids-table";
 import { useStudio } from "./context";
 import { type Column, DataTable } from "./data-table";
 import {
@@ -54,7 +55,10 @@ export function SwimmersView() {
   const rows: Row[] = followed.map((f) => {
     const state =
       f.iuf === studio.swimmer.iuf
-        ? { data: { swimmer: studio.swimmer, races: studio.races }, error: null }
+        ? {
+            data: { swimmer: studio.swimmer, races: studio.races, grids: studio.grids },
+            error: null,
+          }
         : read(f.iuf);
     return {
       swimmer: f,
@@ -91,8 +95,9 @@ export function SwimmersView() {
             value={tab}
             onChange={(v) => url.set({ vue: v === "bilan" ? null : v })}
             options={[
-              { value: "bilan", label: "Bilan de l'année" },
-              { value: "records", label: "Derniers records" },
+              { value: "bilan", label: "Bilan" },
+              { value: "records", label: "Records" },
+              { value: "grilles", label: "Grilles" },
               { value: "relais", label: "Relais" },
             ]}
           />
@@ -100,12 +105,16 @@ export function SwimmersView() {
       >
         {tab === "relais"
           ? "Le relais le plus rapide possible avec les nageurs que vous suivez."
-          : tab === "records"
-            ? "Les records personnels battus depuis un an par les nageurs que vous suivez."
-            : "Les 12 derniers mois de chaque nageur suivi, face aux 12 mois d'avant."}
+          : tab === "grilles"
+            ? "Qui est proche d'un temps de qualification, et dans quelle épreuve."
+            : tab === "records"
+              ? "Les records personnels battus depuis un an par les nageurs que vous suivez."
+              : "Les 12 derniers mois de chaque nageur suivi, face aux 12 mois d'avant."}
       </ViewTitle>
       {tab === "records" ? (
         <RecordsTable rows={rows} today={today} />
+      ) : tab === "grilles" ? (
+        <CloseGridsTable histories={rows.flatMap((r) => r.state.data ?? [])} today={today} />
       ) : tab === "relais" ? (
         <RelayBuilder
           swimmers={rows.flatMap((r) =>

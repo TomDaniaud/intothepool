@@ -21,7 +21,7 @@ import { swimmerGrids } from "@/lib/event-targets";
 import { displayName, gridShortName, titleCase } from "@/lib/format";
 import { getQualificationGrids } from "@/lib/qualification-grids";
 import { getDb, getFfn } from "@/lib/server";
-import type { StudioData, StudioSwimmer } from "./types";
+import type { StudioData, StudioGrid, StudioSwimmer } from "./types";
 
 type Access =
   | { state: "ok"; user: CurrentUser }
@@ -113,6 +113,31 @@ export async function defaultSwimmer(userId: string): Promise<string | null> {
   return account?.swimmerIuf ?? (await listFollowed(userId))[0]?.iuf ?? null;
 }
 
+/** Temps de qualification ouverts à un nageur cette saison */
+export async function studioGrids(
+  swimmer: Swimmer,
+  history: SwimmerHistory,
+  today: string,
+): Promise<StudioGrid[]> {
+  const { iuf } = swimmer;
+  const [live, grids] = await Promise.all([
+    getSwimmerRaces(getDb(), iuf).catch(() => []),
+    getQualificationGrids(),
+  ]);
+  return swimmerGrids(iuf, swimmer, grids, live, history.performances, seasonStart(today)).map(
+    (g) => ({
+      key: eventKey({
+        distance: g.distance,
+        stroke: g.stroke,
+        pool: Number(g.poolSize) as 25 | 50,
+      }),
+      label: gridShortName(g.gridName),
+      timeCs: g.targetCs,
+      href: g.href,
+    }),
+  );
+}
+
 export async function loadStudio(
   iuf: string,
   userId: string,
@@ -123,27 +148,15 @@ export async function loadStudio(
   if (history.performances.length === 0)
     return { error: "Aucune performance individuelle enregistrée." };
   const today = todayInParis();
-  const [live, grids, followed] = await Promise.all([
-    getSwimmerRaces(getDb(), iuf).catch(() => []),
-    getQualificationGrids(),
+  const [grids, followed] = await Promise.all([
+    studioGrids(swimmer, history, today),
     listFollowed(userId),
   ]);
   return {
     data: {
       swimmer: toStudioSwimmer(swimmer, swimmer.club?.name ?? null),
       races: history.performances.map(toRace),
-      grids: swimmerGrids(iuf, swimmer, grids, live, history.performances, seasonStart(today)).map(
-        (g) => ({
-          key: eventKey({
-            distance: g.distance,
-            stroke: g.stroke,
-            pool: Number(g.poolSize) as 25 | 50,
-          }),
-          label: gridShortName(g.gridName),
-          timeCs: g.targetCs,
-          href: g.href,
-        }),
-      ),
+      grids,
       followed,
       syncedAt: history.syncedAt.toISOString(),
       today,

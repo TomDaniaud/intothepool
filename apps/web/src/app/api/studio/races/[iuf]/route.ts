@@ -1,5 +1,12 @@
+import { todayInParis } from "@intothepool/core";
 import { fail, noStore } from "@/lib/studio/api";
-import { openSwimmer, studioAccess, toRace, toStudioSwimmer } from "@/lib/studio/server";
+import {
+  openSwimmer,
+  studioAccess,
+  studioGrids,
+  toRace,
+  toStudioSwimmer,
+} from "@/lib/studio/server";
 
 export const maxDuration = 60;
 
@@ -16,6 +23,8 @@ export async function GET(_: Request, { params }: { params: Promise<{ iuf: strin
     {
       swimmer: toStudioSwimmer(swimmer, swimmer.club?.name ?? null),
       races: history.performances.map(toRace),
+      // Sans les grilles, la comparaison reste possible
+      grids: await studioGrids(swimmer, history, todayInParis()).catch(() => []),
     },
     { headers: noStore },
   );

@@ -269,7 +269,7 @@ function TargetSplits({
   models,
 }: {
   best: Race;
-  /** Prochaine grille de qualification, proposée d'emblée */
+  /** Prochaine grille de qualification, proposée d'emblée si elle est proche */
   goalCs: number | null;
   models: Array<{ value: string; label: string; swim: Swim | null }>;
 }) {
@@ -277,12 +277,16 @@ function TargetSplits({
   const usable = models.filter((m) => m.swim !== null);
   const [choice, setChoice] = useState(models[0]?.value ?? "");
   const model = usable.find((m) => m.value === choice) ?? usable[0];
-  const suggestion = goalCs ?? Math.round(best.timeCs * 0.99);
+  // Une grille à plus de 5 % ne donne pas des passages utiles pour la prochaine course
+  const near = goalCs !== null && goalCs > best.timeCs * 0.95;
+  const suggestion = near ? goalCs : Math.round(best.timeCs * 0.99);
   const target = text ? parseTimeInput(text) : suggestion;
   if (!model?.swim) return null;
   return (
     <section className="border-t border-line">
-      <BlockTitle aside={goalCs && !text ? "prochaine grille de qualification" : undefined}>
+      <BlockTitle
+        aside={text ? undefined : near ? "prochaine grille de qualification" : "1 % plus vite"}
+      >
         Quels passages viser ?
       </BlockTitle>
       <div className="flex flex-wrap items-center gap-2 px-4 pb-2">
