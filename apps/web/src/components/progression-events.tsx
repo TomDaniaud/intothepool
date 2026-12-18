@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { flushSync } from "react-dom";
 import Link from "@/components/link";
 import {
@@ -47,8 +47,31 @@ export function YearGap({ cs, size }: { cs: number | null; size: string }) {
  * devenir le titre (View Transitions ; ouverture sans animation ailleurs ou si l'appareil
  * demande moins d'animations). Sous le titre restent le nombre de courses et le lieu du record.
  */
-export function ProgressionEvents({ iuf, events }: { iuf: string; events: ProgressionEvent[] }) {
-  const [open, setOpen] = useState<string | null>(null);
+export function ProgressionEvents({
+  iuf,
+  events,
+  initialOpen = null,
+}: {
+  iuf: string;
+  events: ProgressionEvent[];
+  /** Épreuve ouverte à l'arrivée (« NL-100 », depuis la fiche nageur), amenée à l'écran */
+  initialOpen?: string | null;
+}) {
+  const [open, setOpen] = useState<string | null>(
+    initialOpen && events.some((e) => `${e.stroke}-${e.distance}` === initialOpen)
+      ? initialOpen
+      : null,
+  );
+
+  // Arrivée sur une épreuve ouverte : sa ligne en haut de l'écran, sous la barre du site
+  // biome-ignore lint/correctness/useExhaustiveDependencies: seulement à l'arrivée
+  useEffect(() => {
+    if (!open) return;
+    const row = document.getElementById(`ligne-${events[0]?.poolSize}-${open}`);
+    if (!row) return;
+    const top = row.getBoundingClientRect().top + window.scrollY - 72;
+    window.scrollTo({ top, behavior: "instant" });
+  }, []);
 
   const toggle = (next: string | null) => {
     const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -68,6 +91,7 @@ export function ProgressionEvents({ iuf, events }: { iuf: string; events: Progre
         const name = `${e.poolSize}-${key}`;
         return (
           <li
+            id={`ligne-${name}`}
             key={key}
             className={isOpen ? "bg-surface-sunken" : undefined}
             // Chaque ligne glisse à sa nouvelle place plutôt que de passer en fondu

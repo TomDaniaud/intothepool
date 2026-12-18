@@ -60,10 +60,12 @@ export default async function ProgressionPage({
   searchParams,
 }: {
   params: Promise<{ iuf: string }>;
-  searchParams: Promise<{ bassin?: string }>;
+  searchParams: Promise<{ bassin?: string; epreuve?: string }>;
 }) {
   const { iuf } = await params;
-  const requested = (await searchParams).bassin;
+  const { bassin: requested, epreuve } = await searchParams;
+  // Épreuve à ouvrir à l'arrivée (« NL-100 »), depuis l'aperçu de la fiche nageur
+  const openEvent = epreuve && /^[A-Z0-9]+-\d{2,4}$/.test(epreuve) ? epreuve : null;
   const pool = requested === "25" || requested === "50" ? requested : null;
   if (!/^\d+$/.test(iuf)) notFound();
   const swimmer = await getSwimmer(getDb(), iuf);
@@ -98,7 +100,13 @@ export default async function ProgressionPage({
           </>
         }
       >
-        <Progression iuf={iuf} swimmer={swimmer} userId={user.id} pool={pool} />
+        <Progression
+          iuf={iuf}
+          swimmer={swimmer}
+          userId={user.id}
+          pool={pool}
+          openEvent={openEvent}
+        />
       </Suspense>
     </main>
   );
@@ -109,12 +117,14 @@ async function Progression({
   swimmer,
   userId,
   pool: requested,
+  openEvent,
 }: {
   iuf: string;
   swimmer: Swimmer;
   userId: string;
   /** Bassin choisi dans l'adresse (?bassin=25|50) ; sinon celui le plus nagé récemment */
   pool: "25" | "50" | null;
+  openEvent: string | null;
 }) {
   const data = await loadProgression(iuf, swimmer, userId);
   if ("error" in data)
@@ -153,7 +163,7 @@ async function Progression({
       {list.length === 0 ? (
         <Notice>Aucune course en bassin de {pool} m dans l'historique FFN.</Notice>
       ) : (
-        <ProgressionEvents iuf={iuf} events={list} />
+        <ProgressionEvents iuf={iuf} events={list} initialOpen={openEvent} />
       )}
       <p className="px-4 pt-4 pb-6 text-xs text-text-muted">
         Historique FFN (Extranat) mis à jour le {history.syncedAt.toLocaleDateString("fr-FR")} ·{" "}
@@ -181,27 +191,30 @@ function SeasonTiles({
   swimmer: Swimmer;
 }) {
   const form = summary.formPercent;
+  const steady = form === null || Math.abs(form) < 0.05;
   const target = targetQualification(qualifications);
   const gap = target && !target.qualified ? referenceGap(target) : null;
+  // Cases colorées sur l'en-tête encre : texte encre sur les teintes claires, blanc sur les foncées
+  const dark = "text-ink";
+  const darkSmall = "text-ink/75";
   return (
     <Tiles columns="repeat(3, minmax(0, 1fr))">
       <Tile
         wrap
-        className="bg-ink-raised"
+        className={`bg-level-dep ${dark}`}
+        smallClassName={darkSmall}
         big={summary.eventsSwum ? `${summary.eventsWithRecord} / ${summary.eventsSwum}` : "—"}
         small="épreuves en record"
       />
       <Tile
         wrap
-        className="bg-ink-raised-2"
-        // Clair sur le fond encre : vert de progrès, rouge de recul
-        bigClassName={`display-m ${
-          form === null || Math.abs(form) < 0.05 ? "" : form > 0 ? "text-better" : "text-worse"
-        }`}
+        // Forme : vert de progrès, rouge de recul, encre relevée si stable ou inconnue
+        className={steady ? "bg-ink-raised-2" : `${form > 0 ? "bg-better" : "bg-worse"} ${dark}`}
+        smallClassName={steady ? undefined : darkSmall}
         big={
           form === null
             ? "—"
-            : Math.abs(form) < 0.05
+            : steady
               ? "0,0\u202f%"
               : `${form > 0 ? "−" : "+"}${percent(Math.abs(form))}\u202f%`
         }
@@ -209,7 +222,11 @@ function SeasonTiles({
       />
       <Tile
         wrap
-        className="bg-ink-raised-3"
+        // Prochaine qualification en bleu ; obtenue, le rouge des championnats nationaux
+        className={
+          target?.qualified ? "bg-level-nat text-on-level-nat" : "bg-level-reg text-on-level-reg"
+        }
+        smallClassName="text-white/80"
         big={
           !target
             ? "—"

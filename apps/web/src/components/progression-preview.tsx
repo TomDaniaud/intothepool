@@ -66,7 +66,7 @@ export function ProgressionPreview({ iuf }: { iuf: string }) {
       {preview.events.map((e) => (
         <li key={`${e.poolSize}-${e.stroke}-${e.distance}`}>
           <ListRow
-            href={`${href}?bassin=${e.poolSize}`}
+            href={`${href}?bassin=${e.poolSize}&epreuve=${e.stroke}-${e.distance}`}
             title={
               <>
                 {progressionEventName(e)}

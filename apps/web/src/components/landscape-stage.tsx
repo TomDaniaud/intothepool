@@ -2,8 +2,8 @@ import type { ReactNode } from "react";
 import { CloseLink } from "@/components/back-link";
 
 /**
- * Écran plein, toujours en paysage, par-dessus la barre du site : sur un téléphone tenu droit,
- * le contenu est tourné d'un quart de tour (on tourne le téléphone pour le lire). Seule une
+ * Écran plein, par-dessus la barre du site, en paysage : sur un téléphone tenu droit, le contenu
+ * est tourné d'un quart de tour (on tourne le téléphone pour le lire) ; jamais sur un ordinateur. Seule une
  * croix en haut à gauche ramène à la page précédente (ou à `close`), comme un bouton retour. Utilisé par le studio d'analyse.
  */
 export function LandscapeStage({
