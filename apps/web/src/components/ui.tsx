@@ -294,6 +294,30 @@ export function PoolBadge({ size }: { size: number | string }) {
   );
 }
 
+/** Action discrète, sans fond au repos (« Ouvrir dans l'analyse ») : texte secondaire, icône à gauche */
+export const QUIET_ACTION =
+  "inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[0.8125rem] font-semibold text-text-secondary hover:bg-tile-soft hover:text-ink";
+
+/** Icône plein écran : quatre coins tournés vers l'extérieur */
+export function ExpandIcon({ className = "" }: { className?: string }) {
+  return (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={`shrink-0 ${className}`}
+    >
+      <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
+    </svg>
+  );
+}
+
 /** Petit bouton d'action dans une carte (« Créer un compte », « Voir ») */
 export const SMALL_ACTION =
   "shrink-0 rounded-md bg-ink px-3 py-2 text-sm font-semibold text-on-ink";

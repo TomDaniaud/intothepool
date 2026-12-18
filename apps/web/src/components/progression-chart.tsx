@@ -20,7 +20,6 @@ export interface ChartTarget {
 const DAY = 86_400_000;
 // Repère du dessin (le SVG s'étire à la largeur de la page)
 const W = 340;
-const H = 150;
 const PAD = 8;
 
 const time = (iso: string) => Date.parse(`${iso}T00:00:00Z`);
@@ -39,6 +38,8 @@ export function ProgressionChart({
   label,
   rest,
   transition,
+  tall = false,
+  action,
 }: {
   points: ChartPoint[];
   target: ChartTarget | null;
@@ -48,7 +49,12 @@ export function ProgressionChart({
   rest?: ReactNode;
   /** Suffixe des noms de View Transition (courbe-…, temps-…) */
   transition?: string;
+  /** Courbe plus haute, pour une page à elle seule (analyse d'une épreuve) */
+  tall?: boolean;
+  /** Action sous la courbe, entre les dates (« Ouvrir dans l'analyse ») ; sinon l'aide au geste */
+  action?: ReactNode;
 }) {
+  const H = tall ? 230 : 150;
   const [selected, setSelected] = useState<number | null>(null);
   // Au repos : la course du record (la première à l'atteindre)
   let recordIndex = 0;
@@ -230,9 +236,9 @@ export function ProgressionChart({
         )}
       </div>
 
-      <div className="flex justify-between gap-2 text-[0.6875rem] text-text-muted">
+      <div className="flex items-center justify-between gap-2 text-[0.6875rem] text-text-muted">
         <span>{formatIsoDate(points[0]?.date ?? "")}</span>
-        <span>Glisser le doigt sur la courbe</span>
+        {action ?? <span>Glisser le doigt sur la courbe</span>}
         <span>{formatIsoDate(points.at(-1)?.date ?? "")}</span>
       </div>
     </div>

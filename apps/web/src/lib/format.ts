@@ -231,3 +231,15 @@ export function agoLabel(at: Date, now: Date): string {
   if (h >= 24) return `il y a ${Math.floor(h / 24)} j`;
   return `il y a ${h} h ${String(minutes % 60).padStart(2, "0")}`;
 }
+
+const STROKE_PROGRESSION: Record<string, string> = {
+  NL: "NL",
+  DOS: "Dos",
+  BRASSE: "Brasse",
+  PAP: "Pap",
+  "4N": "4 Nages",
+};
+
+/** Nom court d'une épreuve de la progression : « 200 Dos », « 100 4 Nages » */
+export const progressionEventName = (e: { distance: number; stroke: string }) =>
+  `${e.distance} ${STROKE_PROGRESSION[e.stroke] ?? e.stroke}`;

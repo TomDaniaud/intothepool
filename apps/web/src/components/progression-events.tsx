@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { flushSync } from "react-dom";
+import Link from "@/components/link";
 import {
   type ChartPoint,
   type ChartTarget,
@@ -9,8 +10,8 @@ import {
 } from "@/components/progression-chart";
 import { Sparkline } from "@/components/sparkline";
 import { ResultTime } from "@/components/timeline-row";
-import { ListRow, RESULT_TIME } from "@/components/ui";
-import { formatIsoDate, formatTime } from "@/lib/format";
+import { ExpandIcon, ListRow, QUIET_ACTION, RESULT_TIME } from "@/components/ui";
+import { formatIsoDate, formatTime, progressionEventName } from "@/lib/format";
 
 export interface ProgressionEvent {
   distance: number;
@@ -25,18 +26,10 @@ export interface ProgressionEvent {
   target: ChartTarget | null;
 }
 
-const SHORT: Record<string, string> = {
-  NL: "NL",
-  DOS: "Dos",
-  BRASSE: "Brasse",
-  PAP: "Pap",
-  "4N": "4 Nages",
-};
-
-const eventName = (e: ProgressionEvent) => `${e.distance} ${SHORT[e.stroke] ?? e.stroke}`;
+const eventName = progressionEventName;
 
 /** Écart sur 12 mois, souligné comme un temps : vert s'il y a du progrès, rouge sinon */
-function YearGap({ cs, size }: { cs: number | null; size: string }) {
+export function YearGap({ cs, size }: { cs: number | null; size: string }) {
   if (cs === null) return <ResultTime text="—" tone="neutral" size={size} />;
   return (
     <ResultTime
@@ -54,7 +47,7 @@ function YearGap({ cs, size }: { cs: number | null; size: string }) {
  * devenir le titre (View Transitions ; ouverture sans animation ailleurs ou si l'appareil
  * demande moins d'animations). Sous le titre restent le nombre de courses et le lieu du record.
  */
-export function ProgressionEvents({ events }: { events: ProgressionEvent[] }) {
+export function ProgressionEvents({ iuf, events }: { iuf: string; events: ProgressionEvent[] }) {
   const [open, setOpen] = useState<string | null>(null);
 
   const toggle = (next: string | null) => {
@@ -118,6 +111,15 @@ export function ProgressionEvents({ events }: { events: ProgressionEvent[] }) {
                   target={e.target}
                   label={eventName(e)}
                   transition={name}
+                  action={
+                    <Link
+                      href={`/nageur/${iuf}/progression/${e.poolSize}-${e.stroke}-${e.distance}`}
+                      className={`${QUIET_ACTION} -my-1.5`}
+                    >
+                      <ExpandIcon />
+                      Ouvrir dans l'analyse
+                    </Link>
+                  }
                   rest={
                     <span className="flex items-baseline gap-1.5 text-[0.8125rem] text-text-muted">
                       <YearGap cs={e.yearImprovementCs} size="font-bold tabular-nums" />

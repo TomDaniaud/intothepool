@@ -1,33 +1,23 @@
 import {
   canAccess,
-  computeProgression,
-  consumeRateLimit,
   type EventQualification,
   getSwimmer,
-  getSwimmerHistory,
-  getSwimmerRaces,
-  personalRecords,
-  qualificationStatus,
   referenceGap,
-  seasonStart,
   seasonSummary,
-  seasonTimes,
   targetQualification,
-  todayInParis,
 } from "@intothepool/core";
-import { isFfnError } from "@intothepool/ffn";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { type ReactNode, Suspense } from "react";
 import Link from "@/components/link";
-import { type ProgressionEvent, ProgressionEvents } from "@/components/progression-events";
+import { ProgressionEvents } from "@/components/progression-events";
 import { ToggleLinks } from "@/components/toggle";
 import { buttonClass, Notice, PageHeader, PageTitle, Tile, Tiles } from "@/components/ui";
 import { getViewer } from "@/lib/auth/server";
 import { displayName, formatTime, shortRaceLabel } from "@/lib/format";
-import { getQualificationGrids } from "@/lib/qualification-grids";
-import { getDb, getFfn } from "@/lib/server";
+import { getDb } from "@/lib/server";
 import { swimmerMetadata } from "../meta";
+import { loadProgression, type Swimmer } from "./data";
 
 // Page personnelle (session) : jamais mise en cache ni indexée
 export const dynamic = "force-dynamic";
@@ -39,8 +29,6 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   return swimmerMetadata((await params).iuf, "progression");
 }
-
-type Swimmer = NonNullable<Awaited<ReturnType<typeof getSwimmer>>>;
 
 /** En-tête de la page : bilan de la saison en cases et choix du bassin, une fois l'historique lu */
 function Header({
@@ -128,92 +116,21 @@ async function Progression({
   /** Bassin choisi dans l'adresse (?bassin=25|50) ; sinon celui le plus nagé récemment */
   pool: "25" | "50" | null;
 }) {
-  const header = <Header iuf={iuf} swimmer={swimmer} />;
-  // Chaque consultation peut déclencher 2 requêtes Extranat : limite par compte
-  const limit = await consumeRateLimit(getDb(), `user:${userId}`, [
-    { name: "history-min", limit: 10, windowSeconds: 60 },
-    { name: "history-day", limit: 150, windowSeconds: 86_400 },
-  ]).catch(() => ({ allowed: true, retryAfterSeconds: 0 }));
-  if (!limit.allowed) {
+  const data = await loadProgression(iuf, swimmer, userId);
+  if ("error" in data)
     return (
       <>
-        {header}
-        <Notice tone="warning">
-          Beaucoup de consultations d'affilée : réessayez dans une minute.
-        </Notice>
+        <Header iuf={iuf} swimmer={swimmer} />
+        <Notice tone={data.tone}>{data.error}</Notice>
       </>
     );
-  }
-
-  let history: Awaited<ReturnType<typeof getSwimmerHistory>>;
-  try {
-    history = await getSwimmerHistory({ db: getDb(), extranat: getFfn().extranat }, iuf);
-  } catch (error) {
-    const message =
-      isFfnError(error) && error.code === "NOT_FOUND"
-        ? "Aucun historique trouvé sur Extranat pour ce nageur."
-        : "Extranat est momentanément indisponible. Réessayez dans quelques minutes.";
-    return (
-      <>
-        {header}
-        <Notice tone="warning">{message}</Notice>
-      </>
-    );
-  }
-
-  const today = todayInParis();
-  const since = seasonStart(today);
-  const events = computeProgression(history.performances, today);
-  if (events.length === 0)
-    return (
-      <>
-        {header}
-        <Notice>Aucune performance individuelle enregistrée.</Notice>
-      </>
-    );
-
-  // Records : historique Extranat complété par les courses en base (plus récentes parfois)
-  const [races, grids] = await Promise.all([
-    getSwimmerRaces(getDb(), iuf).catch(() => []),
-    getQualificationGrids().catch(() => []),
-  ]);
-  const records = personalRecords(races, history.performances);
-  // Même calcul que la page Qualifications (temps de la saison face aux grilles nationales)
-  const qualifications = qualificationStatus(
-    grids,
-    swimmer,
-    seasonTimes(races, history.performances),
-    since,
-  );
+  const { history, since, events, qualifications, toEvent } = data;
   const summary = seasonSummary(events, since);
 
   // Bassin montré : celui demandé, sinon celui de la course la plus récente
   const latest = [...events].sort((a, b) => b.lastDate.localeCompare(a.lastDate))[0];
   const pool = requested ?? latest?.poolSize ?? "25";
-  const list: ProgressionEvent[] = events
-    .filter((e) => e.poolSize === pool)
-    .map((e) => {
-      const record = records.find(
-        (r) => r.poolSize === e.poolSize && r.stroke === e.stroke && r.distance === e.distance,
-      );
-      return {
-        distance: e.distance,
-        stroke: e.stroke,
-        poolSize: e.poolSize,
-        count: e.count,
-        record: record
-          ? { timeCs: record.timeCs, date: record.date, place: record.place }
-          : { timeCs: e.personalBest.timeCs, date: e.personalBest.date, place: null },
-        yearImprovementCs: e.yearImprovementCs,
-        points: e.points.map((p) => ({
-          date: p.date,
-          timeCs: p.timeCs,
-          personalBest: p.personalBest,
-          city: p.city,
-        })),
-        target: eventTarget(qualifications, e),
-      };
-    });
+  const list = events.filter((e) => e.poolSize === pool).map(toEvent);
   const href = (p: "25" | "50") => `/nageur/${iuf}/progression?bassin=${p}`;
 
   return (
@@ -236,7 +153,7 @@ async function Progression({
       {list.length === 0 ? (
         <Notice>Aucune course en bassin de {pool} m dans l'historique FFN.</Notice>
       ) : (
-        <ProgressionEvents events={list} />
+        <ProgressionEvents iuf={iuf} events={list} />
       )}
       <p className="px-4 pt-4 pb-6 text-xs text-text-muted">
         Historique FFN (Extranat) mis à jour le {history.syncedAt.toLocaleDateString("fr-FR")} ·{" "}
@@ -244,25 +161,6 @@ async function Progression({
       </p>
     </>
   );
-}
-
-/**
- * Grille tracée sur le graphique d'une épreuve : la plus proche encore à valider, sinon la plus
- * exigeante déjà validée. Aucune si l'épreuve n'a pas de grille dans ce bassin.
- */
-function eventTarget(
-  list: EventQualification[],
-  e: { distance: number; stroke: string; poolSize: "25" | "50" },
-): ProgressionEvent["target"] {
-  const same = list.filter(
-    (q) => q.distance === e.distance && q.stroke === e.stroke && q.poolSize === e.poolSize,
-  );
-  const ahead = same
-    .filter((q) => !q.qualified && (referenceGap(q)?.gapCs ?? 0) > 0)
-    .sort((a, b) => b.targetCs - a.targetCs)[0];
-  const done = same.filter((q) => q.qualified).sort((a, b) => a.targetCs - b.targetCs)[0];
-  const q = ahead ?? done;
-  return q ? { label: q.gridName, timeCs: q.targetCs } : null;
 }
 
 /** Bilan de la saison, en trois cases : records battus, meilleure course, qualification visée */
