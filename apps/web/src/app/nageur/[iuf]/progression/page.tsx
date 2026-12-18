@@ -1,11 +1,4 @@
-import {
-  canAccess,
-  type EventQualification,
-  getSwimmer,
-  referenceGap,
-  seasonSummary,
-  targetQualification,
-} from "@intothepool/core";
+import { canAccess, getSwimmer, seasonSummary } from "@intothepool/core";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { type ReactNode, Suspense } from "react";
@@ -14,7 +7,7 @@ import { ProgressionEvents } from "@/components/progression-events";
 import { ToggleLinks } from "@/components/toggle";
 import { buttonClass, Notice, PageHeader, PageTitle, Tile, Tiles } from "@/components/ui";
 import { getViewer } from "@/lib/auth/server";
-import { displayName, formatTime, shortRaceLabel } from "@/lib/format";
+import { ageLabel, displayName, shortRaceLabel } from "@/lib/format";
 import { getDb } from "@/lib/server";
 import { swimmerMetadata } from "../meta";
 import { loadProgression, type Swimmer } from "./data";
@@ -134,8 +127,8 @@ async function Progression({
         <Notice tone={data.tone}>{data.error}</Notice>
       </>
     );
-  const { history, since, events, qualifications, toEvent } = data;
-  const summary = seasonSummary(events, since);
+  const { history, today, since, events, toEvent } = data;
+  const summary = seasonSummary(events, since, today);
 
   // Bassin montré : celui demandé, sinon celui de la course la plus récente
   const latest = [...events].sort((a, b) => b.lastDate.localeCompare(a.lastDate))[0];
@@ -148,7 +141,7 @@ async function Progression({
       <Header
         iuf={iuf}
         swimmer={swimmer}
-        tiles={<SeasonTiles summary={summary} qualifications={qualifications} swimmer={swimmer} />}
+        tiles={<SeasonTiles summary={summary} today={today} />}
         tabs={
           <ToggleLinks
             deep
@@ -173,29 +166,21 @@ async function Progression({
   );
 }
 
-/** Pourcentage à la française, une décimale : « 1,4 » */
-const percent = (n: number) =>
-  n.toLocaleString("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-
 /**
  * Bilan en trois cases : rang français sur la spécialité (à venir, points FFN en attendant),
- * forme sur 12 mois (gain moyen en %),
- * prochaine qualification à aller chercher (ou celle déjà obtenue)
+ * points FFN gagnés sur 12 mois, temps écoulé depuis le dernier record
  */
 function SeasonTiles({
   summary,
-  qualifications,
-  swimmer,
+  today,
 }: {
   summary: ReturnType<typeof seasonSummary>;
-  qualifications: EventQualification[];
-  swimmer: Swimmer;
+  today: string;
 }) {
   const best = summary.bestPerformance;
-  const form = summary.formPercent;
-  const steady = form === null || Math.abs(form) < 0.05;
-  const target = targetQualification(qualifications);
-  const gap = target && !target.qualified ? referenceGap(target) : null;
+  const trend = summary.pointsTrend;
+  const gain = trend && trend.previous !== null ? trend.points - trend.previous : null;
+  const record = summary.lastRecord;
   return (
     <Tiles columns="repeat(3, minmax(0, 1fr))">
       <Tile
@@ -213,33 +198,27 @@ function SeasonTiles({
       <Tile
         wrap
         className="bg-ink-raised-2"
-        // Clair sur le fond encre : vert de progrès, rouge de recul
-        bigClassName={`display-m ${steady ? "" : form > 0 ? "text-better" : "text-worse"}`}
+        // Points FFN gagnés en un an (meilleure cote des 12 derniers mois contre celle d'avant) ;
+        // sans course l'année d'avant, la cote seule
+        bigClassName={`display-m ${gain === null || gain === 0 ? "" : gain > 0 ? "text-better" : "text-worse"}`}
         big={
-          form === null
+          !trend
             ? "—"
-            : steady
-              ? "0,0\u202f%"
-              : `${form > 0 ? "−" : "+"}${percent(Math.abs(form))}\u202f%`
+            : gain === null
+              ? `${trend.points} pts`
+              : `${gain > 0 ? "+" : gain < 0 ? "−" : ""}${Math.abs(gain)} pts`
         }
-        small="forme sur 12 mois"
+        // La cote elle-même est dans la première case : ici seulement son évolution
+        small="points FFN sur 12 mois"
       />
       <Tile
         wrap
         className="bg-ink-raised-3"
-        big={
-          !target
-            ? "—"
-            : target.qualified
-              ? swimmer.gender === "F"
-                ? "Qualifiée"
-                : "Qualifié"
-              : gap && gap.gapCs > 0
-                ? `à ${formatTime(gap.gapCs)} s`
-                : "—"
-        }
+        big={record ? ageLabel(record.date, today) : "—"}
         small={
-          target ? `${shortRaceLabel(target)} · ${target.gridName}` : "prochaine qualification"
+          record
+            ? `depuis le dernier record · ${shortRaceLabel(record)} ${record.poolSize} m`
+            : "dernier record"
         }
       />
     </Tiles>

@@ -95,7 +95,7 @@ export async function loadProgression(iuf: string, swimmer: Swimmer, userId: str
     };
   };
 
-  return { history, since, events, qualifications, toEvent };
+  return { history, today, since, events, toEvent };
 }
 
 /**
