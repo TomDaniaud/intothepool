@@ -56,7 +56,7 @@ export function Sparkline({
             key={`${p.date}-${p.timeCs}`}
             cx={x(p)}
             cy={y(p)}
-            r={2.5}
+            r={compact ? 2 : 2.5}
             className={muted ? "fill-line-strong" : "fill-ink"}
           >
             {/* Un seul nœud texte : <title> n'accepte pas plusieurs enfants sans décalage d'hydratation */}

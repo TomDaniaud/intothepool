@@ -58,7 +58,7 @@ const seasonOf = (t: number) => {
  * Courbe d'une épreuve, dans le temps : temps (plus haut = plus rapide), saisons en fond,
  * escalier vert du record en cours, temps visé en pointillé. Plage de dates réglée aux doigts :
  * pincer pour zoomer, glisser pour se déplacer, toucher une course pour son détail, toucher
- * deux fois pour revenir aux trois dernières saisons. Sur ordinateur : pincer le pavé tactile (ou Ctrl + molette),
+ * deux fois pour revenir aux trois dernières années. Sur ordinateur : pincer le pavé tactile (ou Ctrl + molette),
  * cliquer-glisser, flèches et +/− au clavier.
  */
 export function ProgressionChart({
@@ -78,9 +78,9 @@ export function ProgressionChart({
   const min = first - pad;
   const max = last + pad;
 
-  // Vue de départ : les trois dernières saisons (tout l'historique s'il est plus court) ;
+  // Vue de départ : les trois dernières années (tout l'historique s'il est plus court) ;
   // le reste s'atteint en dézoomant
-  const home: [number, number] = [Math.max(min, Date.UTC(seasonOf(last) - 2, 8, 1)), max];
+  const home: [number, number] = [Math.max(min, max - 3 * 365.25 * DAY), max];
   const [range, setRange] = useState<[number, number]>(home);
   const [selected, setSelected] = useState(points.length - 1);
   const svgRef = useRef<SVGSVGElement>(null);
@@ -304,10 +304,10 @@ export function ProgressionChart({
   });
   stair += `H${(W - R).toFixed(1)}`;
   const records = points
-    .map((p, i) => (p.personalBest ? dot(x(ts[i] ?? 0), y(p.timeCs), 4) : ""))
+    .map((p, i) => (p.personalBest ? dot(x(ts[i] ?? 0), y(p.timeCs), 2.75) : ""))
     .join("");
   const others = points
-    .map((p, i) => (p.personalBest ? "" : dot(x(ts[i] ?? 0), y(p.timeCs), 3.5)))
+    .map((p, i) => (p.personalBest ? "" : dot(x(ts[i] ?? 0), y(p.timeCs), 2.5)))
     .join("");
 
   const sel = points[selected];
@@ -402,7 +402,7 @@ export function ProgressionChart({
               <circle
                 cx={x(selT)}
                 cy={y(sel.timeCs)}
-                r={7.5}
+                r={5.5}
                 fill="none"
                 className="stroke-ink"
                 strokeWidth={1.5}
@@ -450,7 +450,7 @@ export function ProgressionChart({
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-line border-t pt-1.5 text-[0.6875rem] text-text-secondary">
         <span className="flex items-center gap-1">
           <svg viewBox="0 0 10 10" className="size-2.5" aria-hidden="true">
-            <circle cx={5} cy={5} r={4} className="fill-ink" />
+            <circle cx={5} cy={5} r={3} className="fill-ink" />
           </svg>
           Record
         </span>

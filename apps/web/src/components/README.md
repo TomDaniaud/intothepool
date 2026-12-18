@@ -108,11 +108,11 @@ Une section en **aperçu** (fiche nageur, administration) montre ses premières 
 
 ## Progression
 
-| Brique              | Fichier                  | Usage                                                                                                                              |
-| ------------------- | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `Sparkline`         | `sparkline.tsx`          | Courbe des temps d'une épreuve ; `compact` : petite courbe d'une ligne de liste, `muted` : exemple grisé.                          |
-| `ProgressionEvents` | `progression-events.tsx` | Épreuves d'un bassin en `ListRow` dépliables : trois `Tile` et le graphique une fois ouvertes.                                     |
-| `ProgressionChart`  | `progression-chart.tsx`  | Graphique d'une épreuve (saisons, record en cours, grille) réglé aux doigts : pincer, glisser, toucher une course, double toucher. |
+| Brique              | Fichier                  | Usage                                                                                                                                                       |
+| ------------------- | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Sparkline`         | `sparkline.tsx`          | Courbe des temps d'une épreuve ; `compact` : petite courbe d'une ligne de liste, `muted` : exemple grisé.                                                   |
+| `ProgressionEvents` | `progression-events.tsx` | Épreuves d'un bassin en `ListRow` dépliables : une fois ouvertes, nombre de courses et lieu du record sous le titre, graphique dessous.                     |
+| `ProgressionChart`  | `progression-chart.tsx`  | Graphique d'une épreuve (saisons, record en cours, grille) réglé aux doigts : pincer, glisser, toucher une course, double toucher (trois dernières années). |
 
 ## Épreuves et frise
 

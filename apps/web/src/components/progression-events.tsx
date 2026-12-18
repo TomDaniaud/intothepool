@@ -8,7 +8,7 @@ import {
 } from "@/components/progression-chart";
 import { Sparkline } from "@/components/sparkline";
 import { ResultTime } from "@/components/timeline-row";
-import { ListRow, RESULT_TIME, Tile, Tiles } from "@/components/ui";
+import { ListRow, RESULT_TIME } from "@/components/ui";
 import { formatIsoDate, formatTime } from "@/lib/format";
 
 export interface ProgressionEvent {
@@ -48,9 +48,9 @@ function YearGap({ cs, size }: { cs: number | null; size: string }) {
 
 /**
  * Épreuves d'un bassin, en une liste continue (par nage puis distance) : une ligne chacune
- * (record, petite courbe, écart sur 12 mois). Toucher une ligne la déplie : la valeur à droite
- * laisse place à trois cases (record, écart, courses) et la petite courbe au graphique,
- * réglable aux doigts.
+ * (record, petite courbe, écart sur 12 mois). Toucher une ligne la déplie : elle garde record et
+ * écart à droite, ajoute le nombre de courses et le lieu du record, et la petite courbe laisse
+ * place au graphique, réglable aux doigts.
  */
 export function ProgressionEvents({ events }: { events: ProgressionEvent[] }) {
   const [open, setOpen] = useState<string | null>(null);
@@ -65,59 +65,33 @@ export function ProgressionEvents({ events }: { events: ProgressionEvent[] }) {
           <li key={key} className={isOpen ? "bg-surface-sunken" : undefined}>
             <ListRow
               title={eventName(e)}
-              meta={`record le ${formatIsoDate(e.record.date)}${isOpen && e.record.place ? ` à ${e.record.place}` : ""}`}
+              meta={
+                isOpen
+                  ? `${e.count} course${e.count > 1 ? "s" : ""} · record le ${formatIsoDate(e.record.date)}${e.record.place ? ` à ${e.record.place}` : ""}`
+                  : `record le ${formatIsoDate(e.record.date)}`
+              }
               expanded={isOpen}
               controls={panel}
               onToggle={() => setOpen(isOpen ? null : key)}
               aside={
-                isOpen ? null : (
-                  <>
-                    {e.points.length > 1 ? (
-                      <Sparkline points={e.points} compact />
-                    ) : (
-                      <span className="w-16 text-center text-xs font-normal text-text-muted">
-                        1 course
-                      </span>
-                    )}
-                    <span className="flex w-[4.75rem] flex-col items-end gap-1 text-ink">
-                      <span className={RESULT_TIME}>{formatTime(e.record.timeCs)}</span>
-                      <YearGap cs={e.yearImprovementCs} size="text-xs font-bold tabular-nums" />
+                <>
+                  {isOpen ? null : e.points.length > 1 ? (
+                    <Sparkline points={e.points} compact />
+                  ) : (
+                    <span className="w-16 text-center text-xs font-normal text-text-muted">
+                      1 course
                     </span>
-                  </>
-                )
+                  )}
+                  <span className="flex w-[4.75rem] flex-col items-end gap-1 text-ink">
+                    <span className={RESULT_TIME}>{formatTime(e.record.timeCs)}</span>
+                    <YearGap cs={e.yearImprovementCs} size="text-xs font-bold tabular-nums" />
+                  </span>
+                </>
               }
             />
             {isOpen && (
-              <div id={panel} className="flex flex-col gap-3 border-line border-b pb-4">
-                <Tiles columns="repeat(3, minmax(0, 1fr))">
-                  <Tile
-                    wrap
-                    className="bg-tile-strong text-ink"
-                    bigClassName="figure-s"
-                    smallClassName="text-text-secondary"
-                    big={formatTime(e.record.timeCs)}
-                    small="record"
-                  />
-                  <Tile
-                    wrap
-                    className="bg-tile-soft text-ink"
-                    bigClassName="figure-s"
-                    smallClassName="text-text-secondary"
-                    big={<YearGap cs={e.yearImprovementCs} size="figure-s" />}
-                    small="sur 12 mois"
-                  />
-                  <Tile
-                    wrap
-                    className="bg-tile-soft text-ink"
-                    bigClassName="figure-s"
-                    smallClassName="text-text-secondary"
-                    big={e.count}
-                    small={`course${e.count > 1 ? "s" : ""}`}
-                  />
-                </Tiles>
-                <div className="px-4">
-                  <ProgressionChart points={e.points} target={e.target} label={eventName(e)} />
-                </div>
+              <div id={panel} className="border-line border-b px-4 pt-3 pb-4">
+                <ProgressionChart points={e.points} target={e.target} label={eventName(e)} />
               </div>
             )}
           </li>
