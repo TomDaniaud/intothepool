@@ -2,6 +2,7 @@ export * from "./cohort";
 export * from "./compare";
 export * from "./csv";
 export * from "./events";
+export * from "./next-race";
 export * from "./projection";
 export * from "./race";
 export * from "./ranking";

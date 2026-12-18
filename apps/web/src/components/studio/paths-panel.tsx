@@ -67,7 +67,7 @@ export function PathsPanel({
           label="Saisons écoulées"
           value={years}
           onChange={(n) => (Object.keys(results).length ? void load(n) : setYears(n))}
-          options={options.map((n) => ({ value: n, label: `${n} an${n > 1 ? "s" : ""} après` }))}
+          options={options.map((n) => ({ value: n, label: `${n} an${n > 1 ? "s" : ""}` }))}
         />
         {!result ? (
           <button type="button" className={QUIET_ACTION} onClick={() => void load(years)}>

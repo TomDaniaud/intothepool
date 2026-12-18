@@ -144,6 +144,7 @@ ses grilles sont chargés une fois par le `layout` (`useStudio`), les réglages 
 | `ViewTitle`, `BlockTitle`, `Figures`, `Hint` | `parts.tsx`         | Titre de page, titre de bloc, chiffres clés, note de bas de bloc.                                                                                    |
 | `Choice`, `Select`, `TimeField`              | `parts.tsx`         | Choix court en boutons joints, liste au-delà de cinq options, saisie d'un temps.                                                                     |
 | `Delta`, `EventName`                         | `parts.tsx`         | Écart signé (vert : plus rapide), nom d'épreuve avec son bassin.                                                                                     |
+| `Figures`, `RivalPicker`, `ClubsTable`       | `studio/`           | Chiffres clés (la dernière case remplit la ligne), rivaux du même âge prêts à comparer, clubs toutes épreuves réunies.                               |
 | `useRankings`, `useHistories`                | `lib/studio/`       | Classements et historiques d'autres nageurs, lus une seule fois par visite.                                                                          |
 
 ## Ajouter ou modifier une brique

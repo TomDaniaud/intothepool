@@ -7,6 +7,7 @@ import {
   groupBy,
   knownPercent,
   level,
+  nextRace,
   pace,
   parseEventKey,
   projectTime,
@@ -275,8 +276,9 @@ export function EventView() {
         rowKey={(r) => String(r.season)}
         sort={{ id: "season", dir: "desc" }}
       />
-      <div className="grid items-start xl:grid-cols-2 xl:divide-x xl:divide-line">
+      <div className="items-start xl:grid xl:grid-cols-2 xl:divide-x xl:divide-line">
         <div>
+          <NextRaceBlock event={summary.key} />
           <Projection rows={rows} bestCs={summary.best.timeCs} percent={percent} />
           {last.query?.age ? (
             <PathsPanel
@@ -421,6 +423,38 @@ const seasonColumns = (percent: number): Column<Row>[] => [
 ];
 
 /** Où mène le rythme récent, et ce que demanderont les âges suivants */
+/** « Que viser à ma prochaine course ? » */
+function NextRaceBlock({ event }: { event: string }) {
+  const { races, today } = useStudio();
+  const next = nextRace(races, event, today);
+  if (!next) return null;
+  const chance = Math.round(next.beatPercent / 5) * 5;
+  return (
+    <section className="pb-2">
+      <BlockTitle aside={`d'après ${next.races} courses sur deux ans`}>Prochaine course</BlockTitle>
+      <Figures
+        items={[
+          {
+            label: "Fourchette probable",
+            value: `${formatTime(next.fastCs)} à ${formatTime(next.slowCs)}`,
+          },
+          {
+            label: `Battre ${formatTime(next.referenceCs)}, le meilleur de l'année`,
+            value: chance < 5 ? "rare" : `${chance} %`,
+            detail: chance < 5 ? undefined : "de chances",
+          },
+        ]}
+      />
+      <Hint>
+        Environ une course sur deux tombe dans cette fourchette.
+        {next.allEvents
+          ? " Peu de courses récentes dans cette épreuve : l'estimation s'appuie sur toutes les autres."
+          : ""}
+      </Hint>
+    </section>
+  );
+}
+
 function Projection({ rows, bestCs, percent }: { rows: Row[]; bestCs: number; percent: number }) {
   const { grids, swimmer } = useStudio();
   const last = rows.at(-1) as Row;

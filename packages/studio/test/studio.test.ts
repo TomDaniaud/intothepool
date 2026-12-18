@@ -11,6 +11,7 @@ import {
   laps,
   level,
   markRecords,
+  nextRace,
   pace,
   parseEventKey,
   poolGaps,
@@ -325,5 +326,28 @@ describe("clubs", () => {
       { name: "B", points: 150, swimmers: 2, bestRank: 2 },
       { name: "A", points: 101, swimmers: 1, bestRank: 1 },
     ]);
+  });
+});
+
+describe("prochaine course", () => {
+  const list = [6000, 6060, 5980, 6040, 6100, 5990, 6020].map((t, i) =>
+    race(`2026-0${i + 1}-10`, t),
+  );
+  it("donne la fourchette habituelle autour du meilleur de l'année", () => {
+    const next = nextRace(list, "25-NL-100", "2026-08-01");
+    expect(next).toMatchObject({ referenceCs: 5980, races: 6, allEvents: false });
+    expect(next?.fastCs).toBeLessThan(next?.slowCs as number);
+    expect(next?.beatPercent).toBeCloseTo(100 / 6);
+  });
+  it("s'appuie sur les autres épreuves quand celle-ci est peu nagée", () => {
+    const races = [...list, race("2026-07-20", 7000, { stroke: "DOS" })];
+    expect(nextRace(races, "25-DOS-100", "2026-08-01")).toMatchObject({
+      referenceCs: 7000,
+      allEvents: true,
+    });
+  });
+  it("se tait sans course dans l'année, ou sans recul", () => {
+    expect(nextRace(list, "25-NL-100", "2028-08-01")).toBeNull();
+    expect(nextRace(list.slice(0, 3), "25-NL-100", "2026-08-01")).toBeNull();
   });
 });

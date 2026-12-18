@@ -357,7 +357,7 @@ function FormView({ races }: { races: Race[] }) {
     .sort((a, b) => a.gapPercent - b.gapPercent)[0];
   return (
     <>
-      <div className="grid items-start lg:grid-cols-2">
+      <div className="items-start lg:grid lg:grid-cols-2">
         <section>
           <BlockTitle aside="écart à votre meilleur de la saison">Mois par mois</BlockTitle>
           <GapBars
