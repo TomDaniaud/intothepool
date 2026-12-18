@@ -51,14 +51,16 @@ const ordinal = (rank: number, gender: "F" | "M") =>
 
 /** « Qui nage quoi dans mon club ? » : chaque nageur classé, ou chaque épreuve */
 export function ClubView() {
-  const { swimmer, clubId, followed, today } = useStudio();
+  const { swimmer, clubId, races, followed, today } = useStudio();
   const url = useUrlState();
   const current = rankingSeasonOf(today);
   const asked = url.get("vue");
   const tab = asked === "epreuves" || asked === "relais" ? asked : "nageurs";
   const pool = url.get("bassin") === "50" ? 50 : 25;
   const gender = (url.get("genre") as "F" | "M" | null) ?? swimmer.gender ?? "F";
-  const season = Number(url.get("saison")) || current;
+  // En janvier, personne n'est encore classé : la saison d'avant tant que le nageur n'a pas nagé
+  const swum = races.some((r) => rankingSeasonOf(r.date) === current);
+  const season = Number(url.get("saison")) || (swum ? current : current - 1);
   const { data, error } = useClub(clubId ? { club: clubId, season, pool, gender } : null);
   const [open, setOpen] = useState<string | null>(null);
 

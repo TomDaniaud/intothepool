@@ -124,7 +124,12 @@ export function RankingsView() {
   const areas = areasOf(
     useClub(
       clubId && swimmer.gender
-        ? { club: clubId, season: current, pool: event.pool, gender: swimmer.gender }
+        ? {
+            club: clubId,
+            season: favorite?.season ?? current,
+            pool: event.pool,
+            gender: swimmer.gender,
+          }
         : null,
     ).data,
   );

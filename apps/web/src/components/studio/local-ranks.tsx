@@ -29,7 +29,8 @@ export function LocalRanks({ query, timeCs }: { query: RankingKey; timeCs: numbe
     <section>
       <BlockTitle aside={`saison ${season}`}>Près de chez vous</BlockTitle>
       <ul className="border-t border-line">
-        {mates.length > 0 ? (
+        {/* Absent des classés du club : il nageait ailleurs cette saison-là */}
+        {mates.some((r) => r.iuf === swimmer.iuf) ? (
           <Line
             href={`/studio/${swimmer.iuf}/club?${new URLSearchParams({ vue: "epreuves", bassin: String(pool), saison: String(season) })}`}
             name={swimmer.clubName ?? "Votre club"}
