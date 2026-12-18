@@ -280,8 +280,10 @@
 
 /* View Transitions (ouverture d'une épreuve de la progression) : la petite courbe et le temps
    de la ligne glissent jusqu'au graphique ; rien ne bouge si l'appareil demande moins d'animations */
-::view-transition-group(*) {
-  animation-duration: 320ms;
+::view-transition-group(*),
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation-duration: 260ms;
   animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 /* La barre du site reste au-dessus des lignes qui glissent dessous */
