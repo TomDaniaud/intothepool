@@ -262,12 +262,8 @@ export function ProgressionChart({
               className={`absolute left-0 -translate-y-1/2 rounded bg-surface-sunken px-1 text-[0.6875rem] leading-4 font-semibold ${g.reached ? "text-text-muted" : "text-text-secondary"}`}
               style={{ top: `${(g.y / H) * 100}%` }}
             >
-              {/* Nom souligné : lien vers la grille sur la page Qualifications */}
-              <Link
-                href={g.href}
-                prefetch={false}
-                className="underline decoration-1 underline-offset-2 hover:text-ink"
-              >
+              {/* Nom en lien (souligné au survol seulement) vers la grille sur la page Qualifications */}
+              <Link href={g.href} prefetch={false} className="hover:text-ink hover:underline">
                 {g.label}
               </Link>{" "}
               <span className="tabular-nums">{formatTime(g.timeCs)}</span>
