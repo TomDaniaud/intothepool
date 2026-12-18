@@ -74,7 +74,7 @@ export function SwimmersView() {
           ici.
         </Notice>
         <div className="px-4 pt-4">
-          <Link className={buttonClass()} href="/">
+          <Link className={buttonClass()} href="/#recherche">
             Chercher un nageur
           </Link>
         </div>

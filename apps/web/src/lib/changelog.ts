@@ -18,6 +18,19 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: "2026-12-19",
+    title: "Le studio d'analyse est ouvert",
+    changes: [
+      "Depuis la progression d'un nageur, ouvrez le studio : toutes ses épreuves en un tableau, avec sa place parmi les Français de son âge.",
+      "Pour chaque épreuve, sa courbe se compare au top 1, 5, 10 ou 25 % de son âge, et une projection indique quand viser la prochaine grille de qualification.",
+      "Les passages montrent la portion où se perd le temps face aux dix meilleurs, et ceux à viser pour un objectif.",
+      "Les classements français de chaque âge depuis 2004, par nageur, club ou région.",
+      "Comparez jusqu'à quatre nageurs, aujourd'hui ou au même âge.",
+      "Les nageurs que vous suivez sont réunis : bilan de l'année, derniers records et meilleur relais possible.",
+      "Le studio s'adapte au téléphone, et prend toute la place sur un ordinateur.",
+    ],
+  },
+  {
     date: "2026-12-12",
     title: "Des notifications bien plus rapides pendant les compétitions",
     changes: [

@@ -40,6 +40,17 @@ function Header({
   return (
     <PageHeader
       back={{ href: `/nageur/${iuf}`, label: displayName(swimmer.lastName, swimmer.firstName) }}
+      aside={
+        // Une fois l'historique chargé : sans accès, la page explique déjà quoi faire
+        tabs ? (
+          <Link
+            href={`/studio/${iuf}`}
+            className="flex min-h-8 items-center text-[0.8125rem] font-semibold text-on-ink"
+          >
+            Studio d'analyse ›
+          </Link>
+        ) : undefined
+      }
       tiles={tiles}
       tabs={tabs}
     >

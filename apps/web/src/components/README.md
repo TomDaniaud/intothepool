@@ -125,6 +125,27 @@ Une section en **aperçu** (fiche nageur, administration) montre ses premières 
 | `TimelineRow`, `ResultTime`                       | `timeline-row.tsx`    | Ligne de la frise du jour J et temps avec son écart.                                                     |
 | `NextRaceStrip`                                   | `next-race-strip.tsx` | « En compétition · 50 NL dans 15 min » sous une carte de compétition.                                    |
 
+## Studio d'analyse (`studio/`)
+
+Pages pleine largeur sous `/studio/[iuf]`, premium et jamais indexées. Les calculs sont dans
+`packages/studio` (fonctions pures, testées) ; ici, seulement l'affichage. Le nageur, ses courses et
+ses grilles sont chargés une fois par le `layout` (`useStudio`), les réglages vivent dans l'adresse
+(`useUrlState`).
+
+| Brique                                       | Fichier             | Usage                                                                                                                                                |
+| -------------------------------------------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DataTable`                                  | `data-table.tsx`    | Tableau trié, colonnes au choix, export CSV, clavier. Une colonne = `value` (tri), `cell` (rendu), `text` (export), `from` (largeur minimale).       |
+| `LevelChart`                                 | `level-chart.tsx`   | Courbes de temps (rapide en haut) : un à quatre nageurs, bande de niveau, temps visés, survol. Toujours accompagnée d'un tableau des mêmes chiffres. |
+| `LapTable`                                   | `lap-table.tsx`     | Course portion par portion, seule ou face à une référence (barre rouge : temps perdu).                                                               |
+| `LevelsTable`                                | `levels-table.tsx`  | Temps d'entrée dans le top 1, 5, 10, 25 et 50 %.                                                                                                     |
+| `ProfileMap`                                 | `profile-map.tsx`   | Nages × distances, teinte selon la place en France.                                                                                                  |
+| `TopPercent`, `Rank`, `Pending`              | `standing-cell.tsx` | Place française dans une cellule, et son attente.                                                                                                    |
+| `WithPanel`                                  | `parts.tsx`         | Contenu et détail : panneau à droite sur grand écran, `Sheet` ailleurs.                                                                              |
+| `ViewTitle`, `BlockTitle`, `Figures`, `Hint` | `parts.tsx`         | Titre de page, titre de bloc, chiffres clés, note de bas de bloc.                                                                                    |
+| `Choice`, `Select`, `TimeField`              | `parts.tsx`         | Choix court en boutons joints, liste au-delà de cinq options, saisie d'un temps.                                                                     |
+| `Delta`, `EventName`                         | `parts.tsx`         | Écart signé (vert : plus rapide), nom d'épreuve avec son bassin.                                                                                     |
+| `useRankings`, `useHistories`                | `lib/studio/`       | Classements et historiques d'autres nageurs, lus une seule fois par visite.                                                                          |
+
 ## Ajouter ou modifier une brique
 
 1. Chercher d'abord ici et dans `ui.tsx` : la brique existe peut-être déjà, ou il lui manque une
