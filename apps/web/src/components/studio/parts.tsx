@@ -177,6 +177,28 @@ export const Hint = ({ children }: { children: ReactNode }) => (
   <p className="px-4 py-3 text-xs leading-relaxed text-text-muted">{children}</p>
 );
 
+/** Saisie d'un temps (« 58.42 », « 2:05.31 ») */
+export const TimeField = ({
+  value,
+  onChange,
+  placeholder,
+  label,
+}: {
+  value: string;
+  onChange: (text: string) => void;
+  placeholder: string;
+  label: string;
+}) => (
+  <input
+    value={value}
+    onChange={(e) => onChange(e.target.value)}
+    inputMode="decimal"
+    placeholder={placeholder}
+    aria-label={label}
+    className="h-11 w-32 rounded-md bg-surface-sunken px-3 text-lg font-semibold tabular-nums placeholder:font-normal placeholder:text-text-muted"
+  />
+);
+
 /** Réglages d'une page gardés dans l'adresse : partageables, et rendus au retour en arrière */
 export function useUrlState() {
   const router = useRouter();

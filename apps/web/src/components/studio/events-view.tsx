@@ -30,6 +30,7 @@ import {
   ViewTitle,
   WithPanel,
 } from "./parts";
+import { ProfileMap } from "./profile-map";
 import { Rank, TopPercent } from "./standing-cell";
 
 export const STATE_LABEL: Record<EventState, { label: string; hint: string; className: string }> = {
@@ -94,6 +95,7 @@ export function EventsView() {
   const url = useUrlState();
   const pool = url.get("bassin") ?? "tous";
   const scope = url.get("voir") ?? "actives";
+  const view = url.get("vue") === "carte" ? "carte" : "liste";
   const [open, setOpen] = useState<string | null>(null);
 
   const bests = latestSeasonBests(swimmer, races, today);
@@ -131,45 +133,68 @@ export function EventsView() {
       onClose={() => setOpen(null)}
       panel={selected ? <EventPanel row={selected} /> : null}
     >
-      <ViewTitle title="Mes épreuves">
+      <ViewTitle
+        title="Mes épreuves"
+        aside={
+          <Choice
+            label="Vue"
+            value={view}
+            onChange={(v) => url.set({ vue: v === "liste" ? null : v })}
+            options={[
+              { value: "liste", label: "Liste" },
+              { value: "carte", label: "Carte" },
+            ]}
+          />
+        }
+      >
         Votre niveau, votre élan et votre place parmi les Français de votre âge, épreuve par
         épreuve.
       </ViewTitle>
       <Highlights rows={all} />
-      <DataTable
-        name="epreuves"
-        caption="Bilan par épreuve"
-        rows={rows}
-        columns={COLUMNS}
-        rowKey={(r) => r.key}
-        onOpen={(r) => setOpen(r.key)}
-        selected={open}
-        sort={{ id: "top", dir: "asc" }}
-        empty="Aucune épreuve nagée depuis 12 mois dans ce bassin."
-        toolbar={
-          <>
-            <Choice
-              label="Bassin"
-              value={pool}
-              onChange={(v) => url.set({ bassin: v === "tous" ? null : v })}
-              options={[
-                { value: "tous", label: "Tous" },
-                { value: "25", label: "25 m" },
-                { value: "50", label: "50 m" },
-              ]}
-            />
-            <Choice
-              label="Épreuves montrées"
-              value={scope}
-              onChange={(v) => url.set({ voir: v === "actives" ? null : v })}
-              options={[
-                { value: "actives", label: "Cette année" },
-                { value: "toutes", label: "Toutes" },
-              ]}
-            />
-          </>
-        }
-      />
+      {view === "carte" ? (
+        <ProfileMap
+          cells={all}
+          pool={pool === "50" ? 50 : 25}
+          onPool={(p) => url.set({ bassin: String(p) })}
+          selected={open}
+          onOpen={setOpen}
+        />
+      ) : (
+        <DataTable
+          name="epreuves"
+          caption="Bilan par épreuve"
+          rows={rows}
+          columns={COLUMNS}
+          rowKey={(r) => r.key}
+          onOpen={(r) => setOpen(r.key)}
+          selected={open}
+          sort={{ id: "top", dir: "asc" }}
+          empty="Aucune épreuve nagée depuis 12 mois dans ce bassin."
+          toolbar={
+            <>
+              <Choice
+                label="Bassin"
+                value={pool}
+                onChange={(v) => url.set({ bassin: v === "tous" ? null : v })}
+                options={[
+                  { value: "tous", label: "Tous" },
+                  { value: "25", label: "25 m" },
+                  { value: "50", label: "50 m" },
+                ]}
+              />
+              <Choice
+                label="Épreuves montrées"
+                value={scope}
+                onChange={(v) => url.set({ voir: v === "actives" ? null : v })}
+                options={[
+                  { value: "actives", label: "Cette année" },
+                  { value: "toutes", label: "Toutes" },
+                ]}
+              />
+            </>
+          }
+        />
+      )}
       <Hint>
         Top % et rang : parmi les nageurs de votre âge classés par la FFN sur l'épreuve, avec votre
         meilleur temps de la saison de classement (l'année civile). Évolution : meilleur temps des

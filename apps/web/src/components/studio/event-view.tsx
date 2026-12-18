@@ -25,7 +25,7 @@ import { Notice, QUIET_ACTION } from "@/components/ui";
 import { formatIsoDate, formatTime } from "@/lib/format";
 import { parseTimeInput } from "@/lib/studio/parse-time";
 import { standingOf, swimmerRanking } from "@/lib/studio/standing";
-import type { RankingKey } from "@/lib/studio/types";
+import { type RankingKey, rankingKey } from "@/lib/studio/types";
 import { type RankingState, useRankings } from "@/lib/studio/use-rankings";
 import { useStudio } from "./context";
 import { type Column, DataTable } from "./data-table";
@@ -41,9 +41,11 @@ import {
   Hint,
   Select,
   signedPercent,
+  TimeField,
   useUrlState,
   ViewTitle,
 } from "./parts";
+import { PathsPanel } from "./paths-panel";
 import { Pending, Rank, TopPercent } from "./standing-cell";
 
 const IDLE: RankingState = { data: null, loading: false, error: null };
@@ -274,7 +276,17 @@ export function EventView() {
         sort={{ id: "season", dir: "desc" }}
       />
       <div className="grid items-start xl:grid-cols-2 xl:divide-x xl:divide-line">
-        <Projection rows={rows} bestCs={summary.best.timeCs} percent={percent} />
+        <div>
+          <Projection rows={rows} bestCs={summary.best.timeCs} percent={percent} />
+          {last.query?.age ? (
+            <PathsPanel
+              key={rankingKey(last.query)}
+              iuf={swimmer.iuf}
+              query={last.query}
+              timeCs={last.best.timeCs}
+            />
+          ) : null}
+        </div>
         <div>
           <BlockTitle aside={`classement ${rankingSeasonLabel(last.season)}`}>
             Temps à réaliser
@@ -523,13 +535,11 @@ function Simulator({ row, grids }: { row: Row; grids: Array<{ label: string; tim
     <section className="border-t border-line">
       <BlockTitle>Et si vous nagiez…</BlockTitle>
       <div className="flex flex-wrap items-center gap-3 px-4 pb-2">
-        <input
+        <TimeField
           value={text}
-          onChange={(e) => setText(e.target.value)}
-          inputMode="decimal"
+          onChange={setText}
           placeholder={formatTime(Math.round(row.best.timeCs * 0.98))}
-          aria-label="Temps imaginé"
-          className="h-11 w-32 rounded-md bg-surface-sunken px-3 text-lg font-semibold tabular-nums placeholder:font-normal placeholder:text-text-muted"
+          label="Temps imaginé"
         />
         <p aria-live="polite" className="min-w-0 flex-1 text-sm text-text-secondary">
           {timeCs === null ? (

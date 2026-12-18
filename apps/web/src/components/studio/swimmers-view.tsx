@@ -26,6 +26,7 @@ import {
   useUrlState,
   ViewTitle,
 } from "./parts";
+import { RelayBuilder } from "./relay-builder";
 import { Pending } from "./standing-cell";
 
 /** Historiques lus d'emblée : le compte en lit vingt par minute au plus */
@@ -92,16 +93,26 @@ export function SwimmersView() {
             options={[
               { value: "bilan", label: "Bilan de l'année" },
               { value: "records", label: "Derniers records" },
+              { value: "relais", label: "Relais" },
             ]}
           />
         }
       >
-        {tab === "records"
-          ? "Les records personnels battus depuis un an par les nageurs que vous suivez."
-          : "Les 12 derniers mois de chaque nageur suivi, face aux 12 mois d'avant."}
+        {tab === "relais"
+          ? "Le relais le plus rapide possible avec les nageurs que vous suivez."
+          : tab === "records"
+            ? "Les records personnels battus depuis un an par les nageurs que vous suivez."
+            : "Les 12 derniers mois de chaque nageur suivi, face aux 12 mois d'avant."}
       </ViewTitle>
       {tab === "records" ? (
         <RecordsTable rows={rows} today={today} />
+      ) : tab === "relais" ? (
+        <RelayBuilder
+          swimmers={rows.flatMap((r) =>
+            r.state.data ? [{ ...r.state.data.swimmer, races: r.state.data.races }] : [],
+          )}
+          today={today}
+        />
       ) : (
         <DataTable
           name="nageurs"
@@ -134,7 +145,9 @@ export function SwimmersView() {
         {left > 0 && asked >= followed.length
           ? `Encore ${left} historique${left > 1 ? "s" : ""} à lire. `
           : ""}
-        Progression : écart médian sur les épreuves nagées les deux années ; en vert, plus rapide.
+        {tab === "bilan"
+          ? "Progression : écart médian sur les épreuves nagées les deux années ; en vert, plus rapide."
+          : ""}
       </Hint>
     </>
   );

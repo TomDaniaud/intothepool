@@ -18,12 +18,15 @@ import {
   scaleSwim,
   standardDistances,
 } from "@intothepool/studio";
+import { useState } from "react";
 import { Notice } from "@/components/ui";
 import { formatIsoDate, formatTime } from "@/lib/format";
+import { parseTimeInput } from "@/lib/studio/parse-time";
 import { swimmerRanking } from "@/lib/studio/standing";
 import { useRankings } from "@/lib/studio/use-rankings";
 import { useStudio } from "./context";
 import { type Column, DataTable } from "./data-table";
+import { nextGrid } from "./events-view";
 import { LapTable } from "./lap-table";
 import {
   BlockTitle,
@@ -33,6 +36,7 @@ import {
   Figures,
   Hint,
   Select,
+  TimeField,
   useUrlState,
   ViewTitle,
 } from "./parts";
@@ -43,7 +47,7 @@ const portion = (l: { from: number; to: number }) => `${l.from}–${l.to} m`;
 type Against = "premiers" | "premier" | "habitude" | "precedente";
 
 export function SplitsView() {
-  const { swimmer, races } = useStudio();
+  const { swimmer, races, grids } = useStudio();
   const url = useUrlState();
   const withSplits = races.filter((r) => r.splits.length > 0);
   const events = [...groupBy(withSplits, eventKey).values()].sort((a, b) =>
@@ -230,6 +234,19 @@ export function SplitsView() {
           )}
         </section>
       </div>
+      <TargetSplits
+        key={eventKey(race)}
+        best={best}
+        goalCs={nextGrid(grids, eventKey(race), best.timeCs)?.timeCs ?? null}
+        models={[
+          {
+            value: "eux",
+            label: "Comme les 10 meilleurs",
+            swim: references[0]?.swim ?? null,
+          },
+          { value: "moi", label: "Comme votre record", swim: best },
+        ]}
+      />
       <BlockTitle>Toutes vos courses, portion par portion</BlockTitle>
       <SplitsTable
         list={list}
@@ -242,6 +259,95 @@ export function SplitsView() {
         {races.filter((r) => eventKey(r) === eventKey(race)).length}.
       </Hint>
     </>
+  );
+}
+
+/** « Quels passages pour faire ce temps ? » : un temps visé, réparti comme une course modèle */
+function TargetSplits({
+  best,
+  goalCs,
+  models,
+}: {
+  best: Race;
+  /** Prochaine grille de qualification, proposée d'emblée */
+  goalCs: number | null;
+  models: Array<{ value: string; label: string; swim: Swim | null }>;
+}) {
+  const [text, setText] = useState("");
+  const usable = models.filter((m) => m.swim !== null);
+  const [choice, setChoice] = useState(models[0]?.value ?? "");
+  const model = usable.find((m) => m.value === choice) ?? usable[0];
+  const suggestion = goalCs ?? Math.round(best.timeCs * 0.99);
+  const target = text ? parseTimeInput(text) : suggestion;
+  if (!model?.swim) return null;
+  return (
+    <section className="border-t border-line">
+      <BlockTitle aside={goalCs && !text ? "prochaine grille de qualification" : undefined}>
+        Quels passages viser ?
+      </BlockTitle>
+      <div className="flex flex-wrap items-center gap-2 px-4 pb-2">
+        <TimeField
+          value={text}
+          onChange={setText}
+          placeholder={formatTime(suggestion)}
+          label="Temps visé"
+        />
+        <Choice
+          label="Répartition de l'effort"
+          value={model.value}
+          onChange={setChoice}
+          options={usable.map((m) => ({ value: m.value, label: m.label }))}
+        />
+      </div>
+      {target === null ? (
+        <Hint>Écrivez un temps comme 58.42 ou 2:05.31.</Hint>
+      ) : (
+        <div className="max-w-xl">
+          <TargetTable target={scaleSwim(model.swim, target)} best={best} />
+        </div>
+      )}
+    </section>
+  );
+}
+
+function TargetTable({ target, best }: { target: Swim; best: Race }) {
+  const mine = compareLaps(target, best);
+  return (
+    <table className="w-full text-[0.8125rem] tabular-nums">
+      <thead>
+        <tr className="text-xs text-text-muted [&>th]:px-2 [&>th]:py-1.5 [&>th]:font-semibold">
+          <th scope="col" className="!pl-4 text-left">
+            Passage
+          </th>
+          <th scope="col" className="text-right">
+            Chrono
+          </th>
+          <th scope="col" className="text-right">
+            Portion
+          </th>
+          <th scope="col" className="!pr-4 text-right">
+            Face au record
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {laps(target).map((l) => {
+          const own = mine.find((m) => m.to === l.to && m.from === l.from);
+          return (
+            <tr key={l.to} className="border-t border-line [&>td]:px-2 [&>td]:py-2">
+              <th scope="row" className="py-2 pl-4 text-left font-medium">
+                {l.to} m
+              </th>
+              <td className="text-right font-semibold">{formatTime(l.cumulativeCs)}</td>
+              <td className="text-right text-text-secondary">{formatTime(l.lapCs)}</td>
+              <td className="!pr-4 text-right">
+                <Delta cs={own?.deltaCs ?? null} />
+              </td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
   );
 }
 

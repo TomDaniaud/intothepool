@@ -1,5 +1,5 @@
 import type { RankingRow } from "@intothepool/ffn";
-import type { Pool, Race } from "@intothepool/studio";
+import type { Cohort, Pool, Race } from "@intothepool/studio";
 
 export interface StudioSwimmer {
   iuf: string;
@@ -53,3 +53,9 @@ export interface RankingData {
 
 export const rankingKey = (k: RankingKey) =>
   [k.season, k.pool, k.gender, k.stroke, k.distance, k.age ?? 0].join("|");
+
+/** Ce que sont devenus les nageurs du même niveau, `from` étant leur saison de départ */
+export interface PathsData {
+  cohort: Cohort | null;
+  from: number;
+}
