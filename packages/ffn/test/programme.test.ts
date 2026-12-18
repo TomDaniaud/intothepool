@@ -62,6 +62,15 @@ describe("parseSwimmerEntries", () => {
     const freestyle = entries.find((e) => e.label === "100 Nage Libre Dames");
     expect(freestyle).toMatchObject({ heat: 9, lane: 4, entryTimeCs: 5679 });
   });
+
+  it("garde le couloir 0 d'un engagé placé (piscine numérotée à partir de 0)", () => {
+    const html = fixture("swimmer-entries-unplaced.html").replace("couloir 5", "couloir 0");
+    const { entries } = parseSwimmerEntries(html, { year: 2026 });
+    expect(entries.find((e) => e.label === "4x50 Nage Libre Mixtes")).toMatchObject({
+      heat: 3,
+      lane: 0,
+    });
+  });
 });
 
 describe("parseProgramme", () => {
@@ -145,5 +154,13 @@ describe("parseHeats", () => {
     expect(team).toMatchObject({ lane: 1, structureName: "BASTIA NATATION", entryTimeCs: 36000 });
     expect(team?.relayMembers).toHaveLength(3);
     expect(team?.relayMembers[1]?.nationality).toBe("CRO");
+  });
+
+  it("accepte les couloirs numérotés à partir de 0", () => {
+    // Page réelle (compétition 95431) : couloirs à partir de 0, rejetée avant par le schéma
+    const page = parseHeats(fixture("heats-lane-zero.html"));
+    expect(page.heats).toHaveLength(4);
+    expect(page.heats[0]?.lanes.map((l) => l.lane)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8]);
+    expect(page.heats[0]?.lanes[0]).toMatchObject({ lane: 0, entryTimeCs: 15972 });
   });
 });
