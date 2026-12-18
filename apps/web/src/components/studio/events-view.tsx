@@ -94,7 +94,6 @@ export function EventsView() {
   const { swimmer, races, grids, today } = useStudio();
   const url = useUrlState();
   const pool = url.get("bassin") ?? "tous";
-  const scope = url.get("voir") ?? "actives";
   const view = url.get("vue") === "carte" ? "carte" : "liste";
   const [open, setOpen] = useState<string | null>(null);
 
@@ -118,6 +117,9 @@ export function EventsView() {
       gridPercent: grid ? ((e.best.timeCs - grid.timeCs) / e.best.timeCs) * 100 : null,
     };
   });
+  // Pas de course depuis un an : la page s'ouvre sur toutes les épreuves plutôt que vide
+  const active = all.some((e) => e.state !== "inactive");
+  const scope = url.get("voir") ?? (active ? "actives" : "toutes");
   const rows = all.filter(
     (e) =>
       (pool === "tous" || String(e.pool) === pool) &&
@@ -185,7 +187,7 @@ export function EventsView() {
               <Choice
                 label="Épreuves montrées"
                 value={scope}
-                onChange={(v) => url.set({ voir: v === "actives" ? null : v })}
+                onChange={(v) => url.set({ voir: v })}
                 options={[
                   { value: "actives", label: "Cette année" },
                   { value: "toutes", label: "Toutes" },
@@ -359,6 +361,10 @@ function Highlights({ rows }: { rows: Row[] }) {
     (a, b) => (a.gridPercent ?? 0) < (b.gridPercent ?? 0),
     (r) => r.gridPercent !== null && r.state !== "inactive",
   );
+  const points = pick(
+    (a, b) => (a.best.points ?? 0) > (b.best.points ?? 0),
+    () => true,
+  );
   const items = [
     ranked?.standing && {
       label: "Épreuve la mieux classée",
@@ -375,13 +381,19 @@ function Highlights({ rows }: { rows: Row[] }) {
       value: eventText(close),
       detail: signedTime(close.grid.timeCs - close.best.timeCs),
     },
-    {
-      label: "Records battus depuis un an",
-      value: rows.filter((r) => r.state === "progress").length,
-      detail: rows.some((r) => r.state !== "inactive")
-        ? `sur ${rows.filter((r) => r.state !== "inactive").length} épreuves nagées`
-        : "aucune course cette année",
-    },
+    rows.some((r) => r.state !== "inactive")
+      ? {
+          label: "Records battus depuis un an",
+          value: rows.filter((r) => r.state === "progress").length,
+          detail: `sur ${rows.filter((r) => r.state !== "inactive").length} épreuves nagées`,
+        }
+      : points?.best.points
+        ? {
+            label: `Meilleure performance, ${formatIsoDate(points.best.date)}`,
+            value: eventText(points),
+            detail: `${formatTime(points.best.timeCs)} · ${points.best.points} points`,
+          }
+        : null,
   ].filter((i) => !!i);
   return <Figures items={items} />;
 }
