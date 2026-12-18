@@ -135,6 +135,15 @@
 }
 
 /* Chiffres (temps, écarts) : la police du texte, chiffres à chasse fixe */
+/* Chiffre vedette, en titre d'un graphique (temps sous le curseur de la progression) */
+@utility figure-l {
+  font-family: var(--font-body);
+  font-size: 2.125rem;
+  line-height: 1.05;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
 @utility figure-m {
   font-family: var(--font-body);
   font-size: 1.375rem;

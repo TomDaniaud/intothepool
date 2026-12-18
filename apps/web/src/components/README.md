@@ -108,11 +108,11 @@ Une section en **aperçu** (fiche nageur, administration) montre ses premières 
 
 ## Progression
 
-| Brique              | Fichier                  | Usage                                                                                                                                                       |
-| ------------------- | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Sparkline`         | `sparkline.tsx`          | Courbe des temps d'une épreuve ; `compact` : petite courbe d'une ligne de liste, `muted` : exemple grisé.                                                   |
-| `ProgressionEvents` | `progression-events.tsx` | Épreuves d'un bassin en `ListRow` dépliables : une fois ouvertes, nombre de courses et lieu du record sous le titre, graphique dessous.                     |
-| `ProgressionChart`  | `progression-chart.tsx`  | Graphique d'une épreuve (saisons, record en cours, grille) réglé aux doigts : pincer, glisser, toucher une course, double toucher (trois dernières années). |
+| Brique              | Fichier                  | Usage                                                                                                                                                                                                           |
+| ------------------- | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Sparkline`         | `sparkline.tsx`          | Courbe des temps d'une épreuve ; `compact` : petite courbe d'une ligne de liste, `muted` : exemple grisé.                                                                                                       |
+| `ProgressionEvents` | `progression-events.tsx` | Épreuves d'un bassin en `ListRow` dépliables : une fois ouvertes, nombre de courses et lieu du record sous le titre, graphique dessous.                                                                         |
+| `ProgressionChart`  | `progression-chart.tsx`  | Courbe d'une épreuve à la manière d'une appli de bourse (trois dernières années) : gros temps en titre (`figure-l`), courbe nue, grille en pointillé ; glisser le doigt fait suivre au titre la course touchée. |
 
 ## Épreuves et frise
 
