@@ -246,7 +246,7 @@ export function Tile({
   bigClassName?: string;
   /** Moins de marge et un petit texte plus fin (rappel dans un en-tête) */
   compact?: boolean;
-  /** Petit texte sur deux lignes au besoin, au lieu d'être rogné */
+  /** Petit texte sur trois lignes au plus, au lieu d’être rogné */
   wrap?: boolean;
 }) {
   return (
@@ -258,7 +258,7 @@ export function Tile({
       <span className={`${bigClassName} truncate`}>{big}</span>
       {small ? (
         <span
-          className={`${wrap ? "line-clamp-2 leading-snug" : "truncate"} font-semibold ${compact ? "text-xs" : "text-[0.8125rem]"} ${smallClassName}`}
+          className={`${wrap ? "line-clamp-3 leading-snug" : "truncate"} font-semibold ${compact ? "text-xs" : "text-[0.8125rem]"} ${smallClassName}`}
         >
           {small}
         </span>
@@ -270,6 +270,8 @@ export function Tile({
 /** Fonds de carte : neutre, qualification (teinte nationale), médailles */
 const CARD_TONE = {
   neutral: "bg-tile",
+  // Objectif à aller chercher : un voile bleu dans le coin, qui s'efface vers le gris des cartes
+  objective: "bg-linear-to-br from-signal-soon-tint from-0% via-tile via-55% to-tile-strong",
   qualified: "bg-level-nat-tint",
   gold: "bg-medal-gold",
   silver: "bg-medal-silver",

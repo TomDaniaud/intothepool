@@ -58,12 +58,12 @@ Une section en **aperçu** (fiche nageur, administration) montre ses premières 
 
 ### Cases et cartes
 
-| Brique            | Usage                                                                                                                     |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `Tiles`, `Tile`   | Rangée de cases chiffrées (en-têtes, admin, épreuve dépliée) ; `wrap` : petit texte sur deux lignes au lieu d'être rogné. |
-| `cardClass(tone)` | Carte de contenu (`neutral`, `qualified`, `gold`, `silver`, `bronze`), texte encre même posée dans un en-tête.            |
-| `PoolBadge`       | Taille du bassin (25 m / 50 m).                                                                                           |
-| `LockedCard`      | Aperçu flouté d'une analyse réservée, avec son action.                                                                    |
+| Brique            | Usage                                                                                                                                       |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Tiles`, `Tile`   | Rangée de cases chiffrées (en-têtes, admin, épreuve dépliée) ; `wrap` : petit texte sur trois lignes au plus au lieu d'être rogné.          |
+| `cardClass(tone)` | Carte de contenu (`neutral`, `objective` en dégradé bleu, `qualified`, `gold`, `silver`, `bronze`), texte encre même posée dans un en-tête. |
+| `PoolBadge`       | Taille du bassin (25 m / 50 m).                                                                                                             |
+| `LockedCard`      | Aperçu flouté d'une analyse réservée, avec son action.                                                                                      |
 
 ### Direct
 

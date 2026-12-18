@@ -106,7 +106,10 @@ export function QualificationTarget({
         ? { value: `+${formatTime(diffCs)}`, className: "text-worse-text" }
         : { value: `−${formatTime(-diffCs)}`, className: "text-better-text" };
   return (
-    <Link href={href} className={`mx-3 gap-3 ${cardClass(q.qualified ? "qualified" : "neutral")}`}>
+    <Link
+      href={href}
+      className={`mx-3 gap-3 ${cardClass(q.qualified ? "qualified" : "objective")}`}
+    >
       <span className="flex items-start justify-between gap-3">
         <span className="flex min-w-0 flex-col gap-1">
           <span className={ITEM_TITLE}>{q.gridName}</span>

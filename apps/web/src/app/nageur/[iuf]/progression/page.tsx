@@ -163,7 +163,14 @@ async function Progression({
   );
 }
 
-/** Bilan de la saison, en trois cases : records battus, meilleure course, qualification visée */
+/** Pourcentage à la française, une décimale : « 1,4 » */
+const percent = (n: number) =>
+  n.toLocaleString("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+/**
+ * Bilan en trois cases : épreuves en record cette saison, forme sur 12 mois (gain moyen en %),
+ * prochaine qualification à aller chercher (ou celle déjà obtenue)
+ */
 function SeasonTiles({
   summary,
   qualifications,
@@ -173,7 +180,7 @@ function SeasonTiles({
   qualifications: EventQualification[];
   swimmer: Swimmer;
 }) {
-  const best = summary.bestPerformance;
+  const form = summary.formPercent;
   const target = targetQualification(qualifications);
   const gap = target && !target.qualified ? referenceGap(target) : null;
   return (
@@ -181,14 +188,24 @@ function SeasonTiles({
       <Tile
         wrap
         className="bg-ink-raised"
-        big={summary.recordsBeaten}
-        small={summary.recordsBeaten > 1 ? "records battus" : "record battu"}
+        big={summary.eventsSwum ? `${summary.eventsWithRecord} / ${summary.eventsSwum}` : "—"}
+        small="épreuves en record"
       />
       <Tile
         wrap
         className="bg-ink-raised-2"
-        big={best ? best.points : "—"}
-        small={best ? `pts · ${shortRaceLabel(best)} ${best.poolSize} m` : "meilleure perf"}
+        // Clair sur le fond encre : vert de progrès, rouge de recul
+        bigClassName={`display-m ${
+          form === null || Math.abs(form) < 0.05 ? "" : form > 0 ? "text-better" : "text-worse"
+        }`}
+        big={
+          form === null
+            ? "—"
+            : Math.abs(form) < 0.05
+              ? "0,0\u202f%"
+              : `${form > 0 ? "−" : "+"}${percent(Math.abs(form))}\u202f%`
+        }
+        small="forme sur 12 mois"
       />
       <Tile
         wrap
@@ -200,11 +217,13 @@ function SeasonTiles({
               ? swimmer.gender === "F"
                 ? "Qualifiée"
                 : "Qualifié"
-              : gap
-                ? `${gap.gapCs > 0 ? "+" : "−"}${formatTime(Math.abs(gap.gapCs))}`
+              : gap && gap.gapCs > 0
+                ? `à ${formatTime(gap.gapCs)} s`
                 : "—"
         }
-        small={target ? `${shortRaceLabel(target)} · ${target.gridName}` : "qualification"}
+        small={
+          target ? `${shortRaceLabel(target)} · ${target.gridName}` : "prochaine qualification"
+        }
       />
     </Tiles>
   );
