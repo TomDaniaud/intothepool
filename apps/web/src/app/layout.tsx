@@ -59,7 +59,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         {/* Colonne mobile : sur grand écran, l'app reste centrée à la largeur d'un téléphone large */}
         <JsonLd data={siteGraph()} />
         <ServiceWorkerRegister />
-        <div className="mx-auto flex min-h-dvh w-full max-w-xl flex-col bg-surface">
+        <div className="mx-auto flex min-h-dvh w-full max-w-xl flex-col bg-surface has-[[data-wide]]:max-w-none">
           <TopNav />
           {/* Le pied de page commence au plus haut à 90 % de l'écran (barre de navigation comprise) */}
           <div className="min-h-[calc(90dvh-56px)] flex-1">{children}</div>

@@ -25,10 +25,20 @@ export interface SwimmerHistory {
   performances: StoredPerformance[];
 }
 
+/** Lecture d'Extranat refusée par `allowRead`, sans historique gardé à servir à la place */
+export class HistoryLimitError extends Error {}
+
 export async function getSwimmerHistory(
   { db, extranat }: HistoryDeps,
   iuf: string,
-  options: { maxAgeMs?: number; force?: boolean } = {},
+  options: {
+    maxAgeMs?: number;
+    force?: boolean;
+    /** Relit un historique gardé avant la prise en charge des temps de passage (une seule fois) */
+    withSplits?: boolean;
+    /** Demandée avant toute lecture d'Extranat, jamais pour un historique déjà en base */
+    allowRead?: () => Promise<boolean>;
+  } = {},
 ): Promise<SwimmerHistory> {
   const maxAgeMs = options.maxAgeMs ?? HISTORY_MAX_AGE_MS;
   const [sync] = await db
@@ -37,6 +47,20 @@ export async function getSwimmerHistory(
     .where(eq(swimmerHistorySync.swimmerIuf, iuf));
   const fresh = sync && Date.now() - sync.syncedAt.getTime() < maxAgeMs;
   if (fresh && !options.force) {
+    const stored = await readPerformances(db, iuf);
+    const kept = { syncedAt: sync.syncedAt, refreshed: false, performances: stored };
+    if (!options.withSplits || !stored.some((p) => p.splits === null)) return kept;
+    // Passages manquants : relecture ; en cas d'échec, l'historique gardé suffit
+    const { allowRead } = options;
+    return getSwimmerHistory(
+      { db, extranat },
+      iuf,
+      allowRead ? { force: true, allowRead } : { force: true },
+    ).catch(() => kept);
+  }
+
+  if (options.allowRead && !(await options.allowRead())) {
+    if (!sync) throw new HistoryLimitError("Limite de lectures atteinte");
     return {
       syncedAt: sync.syncedAt,
       refreshed: false,
@@ -107,6 +131,7 @@ function toRow(iuf: string, p: Performance): typeof performances.$inferInsert {
     extranatCompetitionId: p.competitionId,
     extranatEventId: p.eventId,
     clubName: p.clubName,
+    splits: p.splits,
   };
 }
 

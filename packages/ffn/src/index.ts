@@ -1,5 +1,6 @@
 export { createFfnClient, type FfnClient } from "./client";
 export { FfnError, type FfnErrorCode, isFfnError } from "./errors";
+export { findRankingArea, RANKING_AREAS, type RankingArea, rankingArea } from "./extranat/areas";
 export {
   createExtranatClient,
   type ExtranatClient,
@@ -12,6 +13,13 @@ export {
   parseQualificationGrid,
   parseQualificationGridList,
 } from "./extranat/qualifications";
+export {
+  parseRanking,
+  parseRankingField,
+  RANKING_MAX_AGE,
+  RANKING_MIN_AGE,
+  rankingEventId,
+} from "./extranat/rankings";
 export {
   createHttpClient,
   DEFAULT_USER_AGENT,

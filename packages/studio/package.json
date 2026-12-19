@@ -1,0 +1,13 @@
+{
+  "name": "@intothepool/studio",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Calculs du studio d'analyse : fonctions pures, sans base, réseau ni interface.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  }
+}

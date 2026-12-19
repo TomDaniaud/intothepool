@@ -82,6 +82,12 @@ export async function getSwimmer(db: Database, iuf: string) {
   return row ?? null;
 }
 
+/** Ce nageur a-t-il une fiche en base, même retirée du site ? */
+export async function hasSwimmerRecord(db: Database, iuf: string): Promise<boolean> {
+  const [row] = await db.select({ iuf: swimmers.iuf }).from(swimmers).where(eq(swimmers.iuf, iuf));
+  return row !== undefined;
+}
+
 /** Compétitions d'un nageur, des plus récentes aux plus anciennes */
 export async function getSwimmerCompetitions(db: Database, iuf: string) {
   return db

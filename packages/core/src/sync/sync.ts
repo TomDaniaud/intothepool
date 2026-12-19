@@ -30,6 +30,7 @@ import { eventRace } from "../events";
 import { type FfnIssue, purgeFfnIssues } from "../ffn-issues";
 import { listFollowedNeedingHistory } from "../follows";
 import { getSwimmerHistory, HISTORY_MAX_AGE_MS } from "../history";
+import { purgeLocalRankings } from "../rankings";
 import { purgeRateLimits } from "../rate-limit";
 import { addDays, parisDateTime, todayInParis } from "./dates";
 import { createSwimmerMatcher } from "./match";
@@ -1138,9 +1139,10 @@ export async function runSync(deps: SyncDeps, options: SyncOptions = {}): Promis
     log(`historiques Extranat rafraîchis : ${report.histories}`);
   }
 
-  // Ménage : compteurs de limitation de débit de plus d'un jour
+  // Ménage : compteurs de débit d'hier, vieux incidents, classements locaux anciens
   await purgeRateLimits(deps.db).catch(() => undefined);
   await purgeFfnIssues(deps.db).catch(() => undefined);
+  await purgeLocalRankings(deps.db).catch(() => undefined);
   return done();
 }
 

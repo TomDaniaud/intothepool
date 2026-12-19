@@ -7,7 +7,7 @@ import {
   type RateLimitRule,
 } from "@intothepool/core";
 import { createDb, type Database } from "@intothepool/core/db";
-import { createFfnClient } from "@intothepool/ffn";
+import { createFfnClient, PLAFOND_MESSAGE } from "@intothepool/ffn";
 import { after } from "next/server";
 
 // Instances partagées par toutes les requêtes d'une même instance serveur
@@ -66,4 +66,35 @@ export function getFfn() {
     onError: (event) => recordFfnIssue(issueFromError(event)),
   });
   return ffn;
+}
+
+/**
+ * Part du plafond laissée au studio : une page y demande jusqu'à une trentaine de classements. Le
+ * reste est gardé aux résultats en direct.
+ */
+const STUDIO_CAP: RateLimitRule[] = [
+  { name: "ffn-studio-min", limit: 12, windowSeconds: 60 },
+  { name: "ffn-studio-hour", limit: 160, windowSeconds: 3_600 },
+];
+let studioFfn: ReturnType<typeof createFfnClient> | undefined;
+
+/** Client du studio : sa file à part (pages lourdes) et sa part du plafond commun */
+export function getStudioFfn() {
+  studioFfn ??= createFfnClient({
+    ...(process.env.FFN_USER_AGENT ? { userAgent: process.env.FFN_USER_AGENT } : {}),
+    acquire: async () => {
+      // Règle par règle : une demande refusée à la minute ne doit pas entamer le quota de l'heure
+      for (const rule of STUDIO_CAP) {
+        const share = await consumeRateLimit(getDb(), "site", [rule]).catch(() => null);
+        if (share?.allowed === false) return false;
+      }
+      return acquireRead();
+    },
+    // Le studio attend son tour quand sa part est épuisée : rien d'anormal à journaliser
+    onError: (event) => {
+      const issue = issueFromError(event);
+      if (issue.message !== PLAFOND_MESSAGE) recordFfnIssue(issue);
+    },
+  });
+  return studioFfn;
 }

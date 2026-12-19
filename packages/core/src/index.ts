@@ -148,6 +148,7 @@ export {
 export {
   getSwimmerHistory,
   HISTORY_MAX_AGE_MS,
+  HistoryLimitError,
   type StoredPerformance,
   type SwimmerHistory,
 } from "./history";
@@ -182,6 +183,18 @@ export {
 } from "./push";
 export { getResultCard, getStoredHistory, getSwimmerRaces, type ResultCard } from "./races";
 export {
+  findRivals,
+  getClubRanking,
+  getRanking,
+  isRankingFresh,
+  listStoredRankingTimes,
+  RANKING_MAX_AGE_MS,
+  type RankingDeps,
+  type Rival,
+  type StoredRanking,
+  type StoredRankingTimes,
+} from "./rankings";
+export {
   consumeRateLimit,
   purgeRateLimits,
   type RateLimitResult,
@@ -203,6 +216,7 @@ export {
   getSwimmer,
   getSwimmerCompetitions,
   getSwimmerResults,
+  hasSwimmerRecord,
   listClubCompetitions,
   listClubSwimmers,
   listCompetitionSwimmers,

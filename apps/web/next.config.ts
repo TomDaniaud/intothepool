@@ -15,7 +15,7 @@ const cdnCache = (seconds: number, stale: number) => ({
 const nextConfig: NextConfig = {
   reactCompiler: true,
   // Les paquets du workspace sont livrés en TypeScript source
-  transpilePackages: ["@intothepool/core", "@intothepool/ffn"],
+  transpilePackages: ["@intothepool/core", "@intothepool/ffn", "@intothepool/studio"],
   // Le service worker est relu à chaque visite : une nouvelle version s'installe aussitôt
   async headers() {
     return [

@@ -15,6 +15,7 @@ import {
 import type {
   CompetitionLevelCode,
   ExtranatSwimmer,
+  Passage,
   Performance,
   SwimmerPerformances,
 } from "../models";
@@ -58,13 +59,38 @@ export function parseSwimmerSearch(json: string, url?: string): ExtranatSwimmer[
   return validate(z.array(ExtranatSwimmerSchema), swimmers, "Recherche Extranat", url);
 }
 
+/**
+ * Temps de passage, dans l'infobulle du temps : une ligne « 50 m : 00:26.49 (00:26.49) » par
+ * passage. L'arrivée est écartée, comme un passage incohérent (hors distance, temps qui recule).
+ */
+export function parsePassages(
+  tooltip: string | undefined,
+  raceDistance: number,
+  timeCs: number,
+): Passage[] {
+  if (!tooltip) return [];
+  const $ = load(tooltip);
+  const passages: Passage[] = [];
+  $("tr").each((_, element) => {
+    const cells = $(element).children("td");
+    const distance = toInt(cells.eq(0).text());
+    const cumulativeCs = parseTimeCs(cells.eq(1).text());
+    const last = passages.at(-1);
+    if (!distance || !cumulativeCs || distance >= raceDistance || cumulativeCs >= timeCs) return;
+    if (last && (distance <= last.distance || cumulativeCs <= last.cumulativeCs)) return;
+    passages.push({ distance, cumulativeCs });
+  });
+  return passages;
+}
+
 const LEVELS: CompetitionLevelCode[] = ["INT", "NAT", "ZON", "REG", "DEP"];
 
 /** Historique des performances d'un nageur dans un bassin (onglet « Performances » d'Extranat) */
 export function parsePerformances(html: string, url?: string): SwimmerPerformances {
   const $ = load(html);
   const header = $("h5").first();
-  if (header.length === 0)
+  // Numéro inconnu : Extranat rend la page d'un nageur sans nom, titrée « [] »
+  if (header.length === 0 || clean(header.text()) === "[]")
     throw new FfnError("NOT_FOUND", "Nageur introuvable sur Extranat", { ...(url ? { url } : {}) });
 
   const headerText = clean(header.text());
@@ -111,6 +137,11 @@ export function parsePerformances(html: string, url?: string): SwimmerPerformanc
       competitionId: queryParam(link, "idcpt"),
       eventId: queryParam(link, "idepr"),
       clubName: nullable(cells.eq(7).text()),
+      splits: parsePassages(
+        cells.eq(0).find("[data-tippy-content]").attr("data-tippy-content"),
+        race.distance,
+        timeCs,
+      ),
     });
   });
 

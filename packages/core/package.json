@@ -23,6 +23,7 @@
   },
   "dependencies": {
     "@intothepool/ffn": "workspace:*",
+    "@intothepool/studio": "workspace:*",
     "@neondatabase/serverless": "^1.2.2",
     "drizzle-orm": "^0.45.4",
     "web-push": "^3.6.7",

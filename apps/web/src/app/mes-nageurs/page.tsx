@@ -47,7 +47,14 @@ export default async function MySwimmersPage() {
           </Link>
         </div>
       ) : (
-        <MySwimmersList initial={swimmers} today={today} />
+        <>
+          <MySwimmersList initial={swimmers} today={today} />
+          <div className="px-4 pt-4">
+            <Link href={`/studio/${swimmers[0]?.iuf}/nageurs`} className={buttonClass("secondary")}>
+              Comparer leur année dans le studio
+            </Link>
+          </div>
+        </>
       )}
       {user && (
         <p className="px-4 pt-4 text-xs text-text-muted">

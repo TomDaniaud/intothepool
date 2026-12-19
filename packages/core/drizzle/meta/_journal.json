@@ -113,6 +113,27 @@
       "when": 1797436063716,
       "tag": "0015_heats_entry_sheets",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1797631853493,
+      "tag": "0016_rankings_splits",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1797635391988,
+      "tag": "0017_rankings_area",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797636099146,
+      "tag": "0018_club_rankings",
+      "breakpoints": true
     }
   ]
 }

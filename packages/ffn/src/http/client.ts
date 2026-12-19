@@ -87,9 +87,15 @@ export interface RequestEvent {
   durationMs: number;
 }
 
+/** Limites propres à une requête (page très lourde), à la place de celles du client */
+export interface RequestLimits {
+  timeoutMs?: number;
+  retries?: number;
+}
+
 export interface HttpClient {
   /** Récupère le corps texte d'une URL (dédupliqué, mis en file, avec timeout et retry) */
-  getText(url: string): Promise<string>;
+  getText(url: string, options?: RequestLimits): Promise<string>;
 }
 
 export const DEFAULT_USER_AGENT = "ffn-client/0.1.0";
@@ -132,7 +138,7 @@ export function createHttpClient(options: HttpClientOptions = {}): HttpClient {
   const deduper = createDeduper();
   const queue = createQueue({ concurrency, minIntervalMs });
 
-  async function attempt(url: string): Promise<string> {
+  async function attempt(url: string, limitMs: number): Promise<string> {
     if (Date.now() < blockedUntil) {
       const minutes = Math.ceil((blockedUntil - Date.now()) / 60_000);
       throw new FfnError(
@@ -146,14 +152,14 @@ export function createHttpClient(options: HttpClientOptions = {}): HttpClient {
     try {
       response = await fetchImpl(url, {
         headers: { "User-Agent": userAgent, Accept: "text/html,application/xhtml+xml" },
-        signal: AbortSignal.timeout(timeoutMs),
+        signal: AbortSignal.timeout(limitMs),
       });
     } catch (cause) {
       onRequest?.({ url, status: null, durationMs: Date.now() - startedAt });
       const isTimeout = cause instanceof DOMException && cause.name === "TimeoutError";
       throw new FfnError(
         isTimeout ? "TIMEOUT" : "NETWORK",
-        isTimeout ? `Délai dépassé (${timeoutMs} ms)` : "Échec réseau",
+        isTimeout ? `Délai dépassé (${limitMs} ms)` : "Échec réseau",
         { url, cause },
       );
     }
@@ -172,14 +178,15 @@ export function createHttpClient(options: HttpClientOptions = {}): HttpClient {
     return decodeBody(await response.arrayBuffer(), response.headers.get("content-type"));
   }
 
-  async function withRetry(url: string): Promise<string> {
+  async function withRetry(url: string, limits: RequestLimits = {}): Promise<string> {
     for (let tryIndex = 0; ; tryIndex++) {
       try {
         if (acquire && Date.now() >= blockedUntil && !(await acquire(url)))
           throw new FfnError("BLOCKED", PLAFOND_MESSAGE, { url });
-        return await queue.run(() => attempt(url));
+        return await queue.run(() => attempt(url, limits.timeoutMs ?? timeoutMs));
       } catch (error) {
-        const canRetry = error instanceof FfnError && error.retryable && tryIndex < retries;
+        const canRetry =
+          error instanceof FfnError && error.retryable && tryIndex < (limits.retries ?? retries);
         if (!canRetry) throw error;
         const delay = retryBaseDelayMs * 2 ** tryIndex;
         await new Promise((resolve) => setTimeout(resolve, delay));
@@ -188,6 +195,6 @@ export function createHttpClient(options: HttpClientOptions = {}): HttpClient {
   }
 
   return {
-    getText: (url) => deduper.run(url, () => withRetry(url)),
+    getText: (url, limits) => deduper.run(url, () => withRetry(url, limits)),
   };
 }
