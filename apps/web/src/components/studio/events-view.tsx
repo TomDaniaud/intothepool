@@ -5,10 +5,12 @@ import {
   type EventSummary,
   eventKey,
   formatPercent,
+  markRecords,
   summarizeEvents,
 } from "@intothepool/studio";
 import { useState } from "react";
 import Link from "@/components/link";
+import { ProgressionChart } from "@/components/progression-chart";
 import { buttonClass } from "@/components/ui";
 import { formatIsoDate, formatTime } from "@/lib/format";
 import { latestSeasonBests, type SeasonBest, standingOf } from "@/lib/studio/standing";
@@ -400,19 +402,35 @@ function Highlights({ rows }: { rows: Row[] }) {
 
 function EventPanel({ row }: { row: Row }) {
   const { swimmer, races } = useStudio();
-  const recent = races
-    .filter((r) => eventKey(r) === row.key)
-    .sort((a, b) => b.date.localeCompare(a.date))
-    .slice(0, 6);
+  const all = markRecords(races.filter((r) => eventKey(r) === row.key));
+  const recent = all.slice(-6).reverse();
+  const points = row.best.points ? `${row.best.points} points` : null;
   const base = `/studio/${swimmer.iuf}`;
   return (
     <div className="flex flex-col pb-6">
       <div className="px-4 pt-3 pb-4">
-        <span className="figure-l">{formatTime(row.best.timeCs)}</span>
-        <p className="text-sm text-text-secondary">
-          Record du {formatIsoDate(row.best.date)}
-          {row.best.points ? ` · ${row.best.points} points` : ""}
-        </p>
+        {all.length > 1 ? (
+          <ProgressionChart
+            key={row.key}
+            points={all.map((r) => ({
+              date: r.date,
+              timeCs: r.timeCs,
+              personalBest: r.record,
+              city: r.city,
+            }))}
+            targets={row.grid ? [row.grid] : []}
+            label={eventText(row)}
+            rest={<span className="text-[0.8125rem] text-text-muted">{points}</span>}
+          />
+        ) : (
+          <>
+            <span className="figure-l">{formatTime(row.best.timeCs)}</span>
+            <p className="text-sm text-text-secondary">
+              Record du {formatIsoDate(row.best.date)}
+              {points ? ` · ${points}` : ""}
+            </p>
+          </>
+        )}
       </div>
       <Figures
         items={[
