@@ -25,7 +25,15 @@ const AI_TRAINING_BOTS = [
   "Timpibot",
   "ImagesiftBot",
   "PanguBot",
+  "Reflectionbot",
 ];
+
+/**
+ * Robots d'outils de référencement : ils recensent les liens pour leurs clients, sans amener de
+ * visiteurs. Le 23/12/2026, ces deux-là et Reflectionbot faisaient 19 000 des 20 000 requêtes du
+ * jour, presque toutes sur des fiches de nageurs, donc autant de lectures de la base.
+ */
+const SEO_TOOL_BOTS = ["SERankingBacklinksBot", "MJ12bot"];
 
 /**
  * Les fiches de nageurs restent explorables mais portent « noindex » : les bloquer ici
@@ -41,7 +49,7 @@ export default function robots(): MetadataRoute.Robots {
         allow: "/",
         disallow: ["/api/", "/compte", "/connexion", "/nageur/*/"],
       },
-      { userAgent: AI_TRAINING_BOTS, disallow: "/" },
+      { userAgent: [...AI_TRAINING_BOTS, ...SEO_TOOL_BOTS], disallow: "/" },
     ],
     sitemap: absoluteUrl("/sitemap.xml"),
   };
