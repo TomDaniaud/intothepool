@@ -30,10 +30,11 @@ const AI_TRAINING_BOTS = [
 
 /**
  * Robots d'outils de référencement : ils recensent les liens pour leurs clients, sans amener de
- * visiteurs. Le 23/12/2026, ces deux-là et Reflectionbot faisaient 19 000 des 20 000 requêtes du
+ * visiteurs. Le 23/12/2026, les deux premiers et Reflectionbot faisaient 19 000 des 20 000 requêtes du
  * jour, presque toutes sur des fiches de nageurs, donc autant de lectures de la base.
+ * Aussi refusés par proxy.ts.
  */
-const SEO_TOOL_BOTS = ["SERankingBacklinksBot", "MJ12bot"];
+const SEO_TOOL_BOTS = ["SERankingBacklinksBot", "MJ12bot", "SemrushBot"];
 
 /**
  * Les fiches de nageurs restent explorables mais portent « noindex » : les bloquer ici
