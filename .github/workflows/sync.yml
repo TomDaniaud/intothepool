@@ -34,15 +34,34 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
+      # Quota de calcul Neon presque épuisé (95 % le 23/12/2026) : jusqu'au 1er janvier, un passage
+      # sur six seulement, dont celui de 0 h 17 à Paris qui pose le marqueur du direct. Les autres
+      # s'arrêtent ici, sans toucher la base. Étape à retirer ensuite : elle n'a plus d'effet.
+      - name: Passage retenu ?
+        id: pace
+        env:
+          FORCE: ${{ inputs.force }}
+        run: |
+          run=true
+          if [ "$(date -u +%F)" \< "2027-01-01" ] && [ "$FORCE" != "true" ]; then
+            case "$(date -u +%H)" in 05|11|17|23) ;; *) run=false ;; esac
+          fi
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+          echo "Passage retenu : $run"
       - uses: actions/checkout@v7
+        if: steps.pace.outputs.run == 'true'
       - uses: pnpm/action-setup@v6
+        if: steps.pace.outputs.run == 'true'
       - uses: actions/setup-node@v7
+        if: steps.pace.outputs.run == 'true'
         with:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+        if: steps.pace.outputs.run == 'true'
       - name: Synchronisation
         id: sync
+        if: steps.pace.outputs.run == 'true'
         run: >-
           pnpm --filter @intothepool/core sync
           --max-requests ${{ inputs.max_requests || '120' }}
